@@ -1,0 +1,175 @@
+import { PLANS, UNITS, METRICS, assessment, mixLabel, formatMoney as money, formatMultiplier as mult, releaseDate, adjustedTask } from './model.js';
+import { escape as esc, dot } from './ui.js';
+
+export const number = n => n == null ? '—' : n.toLocaleString('en-US', {maximumFractionDigits:1});
+export const metricTitle = state => METRICS[state.metric].short;
+export const quantityLabel = state => state.unit === 'task' ? 'coding tasks' : 'million ' +
+  ({mix:'tokens',input:'input tokens',output:'output tokens',cache:'cached input tokens'})[state.unit];
+export const billLabel = state => state.quantity ? 'Monthly bill' : 'Cost per ' + UNITS[state.unit];
+export const offerOrder = (a,b) => (a.cost ?? Infinity)-(b.cost ?? Infinity) || a.fee-b.fee ||
+  (b.multiplier || 0)-(a.multiplier || 0) || a.uid.localeCompare(b.uid);
+export const sourceName = id => ({opencode:'OpenCode',command:'Command Code',bench:'LiveBench'})[id] || METRICS[id]?.title;
+export const when = date => new Date(date).toLocaleString('en-GB', {
+  day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'
+}) + ' UTC';
+const link = (url, name) => '<a target="_blank" rel="noopener" href="'+esc(url)+'">'+esc(name)+'</a>';
+const fact = (name,value) => '<div class="fact"><span>'+esc(name)+'</span><b>'+esc(value)+'</b></div>';
+const compact = n => n ? '$'+Number(n.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4}) : '—';
+const cap = (r, fraction=1) => r.allowance ? compact(r.allowance*fraction) : r.fee ? '—' : 'Metered';
+const fmtRate = (value, factor) => {
+  if (value == null) return '—';
+  if (typeof value === 'object') return Object.entries(value).map(([k,v])=>esc(k)+' '+money(v*factor,true)).join(' · ');
+  return money(value*factor,true);
+};
+
+export function whyMissing(p, state) {
+  if (p.free) return 'Free or limited access';
+  if (p.fee && !p.allowance) return 'Allowance pending';
+  if (state.unit==='task' && !p.bench?.task) return 'Awaiting task data';
+  if (state.unit==='task' && !p.rate) return 'Token mix unknown';
+  if ((state.unit==='cache' || (state.unit==='mix' && state.cached)) && !p.rate) return 'Cache rate unavailable';
+  if (state.quantity && p.effective && !p.cost) return 'Top-up rate unknown';
+  return 'Rate unavailable';
+}
+
+function priceExplanation(r,state) {
+  if (r.free) return '<strong>Limited free access</strong><p>Free previews and restricted routes can change or end. They are listed separately from the paid frontier.</p>';
+  if (r.fee && !r.allowance) return '<strong>Waiting for an allowance</strong><p>There is no verified cap for this plan and model yet.</p>';
+  if (!r.effective) {
+    const why = r.bench?.task ? 'Input and output rates changed by different proportions. A task cost would require a token breakdown the benchmark does not provide.' :
+      'There is no comparable task cost for this model in the selected release.';
+    return '<strong>'+whyMissing(r,state)+'</strong><p>'+(state.unit==='task'?why:'A comparable per-token rate is unavailable.')+
+      ' Available token prices are below.</p>';
+  }
+  let math='';
+  if (r.fee) {
+    math='<p class="formula">'+cap(r)+' allowance ÷ '+compact(r.fee)+' fee = <b>'+mult(r.multiplier)+'</b> usage</p>'+
+      '<p class="formula">'+money(r.rate,true)+' ÷ '+mult(r.multiplier)+' = <b>'+money(r.effective,true)+'</b> per '+UNITS[state.unit]+'</p>';
+    if (state.quantity) {
+      const extra=Math.max(0,state.quantity-r.capacity);
+      math += '<p>'+compact(r.fee)+' monthly fee'+(extra ? ' + '+number(extra)+' extra '+quantityLabel(state)+
+        (r.topup?' at '+money(r.topup,true)+' each':' without a verified top-up rate') : ' covers this workload')+'.</p>';
+    }
+    if (r.api && r.cost) {
+      const delta = Math.abs(r.saving*100);
+      const comparison = delta < .05 ? 'Same price as' :
+        number(delta)+'% '+(r.saving>0?'less':'more')+' than';
+      math += '<p>'+comparison+' the lowest matching API price of '+money(r.apiCost,true)+' ('+PLANS[r.apiPlan].title+').</p>';
+    }
+  } else {
+    math = '<p>Pay only for the usage you consume. There is no subscription fee.</p>';
+    if (state.quantity) math += '<p>'+number(state.quantity)+' × '+money(r.rate,true)+' = '+money(r.cost)+'</p>';
+  }
+  if (state.unit==='mix') {
+    const prompt=state.input/100, reads=state.cached/100;
+    const pieces=[[prompt*(1-reads),r.input,'input'],[prompt*reads,r.cache,'cached'],[1-prompt,r.output,'output']];
+    const terms=pieces.filter(([share])=>share).map(([share,rate,label])=>
+      Number((share*100).toFixed(2))+'% × '+money(rate*r.factor,true)+' '+label);
+    math += '<p>Token mix · '+mixLabel(state)+'</p><p>'+terms.join(' + ')+' = '+money(r.rate,true)+' metered per million.</p>';
+  }
+  if (state.unit==='task') {
+    const base = r.bench.task, factor=adjustedTask(r,r.bench)*r.factor/base;
+    math += '<p>LiveBench recorded '+money(base,true)+' per coding task across '+r.bench.tasks+' tasks. '+
+      (Math.abs(factor-1)>.00001?'This route’s token rates are '+mult(factor)+' the benchmark rates. ':'')+
+      'Estimated metered cost is '+money(r.rate,true)+' per task.</p>';
+  }
+  return '<strong>'+PLANS[r.plan].title+' · '+(r.cost ? money(r.cost,!state.quantity)+' '+(state.quantity?'per month':'per '+UNITS[state.unit]) : 'Top-up rate missing')+'</strong>'+math;
+}
+
+function rateTable(r) {
+  const items = [['Input','input'],['Output','output'],['Cached input','cache'],['Cache write','write']];
+  return '<h3>Token rates per million</h3><div class="break-table"><table><thead><tr><th>Token type</th><th>Metered</th>'+
+    (r.fee ? '<th>Full usage</th>' : '')+'</tr></thead><tbody>'+
+    items.filter(([,field])=>r[field]!=null).map(([name,field]) =>
+      '<tr><td>'+name+'</td><td>'+fmtRate(r[field],r.factor)+'</td>'+
+      (r.fee?'<td>'+(r.multiplier?fmtRate(r[field],r.factor/r.multiplier):'—')+'</td>':'')+'</tr>'
+    ).join('')+'</tbody></table></div>';
+}
+
+function scoreSummary(data, catalog, r, state) {
+  const scores=Object.entries(METRICS).map(([id,metric])=>{
+    const result=assessment(data,catalog.release,r.key,id);
+    if (!result) return '';
+    const range=result.low!=null?' · interval '+number(result.low)+'–'+number(result.high):'';
+    return '<button class="other-score" data-assessment="'+id+'" aria-pressed="'+(state.metric===id)+'">'+
+      '<span>'+metric.title+'<small>'+esc(result.model)+range+'</small></span><b>'+result.score.toFixed(1)+'</b></button>';
+  }).join('');
+  return '<h3>Benchmark results</h3>'+(scores?
+    '<div class="score-list">'+scores+'</div><p class="fineprint">Choose a score to redraw the chart. Compare scores within one benchmark. Intervals come from the original sources.</p>':
+    '<p class="fineprint">No verified match yet. This model stays in All prices until a benchmark matches its version.</p>');
+}
+
+export function priceDetail(data, catalog, r, state, tied=[]) {
+  const routes = [...catalog.byKey.get(r.key)].sort(offerOrder);
+  const src = data[PLANS[r.plan].source];
+  const [five,week] = src.windows;
+  const metric=METRICS[state.metric];
+  const earlier = data.bench.releases.filter(d=>d.scores[r.key]?.[metric.source==='bench'?state.metric:'coding']!=null && d.release!==catalog.release.release);
+  const score = r.score!=null?r.score.toFixed(1)+(metric.source==='bench'?'/100':''):'No match';
+  const facts = '<div class="facts">'+fact(metric.title,score)+
+    fact('Est. speed',r.speed?Math.round(r.speed)+' tok/s':'—')+
+    (r.capacity ? fact('Included '+quantityLabel(state),number(r.capacity)) : '')+'</div>';
+  const options = !r.bench && earlier.length ? '<p class="fineprint">Tested on LiveBench '+earlier.slice(0,2).map(d=>
+    '<button class="inline" data-release="'+d.release+'">'+releaseDate(d.release)+'</button>').join(' and ')+'. Select a release to switch the entire chart.</p>':'';
+  const rows=routes.map(p=>'<tr data-route="'+esc(p.uid)+'" class="'+(r.uid===p.uid?'current':'')+'">'+
+    '<td><button class="route" aria-pressed="'+(p.uid===r.uid)+'">'+dot(p.group)+esc(PLANS[p.plan].short)+'</button></td>'+
+    '<td>'+(p.fee?compact(p.fee):'—')+'</td><td>'+cap(p)+'</td>'+
+    '<td>'+(p.fee?mult(p.multiplier):'—')+'</td><td><strong>'+(p.free?'Free':money(p.cost,!state.quantity))+'</strong></td></tr>').join('');
+  const limitations=[];
+  if (r.peak) limitations.push((catalog.peak?'Peak':'Off-peak')+' prices apply. The peak rate is '+mult(r.peak)+' the base rate.');
+  if (r.tiered) limitations.push('Longer contexts may cost more.');
+  if (r.training) limitations.push('This route may train on submitted data.');
+  if (r.restricted || r.key==='muse-ember-1-1') limitations.push('Regional restrictions may apply.');
+  const allowance=r.allowance ? '<p class="fineprint">Shared allowance if this is your only model. Up to '+cap(r,five)+
+    ' per 5 hours, '+cap(r,week)+' per week and '+cap(r)+' per month. Switching models draws from the same pool.</p>':'';
+  const threshold = r.api && r.effective && r.fee && r.effective<r.api ?
+    '<p class="fineprint">Below about <b>'+number(r.fee/r.api)+' '+quantityLabel(state)+'</b> per month the lowest listed API costs less than the subscription fee.</p>':'';
+  const source=({go:0,plus:0,oc:1,goat:0,cc:1})[r.plan];
+  const exact=(r.result && metric.source!=='bench')?'<p class="fineprint">'+
+    link(metric.link,metric.title)+' tested '+esc(r.result.model)+(r.result.low!=null?' · interval '+
+      number(r.result.low)+'–'+number(r.result.high):'')+'.</p>':'';
+  const samePoint=tied.length?'<p class="fineprint">Same chart position · '+tied.map(other=>
+    '<button class="inline" data-route="'+esc(other.uid)+'">'+esc(other.name)+'</button>').join(', ')+'</p>':'';
+  return facts+exact+options+samePoint+'<div class="explainer">'+priceExplanation(r,state)+'</div>'+
+    '<h3>Compare every route</h3><div class="break-table"><table><thead><tr><th>Route</th><th>Fee/mo</th><th>Usage/mo</th><th>×</th><th>'+
+      (state.quantity?'Bill/mo':state.unit==='task'?'$/task':'$/1M')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="fineprint">Select a row to check its calculation. All routes are shown, including plans outside your filter.</p>'+
+    allowance+threshold+rateTable(r)+'<p class="fineprint">Standard text rates. '+limitations.join(' ')+'</p>'+
+    scoreSummary(data,catalog,r,state)+'<p class="fineprint">'+link(src.sources[source],PLANS[r.plan].title+' pricing')+
+    (r.bench?' · '+link('https://livebench.ai/','LiveBench 2.0')+' · '+releaseDate(catalog.release.release):'')+'</p>';
+}
+
+export function methodology(data, catalog, state) {
+  const release = catalog.release;
+  const example = catalog.byKey.get('deepseek-v-4-1-flash-1214')?.find(r=>r.plan==='go');
+  const math = example?.multiplier ?
+    '<div class="explainer"><strong>'+esc(example.name)+' · Go</strong><p>'+cap(example)+' of usage ÷ '+compact(example.fee)+
+    ' a month = '+mult(example.multiplier)+'. At full use, '+money(example.output*example.factor,true)+' per million output tokens becomes '+
+    money(example.output*example.factor/example.multiplier,true)+'.</p></div>' : '';
+  const scorePath=release.source;
+  return '<h3>How to read the line</h3>'+
+    '<p>Each dot is a model at a specific price. On the cost and score chart, move right to see the next score you can buy. A point makes the frontier if no other choice matches or beats every visible metric and improves at least one.</p>'+
+    '<p>Cost is better when lower. Score and speed are better when higher. Switch plans or views to recalculate. Identical points share a marker. The lowest fee breaks price ties. The line connects available choices, with no intermediate prices implied.</p>'+
+    '<p>Nearby adds close alternatives in grey. It checks whether the cheapest route could reach the line with a 20% price cut, 15% more speed and '+METRICS[state.metric].gap+' more points on '+METRICS[state.metric].title+'. Only visible metrics count. Actual plotted values stay unchanged. All adds every comparable route.</p>'+
+    '<h3>What a subscription buys</h3><p>Divide the model’s published monthly allowance by the plan fee to get its usage multiplier. Divide the metered price by that multiplier to estimate the effective unit price when you use the whole allowance on that model.</p>'+math+
+    '<p>The allowance is shared across models. For example, using half of one model’s allowance leaves half of any other model’s allowance. Five-hour and weekly caps still apply. The site uses standard monthly USD fees before taxes and processing charges.</p>'+
+    '<p>PAYG is the cheapest matching pay-as-you-go rate listed by OpenCode or Command Code. It can differ from a plan’s metered price. The savings column compares against that API price, even when the API filter is off.</p>'+
+    '<p>The default million tokens contain 750,000 uncached input and 250,000 output tokens. This is an example workload. Set your input share and the share of input served from cache in Pricing. The weighted price is the sum of each token fraction times its rate. A missing required rate excludes that route.</p>'+
+    '<p>My usage compares a fixed monthly volume. A subscription costs its full fee plus any excess at the same provider’s matching PAYG rate. It assumes top-ups are enabled and use is spread out. Unknown overage prices are left out. One coding task can take many prompts.</p>'+
+    '<h3>Scores, costs and speed</h3>'+
+    '<p>Choose one benchmark at a time. '+link('https://livebench.ai/','LiveBench 2.0')+' ('+releaseDate(release.release)+') tests code fixes with hidden tests. Overall uses LiveBench’s suite weights. '+link(METRICS.epoch.link,'Epoch AI’s Capabilities Index')+' estimates general capability across benchmarks.</p>'+
+    '<p>'+link(METRICS.agent.link,'Agent Arena')+' measures agent performance in coding sessions. '+link(METRICS.webdev.link,'WebDev Arena')+' and '+link(METRICS.text.link,'Text Arena')+' use human preferences for websites and text. Text ratings are style controlled. We use the highest named effort available for each Arena model. Tested settings are shown in model details and may differ from your route.</p>'+
+    '<p>Each comparison uses native scores from one source. A small lead can fall inside the published uncertainty interval. The line uses point estimates. Unmatched versions and ambiguous scores stay unranked.</p>'+
+    '<p>The task estimate starts with total LiveBench coding spend divided by tasks attempted. We scale it by the mean of the provider-to-benchmark input and output price ratios, then apply the plan multiplier. We require both ratios to agree within 0.5%. Cache behaviour, tool calls and context tiers can change actual bills. For exact published rates, choose an input or output token unit.</p>'+
+    '<p>Speed estimates average coding output tokens divided by average inference seconds for the same tasks. It is a benchmark proxy. Your provider, region and workload affect throughput. If required data is missing, that route stays in All prices and is omitted from the affected chart.</p>'+
+    '<p>Current rates use UTC. Affected models cost more on weekdays from 01:00 to 04:00 and 06:00 to 10:00. Free previews are listed separately and excluded from the paid frontier.</p>'+
+    '<h3>Sources &amp; freshness</h3><p>Checks run every six hours. New models can appear before comparable benchmark results. A failed check preserves the last verified source.</p><ul>'+
+    '<li>'+link(data.opencode.sources[2],'OpenCode Go & Go Plus')+' · '+link(data.opencode.sources[0],'Go feed')+' · '+link(data.opencode.sources[1],'API feed')+'<br>'+when(data.opencode.checked)+'</li>'+
+    '<li>'+link(data.command.sources[0],'GOAT eligibility')+' · '+link(data.command.sources[1],'Rates & calculator')+' · '+link(data.command.sources[2],'Limits')+'<br>'+when(data.command.checked)+'</li>'+
+    '<li>'+link(scorePath+'table.csv','LiveBench scores')+' · '+link(scorePath+'cost.csv','Task costs')+
+    (Object.values(release.scores).some(r=>r.seconds)?' · '+link(scorePath+'llm_time.csv','Inference time'):'')+
+    '<br>'+when(data.bench.checked)+'</li>'+
+    ['agent','webdev','text','epoch'].map(id=>'<li>'+link(data[id].source,METRICS[id].title)+
+      (data[id].published?' · published '+esc(data[id].published):'')+'<br>'+when(data[id].checked)+'</li>').join('')+'</ul>'+
+    '<p>Scores adapted from '+link('https://livebench.ai/','LiveBench')+', the '+link('https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset','Arena Leaderboard Dataset')+' and '+link(METRICS.epoch.link,'Epoch AI, Epoch Capabilities Index')+' under '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'. We match model names and calculate prices, speed and frontiers here. Independent project, unaffiliated with the providers.</p>';
+}

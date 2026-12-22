@@ -1,0 +1,429 @@
+import { PLANS, GROUPS, AXES, UNITS, METRICS, assessment, mixLabel, priceCatalog, selectOffers, isPeak, formatMoney as money, formatMultiplier as mult, releaseDate } from './model.js';
+import { icon, escape as esc, badge, legend, dot } from './ui.js';
+import { createChart } from './chart.js';
+import { priceDetail, methodology, metricTitle, number, quantityLabel, whyMissing, when, sourceName } from './details.js';
+
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const data = JSON.parse($('#snapshot').textContent);
+const latest = data.bench.releases[0].release;
+const defaults = {metric:'coding', view:'value', unit:'mix', input:75, cached:0, filter:'front', period:'auto',
+  plans:GROUPS, quantity:null, release:latest};
+const state = readHash();
+const table = {mode:'picks', sort:'cost', dir:1, limit:35};
+const settings = $('#settings').elements;
+const chart = createChart($('#plot'), showModel, changeView);
+let catalog, selection, selected, toastTimer;
+
+function readHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const state = {...defaults};
+  const valid = {metric:Object.keys(METRICS),view:Object.keys(AXES),unit:Object.keys(UNITS),
+    filter:['front','near','all'],period:['auto','peak','off'],
+    release:data.bench.releases.map(d=>d.release)};
+  for (const [key,options] of Object.entries(valid)) {
+    if (options.includes(h.get(key))) state[key]=h.get(key);
+  }
+  const plans=GROUPS.filter(k=>h.get('plans')?.split(',').includes(k));
+  if (plans.length) state.plans=plans;
+  const qty=Number(h.get('quantity'));
+  if (qty>=.01 && qty<=1000000 && (state.unit!=='task' || Number.isInteger(qty))) state.quantity=qty;
+  for (const [key,min,max] of [['input',1,99],['cached',0,100]]) {
+    const value=Number(h.get(key));
+    if (h.has(key) && Number.isInteger(value) && value>=min && value<=max) state[key]=value;
+  }
+  return state;
+}
+
+function writeHash() {
+  const params=new URLSearchParams();
+  for (const k of Object.keys(defaults)) {
+    if (String(state[k])!==String(defaults[k])) params.set(k,state[k]);
+  }
+  const url=location.pathname+location.search+(params.size?'#'+params:'');
+  try {history.replaceState(null,'',url);} catch { /* some local viewers restrict history */ }
+}
+
+function pressed(attribute, selected) {
+  for (const b of $$('[data-'+attribute+']')) {
+    b.setAttribute('aria-pressed',String(b.dataset[attribute]===selected));
+  }
+}
+function toast(message) {
+  $('#toast').textContent=message;
+  $('#toast').hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$('#toast').hidden=true,3000);
+}
+function handleTheme() {
+  const dark=document.documentElement.dataset.theme==='dark';
+  const label=dark?'Switch to light mode':'Switch to dark mode';
+  $('#theme').innerHTML=icon(dark?'sun':'moon',18);
+  $('#theme').setAttribute('aria-label',label);
+  $('#theme').title=label;
+}
+
+function freshness() {
+  const now=Date.now();
+  const age=Math.max(0,Math.floor((now-Date.parse(data.checked))/60000));
+  const label=age<1?'just now':age<60?age+'m ago':age<1440?Math.floor(age/60)+'h ago':Math.floor(age/1440)+'d ago';
+  const stale = data.stale.length>0 || age>=1440;
+  $('#freshness').innerHTML='<i class="status'+(stale?' warn':'')+'"></i>'+(stale?'Check sources':'Checked '+label);
+  $('#freshness').title='Last refresh · '+when(data.checked);
+  $('#notice').hidden=!stale;
+  $('#notice').textContent=data.stale.length?'Using the last verified data for '+data.stale.map(sourceName).join(', ')+'. Check timestamps in How it works.':
+    'This snapshot is over 24 hours old. Last checked '+when(data.checked)+'.';
+}
+
+function showSettings(options) {
+  settings.unit.value=options.unit;
+  settings.input.value=options.input;
+  settings.cached.value=options.cached;
+  settings.usage.value=options.quantity?'monthly':'full';
+  settings.amount.value=options.quantity??100;
+  settings.period.value=options.period;
+  settings.release.value=options.release;
+  settingHelp();
+}
+function settingHelp() {
+  const monthly=settings.usage.value==='monthly';
+  const tasks=settings.unit.value==='task';
+  const mix=settings.unit.value==='mix';
+  $('#mix-controls').hidden=!mix;
+  settings.input.disabled=settings.cached.disabled=!mix;
+  if (mix && settings.input.validity.valid && settings.cached.validity.valid) {
+    const input=settings.input.valueAsNumber, cached=settings.cached.valueAsNumber;
+    $('#mix-hint').textContent=number(input*10000)+' input tokens ('+number(cached*input*100)+' cached) and '+
+      number((100-input)*10000)+' output tokens per million.';
+  } else $('#mix-hint').textContent='';
+  $('#amount-row').hidden=!monthly;
+  settings.amount.disabled=!monthly;
+  settings.amount.min=tasks?1:.01;
+  settings.amount.step=tasks?1:'any';
+  $('#amount-units').textContent=quantityLabel({unit:settings.unit.value})+' per month';
+  $('#usage-hint').textContent=monthly?
+    'Compare monthly bills at the same volume. Extra usage is priced at the same provider’s API rate where available.':
+    'Compare unit prices assuming you spend the full allowance on one model. A partially used subscription costs more per unit.';
+}
+
+function showBenchmarks() {
+  const eligible=selection.rows.filter(r=>!r.free && (!r.fee || r.allowance) &&
+    (!selection.axes.includes('cost') || r.cost!=null) && (!selection.axes.includes('speed') || r.speed!=null));
+  const keys=[...new Set(eligible.map(r=>r.key))];
+  for (const [id,metric] of Object.entries(METRICS)) {
+    const models=keys.filter(key=>assessment(data,catalog.release,key,id)).length;
+    const b=$('#benchmark-list [data-metric="'+id+'"]');
+    b.querySelector('.coverage').textContent=models+' models';
+    b.setAttribute('aria-pressed',String(state.metric===id));
+    b.title=metric.title+' · '+models+' matching models';
+  }
+  $('#coverage').textContent='Counts reflect your plans and visible metrics. '+
+    (state.view==='fast'?'Cost vs. speed ignores scores. ':'Scores stay on each source’s own scale. ')+
+    (state.unit==='task' || state.view!=='value' ? 'Task cost and speed require LiveBench data.':'');
+  const metric=METRICS[state.metric];
+  $('#score-source').innerHTML='<a target="_blank" rel="noopener" href="'+metric.link+'">View '+metric.title+' source</a>';
+}
+
+function openDialog(id) {
+  const elem=$('#'+id);
+  if (id==='pricing') showSettings(state);
+  if (id==='benchmarks') showBenchmarks();
+  if (id==='method') $('#method-body').innerHTML=methodology(data,catalog,state);
+  if (!elem.open) elem.showModal();
+  elem.scrollTop=0;
+}
+function showModel(row, change=false) {
+  selected=row;
+  const body=$('#model-body');
+  $('#model-title').textContent=row.name;
+  const group=selection.points.find(p=>p.alternatives.some(r=>r.uid===row.uid));
+  const tied=[...new Set((group?.alternatives || []).map(r=>r.key))]
+    .filter(key=>key!==row.key).map(key=>group.alternatives.find(r=>r.key===key));
+  body.innerHTML=priceDetail(data,catalog,row,state,tied);
+  if(!change) openDialog('breakdown');
+  else $('#breakdown').scrollTop=0;
+}
+function setExpanded(expand) {
+  $('#graph').classList.toggle('expanded',expand);
+  const label=expand?'Exit expanded chart':'Expand chart';
+  $('#expand').setAttribute('aria-label',label);
+  $('#expand').title=label;
+  $('#expand').innerHTML=icon(expand?'shrink':'full',17);
+  $('#expand').focus({preventScroll:true});
+  for (const k of ['.masthead','.intro','#plans','.meta','#choices','footer']) $(k).inert=expand;
+}
+
+function changeView(view) {
+  state.view=view;
+  update();
+}
+function drawPlans() {
+  const labels={go:'OpenCode Go',plus:'OpenCode Go Plus',goat:'Command Code GOAT',api:'Pay as you go'};
+  const mobile={go:'OpenCode Go',plus:'Go Plus',goat:'GOAT',api:'Pay as you go'};
+  const fees={...data.opencode.fees,...data.command.fees};
+  $('#plans').innerHTML='<button class="plan" data-plan="all">'+icon('grid',14)+'All<span class="wide-label">plans</span></button>'+
+    GROUPS.map(g=>'<button class="plan" data-plan="'+g+'" aria-label="'+labels[g]+(fees[g]?', $'+fees[g]+' per month':'')+'">'+dot(g)+
+     '<span class="wide-label">'+labels[g]+'</span><span class="narrow-label">'+mobile[g]+'</span>'+
+     (fees[g]?'<span class="fee">$'+fees[g]+'/mo</span>':'')+'</button>').join('');
+}
+function selectPlan(plan) {
+  if (plan==='all') state.plans=GROUPS;
+  else if (state.plans.length===GROUPS.length) state.plans=[plan];
+  else {
+    const plans=GROUPS.filter(p=>state.plans.includes(p)!==(p===plan));
+    state.plans=plans.length?plans:GROUPS;
+  }
+  update();
+}
+
+function update(preserve=false) {
+  catalog=priceCatalog(data,state);
+  selection=selectOffers(catalog,state);
+  pressed('metric',state.metric);
+  pressed('view',state.view);
+  pressed('filter',state.filter);
+  const all=state.plans.length===GROUPS.length;
+  for (const b of $$('[data-plan]')) {
+    const plan=b.dataset.plan;
+    b.setAttribute('aria-pressed',String(all?plan==='all':state.plans.includes(plan)));
+  }
+  const metric=METRICS[state.metric];
+  $('#benchmark-label').textContent=metric.title;
+  $('#benchmark-button').setAttribute('aria-label','Choose benchmark, '+metric.title);
+  $('#price-label').textContent=state.quantity?'My usage':'Pricing';
+  $('#subtitle').textContent=state.quantity ?
+    'Estimated monthly bill for '+number(state.quantity)+' '+quantityLabel(state)+'.' :
+    'Prices assume full plan usage. Set your own in Pricing.';
+  const n=selection.frontier.length;
+  const distinct=new Set(selection.points.flatMap(p=>p.alternatives.map(r=>r.key))).size;
+  $('#count').innerHTML=icon('chart')+n+' on frontier';
+  const nearby=selection.visible.length-n;
+  const extra=state.filter==='near'?nearby+' nearby':state.filter==='all'?selection.points.length+' points':distinct+' models';
+  $('#details-link').innerHTML=esc(extra)+icon('info',14);
+  $('#gesture').textContent=state.view==='space'?'Drag to rotate · Shift-drag to pan':'Select a model for pricing · Scroll to zoom';
+  $('#rate-info').innerHTML=icon('filter',14)+' '+esc(state.quantity?number(state.quantity)+' '+quantityLabel(state)+'/mo':'Full allowance')+
+    (state.unit==='mix'?' · '+mixLabel(state):'')+
+    ' · '+(catalog.peak?'Peak':'Off-peak')+(state.period==='auto'?' now':' rates');
+  const series=data[metric.source];
+  const date=metric.source==='bench'?releaseDate(catalog.release.release):
+    (series.published?'':'checked ')+releaseDate((series.published || series.checked.slice(0,10)).replaceAll('-',''));
+  $('#release-info').innerHTML=(metric.source==='bench'?'LiveBench 2.0':metric.title)+' · '+date+icon('down',13);
+  const empty=$('#empty');
+  if (!selection.visible.length) {
+    const noTime=state.view!=='value' && !selection.rows.some(r=>r.speed);
+    empty.innerHTML='<b>'+(noTime?'No speed data for this selection':'No comparable results')+'</b><span>'+
+       (noTime?'This release or plan has no matching timing results.':'Try a different unit, plan or benchmark release.')+
+       '</span><button class="button" id="reset-empty">Show default comparison</button>';
+    $('#reset-empty').onclick=()=>{Object.assign(state,defaults);update();};
+  }
+  chart.update(selection,{...state},preserve);
+  table.limit=35;
+  renderTable();
+  writeHash();
+}
+
+function columns(picks) {
+  const price=state.quantity?'Bill / mo':state.unit==='task'?'Cost / task':'Cost / 1M';
+  return [
+    ['name','Model'], ['plan',picks?'Best route':'Route'], ['capacity','Allowance'],
+    ['multiplier','Multiplier'], ...(picks ? [['apiCost','Best PAYG']] :
+      [['netInput','Input / 1M'],['netOutput','Output / 1M']]),
+    ['cost',price], ...(picks ? [['speed','Tok/s']] : []), ['score',metricTitle(state)]
+  ];
+}
+
+function tableRow(r,picks,index) {
+  const cost=r.free?'Free':money(r.cost);
+  const save=picks && r.fee && r.saving > .001?' <small class="discount">'+number(r.saving*100)+'% less</small>':'';
+  const rate=r.fee && !r.free?mult(r.multiplier):'—';
+  const tag = picks ? legend(r) : PLANS[r.plan].short;
+  const name = esc(r.name);
+  const ties=picks ? new Set(r.alternatives.map(p=>p.key)).size-1 : 0;
+  const subline = !r.cost && !r.free ? '<small>'+esc(whyMissing(r,state))+'</small>':
+    ties ? '<small>+'+ties+' tied model'+(ties>1?'s':'')+'</small>' : '';
+  return '<tr data-row="'+index+'">'+
+    '<td data-col="name"><button class="model-name" aria-label="Compare '+name+' on '+esc(tag)+'">'+name+'</button>'+
+    '<span class="mobile-plan">'+dot(r.group)+esc(tag)+(r.fee && !r.free?' · '+rate:'')+'</span>'+subline+'</td>'+
+    '<td data-col="plan">'+badge(r)+'</td>'+
+    '<td data-col="capacity">'+(r.allowance?'$'+number(r.allowance)+'/mo':'—')+'</td>'+
+    '<td data-col="multiplier"><span class="'+(r.multiplier>1?'mult':'muted')+'">'+rate+'</span></td>'+
+    (picks ? '<td class="muted" data-col="apiCost">'+money(r.apiCost)+'</td>' :
+      '<td data-col="netInput">'+money(r.netInput)+'</td><td data-col="netOutput">'+money(r.netOutput)+'</td>')+
+    '<td data-col="cost" class="rate"><strong>'+cost+'</strong>'+save+'</td>'+
+    (picks ? '<td data-col="speed" class="muted">'+(r.speed?Math.round(r.speed):'—')+'</td>' : '')+
+    '<td data-col="score"><strong>'+(r.score==null?'—':r.score.toFixed(1))+'</strong></td>'+
+    '<td>'+icon('chevron',15)+'</td></tr>';
+}
+
+const normalize=txt=>txt.toLowerCase().replace(/[^a-z0-9]/g,'');
+function renderTable() {
+  const search=normalize($('#search').value);
+  const picks=table.mode==='picks'&&!search;
+  pressed('table',picks?'picks':'catalog');
+  $('#prices').classList.toggle('listing',!picks);
+  $('#catalog-note').hidden=picks;
+  $('#npicks').textContent=selection.frontier.length;
+  const match=r=>normalize(r.name+' '+r.id+' '+PLANS[r.plan].title).includes(search);
+  const catalogRows=selection.rows.filter(match);
+  $('#nrates').textContent=catalogRows.length;
+  const cols=columns(picks);
+  if (!cols.some(([key])=>key===table.sort)) {
+    table.sort='cost';
+    table.dir=1;
+  }
+  $('#prices thead').innerHTML='<tr>'+cols.map(([key,title])=>{
+    const active=table.sort===key;
+    const direction=table.dir>0?'ascending':'descending';
+    return '<th scope="col" data-col="'+key+'"'+(active?' aria-sort="'+direction+'"':'')+'><button data-sort="'+key+'">'+
+      title+(active?icon(table.dir>0?'up':'down',13):'')+'</button></th>';
+  }).join('')+'<th aria-label="Open details"></th></tr>';
+  const value = r => table.sort==='plan'?PLANS[r.plan].title:
+    table.sort==='capacity'?r.allowance:r[table.sort];
+  table.rows = (picks?[...selection.frontier]:catalogRows).sort((a,b)=>{
+    const x=value(a), y=value(b);
+    if (x==null || y==null) return (x==null)-(y==null) || a.name.localeCompare(b.name);
+    return table.dir*(typeof x==='string'?x.localeCompare(y):x-y) || a.name.localeCompare(b.name);
+  });
+  $('#prices tbody').innerHTML=table.rows.slice(0,table.limit).map((r,i)=>tableRow(r,picks,i)).join('');
+  $('#more').hidden=table.rows.length<=table.limit;
+  $('#more').textContent='Show '+Math.min(50,Math.max(0,table.rows.length-table.limit))+' more';
+  $('#noresults').hidden=!!table.rows.length;
+  $('#noresults').innerHTML='<b>'+(search?'No matches in the selected plans':'No frontier picks for these filters')+'</b>'+
+    '<button class="button" id="all-offers">Browse all offers</button>';
+  $('#all-offers').onclick=()=>{table.mode='catalog';$('#search').value='';selectPlan('all');};
+}
+
+function bindUi() {
+  $('.skip').onclick=e=>{e.preventDefault();$('#choices').focus();};
+  $('#benchmark-list').innerHTML=Object.entries(METRICS).map(([id,metric])=>
+    (id==='coding'?'<h3>Coding</h3>':id==='overall'?'<h3>General</h3>':'')+
+    '<button class="bench-option" data-metric="'+id+'"><span class="tick">'+icon('check',16)+'</span>'+
+    '<span class="bench-name">'+metric.title+'</span><span class="coverage"></span>'+
+    '<span class="bench-desc">'+metric.description+'</span></button>').join('');
+  for (const node of $$('[data-icon]')) node.innerHTML=icon(node.dataset.icon,node.classList.contains('icon')?18:16);
+  $('#theme').onclick=()=>{
+    const mode=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    document.documentElement.dataset.theme=mode;
+    try {localStorage.setItem('pf-theme',mode);} catch {}
+    handleTheme();
+  };
+  $('#home').onclick=e=>{
+    e.preventDefault(); Object.assign(state,defaults);
+    table.mode='picks';table.sort='cost';table.dir=1;$('#search').value='';update();
+  };
+  $('#plans').onclick=e=>{
+    const button=e.target.closest('[data-plan]');
+    if (button) selectPlan(button.dataset.plan);
+  };
+  for (const b of $$('[data-open]')) b.onclick=()=>openDialog(b.dataset.open);
+  for (const b of $$('[data-view]')) b.onclick=()=>changeView(b.dataset.view);
+  for (const b of $$('[data-filter]')) b.onclick=()=>{state.filter=b.dataset.filter;update();};
+  for (const b of $$('[data-metric]')) b.onclick=()=>{
+    state.metric=b.dataset.metric;
+    $('#benchmarks').close();
+    update();
+  };
+  for (const b of $$('[data-table]')) b.onclick=()=>{
+    table.limit=35;table.mode=b.dataset.table;$('#search').value='';renderTable();
+  };
+  $('#expand').onclick=()=>setExpanded(!$('#graph').classList.contains('expanded'));
+  for (const dialog of $$('dialog')) {
+    dialog.querySelector('.close').onclick=()=>dialog.close();
+    dialog.addEventListener('click',e=>{
+      const rect=dialog.getBoundingClientRect();
+      if(e.target===dialog&&(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)) dialog.close();
+    });
+  }
+  settings.release.innerHTML=data.bench.releases.map((r,i)=>'<option value="'+r.release+'">'+releaseDate(r.release)+(i?'':' · Latest')+'</option>').join('');
+  settings.period.options[0].textContent='Current rates · '+(isPeak()?'Peak':'Off-peak');
+  $('#settings').oninput=settingHelp;
+  $('#settings').onchange=settingHelp;
+  $('#settings').onsubmit=e=>{
+    e.preventDefault();
+    Object.assign(state,{period:settings.period.value,unit:settings.unit.value,
+      input:settings.input.valueAsNumber || defaults.input,cached:settings.cached.valueAsNumber || 0,
+      quantity:settings.usage.value==='monthly'?settings.amount.valueAsNumber:null,
+      release:settings.release.value});
+    $('#pricing').close();
+    update();
+  };
+  $('#defaults').onclick=()=>showSettings(defaults);
+  $('#model-body').onclick=e=>{
+    const route=e.target.closest('[data-route]'), release=e.target.closest('[data-release]');
+    const alternative=e.target.closest('[data-assessment]');
+    if (alternative) {
+      state.metric=alternative.dataset.assessment;
+      if (state.view==='fast') state.view='value';
+      $('#breakdown').close();
+      update();
+    }
+    if (route) {
+      const row=catalog.all.find(p=>p.uid===route.dataset.route);
+      showModel(row,true);
+      if(e.detail===0) $('#model-body .current .route').focus({preventScroll:true});
+    }
+    if (release) {
+      if (METRICS[state.metric].source!=='bench') state.metric='coding';
+      state.release=release.dataset.release;
+      state.view='value';
+      const id=selected.uid;
+      update();
+      showModel(catalog.all.find(p=>p.uid===id),true);
+    }
+  };
+  $('#prices').onclick=e=>{
+    const head=e.target.closest('[data-sort]'), row=e.target.closest('[data-row]');
+    if (head) {
+      const key=head.dataset.sort;
+      table.dir=table.sort===key?-table.dir:['score','speed','capacity','multiplier'].includes(key)?-1:1;
+      table.sort=key;
+      renderTable();
+      if(e.detail===0) $('#prices [aria-sort] button').focus({preventScroll:true});
+    }
+    if (row) showModel(table.rows[+row.dataset.row]);
+  };
+  $('#prices').onpointerover=e=>{
+    const row=e.target.closest('[data-row]');
+    if (row) chart.highlight(table.rows[+row.dataset.row].uid);
+  };
+  $('#prices').onpointerleave=()=>chart.highlight();
+  $('#search').oninput=()=>{table.limit=35;renderTable();};
+  $('#more').onclick=()=>{table.limit+=50;renderTable();};
+  document.addEventListener('keydown',e=>{
+    if ($('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key==='Escape'&&$('#graph').classList.contains('expanded')) setExpanded(false);
+    if (e.key==='/' && document.activeElement!==$('#search') && !$('#graph').classList.contains('expanded')) {
+      e.preventDefault();$('#search').focus();
+    }
+  });
+  $('#download').onclick=()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    a.download='plan-frontier-'+data.checked.slice(0,10)+'.json';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $('#share').onclick=async()=>{
+    const url=location.protocol==='file:'?'https://robdavenport.github.io/plan-frontier/'+location.hash:location.href;
+    try { await navigator.clipboard.writeText(url);toast('View link copied'); }
+    catch { window.prompt('Copy this view link',url); }
+  };
+  window.addEventListener('hashchange',()=>{Object.assign(state,readHash());update();});
+}
+
+function checkClock() {
+  freshness();
+  settings.period.options[0].textContent='Current rates · '+(isPeak()?'Peak':'Off-peak');
+  if(state.period==='auto' && isPeak()!==catalog.peak) {
+    update();
+    if ($('#breakdown').open) showModel(catalog.all.find(r=>r.uid===selected.uid),true);
+  }
+}
+
+drawPlans();
+bindUi();
+handleTheme();
+freshness();
+update();
+setInterval(checkClock,60000);
+document.addEventListener('visibilitychange',()=>{if (!document.hidden) checkClock();});

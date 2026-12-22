@@ -1,0 +1,17 @@
+{
+  "name": "plan-frontier",
+  "private": true,
+  "type": "module",
+  "description": "See which coding models are worth using at actual subscription rates.",
+  "scripts": {
+    "refresh": "python scripts/refresh.py",
+    "build": "node scripts/build.mjs",
+    "start": "python -m http.server 46127 --bind 127.0.0.1 --directory site",
+    "test": "python -m unittest discover -s tests && node --test tests/*.test.js",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2"
+  }
+}

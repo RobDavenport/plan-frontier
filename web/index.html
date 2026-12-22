@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Compare real subscription allowances, API rates, coding scores and speed for OpenCode Go, Go Plus, Command Code GOAT and pay as you go.">
+  <meta name="color-scheme" content="light dark">
+  <title>Plan Frontier · Compare AI model value</title>
+  <link rel="icon" href="@@ICON@@">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('pf-theme') ||
+      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') } catch {}
+  </script>
+  <style>@@STYLE@@</style>
+  <!-- @@LICENSE@@ -->
+</head>
+<body>
+  <a class="skip" href="#choices">Skip to model prices</a>
+  <header class="masthead">
+    <div class="container topbar">
+      <a class="brand" href="./" id="home" aria-label="Plan Frontier home"><img src="@@ICON@@" width="30" height="30" alt="">Plan Frontier</a>
+      <div class="spacer"></div>
+      <button id="freshness" class="plain muted" data-open="method"></button>
+      <button data-open="method" class="plain" id="how" aria-label="How it works"><span data-icon="book"></span><span>How it works</span></button>
+      <span class="divider"></span>
+      <a class="icon" href="https://github.com/RobDavenport/plan-frontier" target="_blank" rel="noopener" aria-label="GitHub repository" title="GitHub repository">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.2.8-.5v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.2-3.1 0 0 1-.4 3.3 1.2a11.4 11.4 0 0 1 6 0c2.2-1.6 3.2-1.2 3.2-1.2.7 1.6.3 2.8.1 3.1.8.8 1.2 1.9 1.2 3.2 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.2c0 .3.2.6.8.5A11.7 11.7 0 0 0 12 .6Z"/></svg>
+      </a>
+      <button class="icon" id="theme" aria-label="Change theme"></button>
+    </div>
+  </header>
+  <main class="container">
+    <noscript>Enable JavaScript to explore the chart or download the <a href="./data.json">price catalog</a>.</noscript>
+    <div id="notice" role="status" hidden></div>
+    <section aria-labelledby="main-title">
+      <div class="intro">
+        <div>
+          <h1 id="main-title">Compare models</h1>
+          <p id="subtitle">What you pay after subscription discounts.</p>
+        </div>
+        <div class="config">
+          <button class="button" data-open="benchmarks" id="benchmark-button" aria-haspopup="dialog">
+            <span id="benchmark-label">LiveBench · Coding</span><span data-icon="down"></span>
+          </button>
+          <button class="button" data-open="pricing" id="pricing-button"><span data-icon="filter"></span><span id="price-label">Pricing</span></button>
+        </div>
+      </div>
+      <div id="plans" class="plans" role="group" aria-label="Compare plans"></div>
+      <section class="panel graph" id="graph" aria-label="Interactive Pareto frontier">
+        <div class="chart-top">
+          <div class="tabs" role="group" aria-label="Chart view">
+            <button data-view="value">Cost vs. score</button>
+            <button data-view="fast">Cost vs. speed</button>
+            <button data-view="ability">Speed vs. score</button>
+            <button data-view="space"><span data-icon="cube"></span>3D</button>
+          </div>
+          <div class="tools">
+            <div class="switch filter" role="group" aria-label="Show on chart">
+              <button data-filter="front" title="Only choices on the Pareto frontier">Frontier</button>
+              <button data-filter="near" title="Include close alternatives in grey">+ Nearby</button>
+              <button data-filter="all" title="Show every comparable price and model">All</button>
+            </div>
+            <button class="icon" id="expand" data-icon="full" aria-label="Expand chart" title="Expand chart"></button>
+          </div>
+        </div>
+        <div id="plot" tabindex="0" role="group" aria-label="Chart. Use plus or minus to zoom, arrows to move, and zero to reset.">
+          <svg id="drawing" xmlns="http://www.w3.org/2000/svg" aria-label="Cost and score chart"></svg>
+          <div id="empty" hidden></div>
+          <div id="tip" role="tooltip" hidden></div>
+        </div>
+        <div class="chart-bottom">
+          <span id="count" aria-live="polite"></span>
+          <button class="plain muted hint" data-open="method" id="details-link"></button>
+          <div class="spacer"></div>
+          <span id="gesture" class="muted"></span>
+          <div class="zoom">
+            <button class="icon" id="out" data-icon="minus" aria-label="Zoom out" title="Zoom out"></button>
+            <button class="icon" id="in" data-icon="plus" aria-label="Zoom in" title="Zoom in"></button>
+            <button class="icon" id="reset" data-icon="reset" aria-label="Reset chart" title="Reset zoom and rotation"></button>
+          </div>
+        </div>
+      </section>
+      <div class="meta">
+        <button class="plain" data-open="pricing" id="rate-info"></button>
+        <button class="plain" data-open="benchmarks" id="release-info"></button>
+      </div>
+    </section>
+    <section id="choices" aria-label="Model prices" tabindex="-1">
+      <div class="results-top">
+        <div class="tabs" role="group" aria-label="Price table">
+          <button data-table="picks">Frontier picks <span class="counter" id="npicks"></span></button>
+          <button data-table="catalog">All prices <span class="counter" id="nrates"></span></button>
+        </div>
+        <label class="search"><span data-icon="search"></span><input id="search" type="search" autocomplete="off" aria-label="Search models" placeholder="Search all models"><kbd>/</kbd></label>
+      </div>
+      <p class="fineprint" id="catalog-note" hidden>Input and output show effective prices per million tokens at full allowance. Select a model for the underlying rates.</p>
+      <div class="panel table-box">
+        <table id="prices">
+          <caption class="sr">Model costs and performance. Select a model for its price breakdown.</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+        <div id="noresults" class="zero" hidden></div>
+        <button class="plain" id="more" hidden></button>
+      </div>
+    </section>
+    <footer>
+      <span>Scores adapted from <a href="https://livebench.ai/" target="_blank" rel="noopener">LiveBench</a>, <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset" target="_blank" rel="noopener">Arena</a> &amp; <a href="https://epoch.ai/eci" target="_blank" rel="noopener">Epoch AI</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY</a></span>
+      <span class="spacer"></span>
+      <button data-open="method" class="plain">Data &amp; methodology</button>
+      <button id="download" class="plain">Download data</button>
+      <button id="share" class="plain" title="Copy a link to this view"><span data-icon="share"></span>Share view</button>
+    </footer>
+  </main>
+
+  <dialog id="benchmarks" aria-labelledby="benchmark-title">
+    <div class="modal-head"><h2 id="benchmark-title">Choose a benchmark</h2><button class="icon close" data-icon="close" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <div id="benchmark-list"></div>
+      <p id="coverage" class="fineprint"></p>
+      <p class="fineprint" id="score-source"></p>
+    </div>
+  </dialog>
+  <dialog id="pricing" aria-labelledby="prices-title">
+    <form id="settings">
+      <div class="modal-head"><h2 id="prices-title">Pricing settings</h2><button type="button" class="icon close" data-icon="close" aria-label="Close"></button></div>
+      <div class="modal-body settings">
+        <label>Compare cost per
+          <select name="unit">
+            <option value="mix">1 million tokens · input and output</option>
+            <option value="task">Coding task · LiveBench estimate</option>
+            <option value="input">1 million input tokens</option>
+            <option value="output">1 million output tokens</option>
+            <option value="cache">1 million cached input tokens</option>
+          </select>
+        </label>
+        <div id="mix-controls">
+          <div class="mix-fields">
+            <label>Input share (%)<input type="number" name="input" min="1" max="99" step="1" required></label>
+            <label>Input cached (%)<input type="number" name="cached" min="0" max="100" step="1" required></label>
+          </div>
+          <p id="mix-hint"></p>
+        </div>
+        <fieldset>
+          <legend>Monthly usage</legend>
+          <div class="radios">
+            <label><input type="radio" name="usage" value="full"> Full allowance</label>
+            <label><input type="radio" name="usage" value="monthly"> My usage</label>
+          </div>
+          <div id="amount-row"><input type="number" min="0.01" max="1000000" step="any" name="amount" required aria-label="Monthly workload"><span id="amount-units"></span></div>
+          <p id="usage-hint"></p>
+        </fieldset>
+        <label>Time-based prices
+          <select name="period"><option value="auto">Current rates</option><option value="off">Off-peak</option><option value="peak">Peak</option></select>
+        </label>
+        <p>Peak windows run 01–04 and 06–10 UTC on weekdays for affected models.</p>
+        <label>LiveBench 2.0 release
+          <select name="release"></select>
+        </label>
+        <p>This sets LiveBench scores, task estimates and speed. It leaves Arena and Epoch scores unchanged.</p>
+      </div>
+      <div class="modal-foot"><button class="plain" id="defaults" type="button">Reset defaults</button><button class="button primary" type="submit">Apply settings</button></div>
+    </form>
+  </dialog>
+  <dialog id="method" aria-labelledby="method-title">
+    <div class="modal-head"><h2 id="method-title">How it works</h2><button class="icon close" data-icon="close" aria-label="Close"></button></div>
+    <div class="modal-body prose" id="method-body"></div>
+  </dialog>
+  <dialog id="breakdown" aria-labelledby="model-title">
+    <div class="modal-head"><h2 id="model-title">Model prices</h2><button class="icon close" data-icon="close" aria-label="Close"></button></div>
+    <div class="modal-body" id="model-body"></div>
+  </dialog>
+  <div class="toast" role="status" id="toast" hidden></div>
+  <script id="snapshot" type="application/json">@@DATA@@</script>
+  <script>@@SCRIPT@@</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.serena/
+__pycache__/
+*.py[cod]
+node_modules/
+site/
+test-results/
+playwright-report/
+.env*
+.DS_Store

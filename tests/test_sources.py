@@ -1,0 +1,212 @@
+"""Offline fixtures for the fields that change a subscription comparison."""
+import json
+import sys
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import benchmarks as bench
+import indices as ix
+import providers as p
+import refresh
+
+T = "2026-12-22"
+MODEL = {"name": "Tester 2.1", "id": "t/tester-2.1", "type": "chat",
+         "go": {"monthly_usage": {"go": 100, "go-plus": 200}},
+         "cost": {"text": {"input": {"price": .3, "cache": {"read": .03}},
+                           "output": {"price": 2}}}}
+DOC = """<table><tr><th>Plan</th><th>Price</th></tr>
+<tr><td><b>Go</b></td><td>$10/month</td></tr>
+<tr><td>Go Plus</td><td>$40/month</td></tr></table>
+The 5-hour limit is 20% of the month. The weekly limit is 50% of the month."""
+LIMITS = """<table><tr><th>Plan</th><th>Your cost</th><th>Monthly credits</th>
+<th>5-hour cap</th><th>Weekly cap</th></tr>
+<tr><td>GOAT</td><td>$10</td><td>Up to $100 of usage</td>
+<td>Up to $20</td><td>Up to $50</td></tr></table>"""
+
+
+def next_page(**payload):
+    inner = json.dumps(payload, separators=(",", ":"))
+    mid = len(inner) // 2
+    return "".join("<script>self.__next_f.push(" + json.dumps([1, piece], separators=(",", ":")) +
+                   ")</script>" for piece in [inner[:mid], inner[mid:]])
+
+
+class Providers(unittest.TestCase):
+    def test_provider_prices_and_windows(self):
+        tables = {p.GO_DOC: DOC, p.GO: json.dumps({"data": [MODEL, {"type": "embedding"}]}),
+                  p.OC_API: json.dumps({"data": [{**MODEL, "cost": {"text": {
+                      "input": {"price": .11}, "output": {"price": .6}}}}]})}
+        result = p.opencode(tables.__getitem__, T)
+        self.assertEqual(result["fees"], {"go": 10, "plus": 40})
+        self.assertEqual(result["windows"], [.2, .5])
+        go, plus, api = result["offers"]
+        self.assertEqual(go["allowance"], 100)
+        self.assertEqual(plus["allowance"], 200)
+        self.assertEqual(go["cache"], .03)
+        self.assertEqual(api["input"], .11)
+        self.assertNotIn("allowance", api)
+
+    def test_goat_membership_is_independent_of_calculator_values(self):
+        def model(name):
+            return dict(name=name, id=name, inputCost=1, outputCost=2, caps={"text": True},
+                        minPlanName="Go", planAllowanceUsd={"goat": 100})
+        a, b, c = model("Eligible"), model("Excluded"), model("New")
+        pages = {
+            p.GOAT: next_page(models=[a,b,c], planScope={"label":"GOAT plan","modelIds":["Eligible","New"]}),
+            p.CC_PRICES: next_page(models=[a,b]), p.CC_LIMITS: LIMITS,
+        }
+        result = p.command_code(pages.__getitem__, T)
+        self.assertEqual(result["fees"]["goat"], 10)
+        self.assertEqual(result["windows"], [.2,.5])
+        offers = {(r["plan"],r["id"]):r for r in result["offers"]}
+        self.assertNotIn(("goat","Excluded"), offers)
+        self.assertEqual(offers["goat","Eligible"]["allowance"], 100)
+        self.assertNotIn("allowance", offers["goat","New"])
+        self.assertIn(("cc","Excluded"), offers)
+        pages[p.CC_PRICES] = next_page(models=[{**a,"inputCost":10}, b])
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            p.command_code(pages.__getitem__, T)
+
+    def test_rules_are_applied_only_to_standard_text_service(self):
+        rule = {"when":{"utc_days":{"in":p.WEEKDAYS},"any":[
+            {"all":[{"utc_hours":{"gte":a}},{"utc_hours":{"lt":b}}]} for a,b in p.WINDOWS
+        ]},"factor":2}
+        rates = {"multipliers":[rule,{"when":{"date":{"gte":"2027-01-01"}},"factor":1.5},
+                                {"when":{"service_tier":{"equals":"priority"}},"factor":2},
+                                {"when":{"batch":{"equals":True}},"factor":.5}]}
+        self.assertEqual(p.open_schedule(rates, T), (1,2))
+        self.assertEqual(p.open_schedule(rates, "2027-01-01"), (1.5,2))
+        with self.assertRaises(ValueError):
+            p.open_schedule({"multipliers":[{"when":{"unknown":True},"factor":55}]}, T)
+
+    def test_auxiliary_rates_and_safety(self):
+        self.assertEqual(p.command_peak({"timeOfDay":{
+            "windows":"01–04 & 06–10 UTC, Mon–Fri", "offPeak":{"input":.1,"output":.3},
+            "peak":{"input":.2,"output":.6}}}), 2)
+        for value in (False, None, -1, "12", float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                p.number(value)
+        with self.assertRaises(ValueError):
+            p.dollars("$10–$40/month")
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            list(p.open_offers({"data":[{"id":"x"}]}, {"go":"go"}, T))
+        with self.assertRaisesRegex(ValueError, "Missing Command"):
+            p.model_payload("<script>throw new Error()</script>", "models")
+
+    def test_names_preserve_dates_and_variants(self):
+        self.assertEqual(p.key("DeepSeek V4.1 Flash 1214 (latest)"),p.key("deepseek-v4.1-flash-1214"))
+        self.assertEqual(p.key("GLM-5.3 Flash"),p.key("glm-5.3-flash"))
+        for a,b in [("model v3","model v3 fast"),("DeepSeek V4.1 Flash","DeepSeek V4.1 Flash 1214"),
+                    ("gpt-5.6","gpt-56"),("Mistral Large 4","Mistral Large 4.0")]:
+            self.assertNotEqual(p.key(a),p.key(b))
+
+
+class Scores(unittest.TestCase):
+    def test_arena_keeps_tested_setting_and_discards_ambiguous_scores(self):
+        def candidate(model, score=1300, cat="overall"):
+            return dict(model_name=model, rating=score, rating_lower=score-10, rating_upper=score+20,
+                        category=cat,leaderboard_publish_date=T)
+        rows=[candidate("M (High)",1500),candidate("M (Max)",1400),candidate("M (Codex Harness)",1600),
+              candidate("M (Max)",1000,"math"),candidate("Ambiguous"),candidate("Ambiguous",1400)]
+        for candidates in (rows,reversed(rows)):
+            scores=ix.parse_arena(candidates,"text",T)["scores"]
+            self.assertEqual(scores["m"],{"model":"M (Max)","score":1400,"low":1390,"high":1420})
+            self.assertNotIn("ambiguous",scores)
+        self.assertEqual(ix.identity("DeepSeek-V4.1-Flash-20261214 (Max)")[0],p.key("DeepSeek V4.1 Flash 1214"))
+        self.assertNotEqual(ix.identity("M (High, 20260813)")[0], "m")
+        self.assertNotEqual(p.key("Command R+"),p.key("Command R"))
+        self.assertEqual(p.key("Tencent Hy4 Flash"),p.key("Hy4 flash"))
+        with self.assertRaisesRegex(ValueError, "date"):
+            ix.parse_arena([candidate("M")],"text","2025-12-25")
+
+    def test_epoch_has_independent_scale_and_optional_intervals(self):
+        header="Model,eci,eci_ci_low,eci_ci_high\n"
+        rows=ix.parse_epoch(header+"Model 3,152.56,150,156\nModel 3 Fast,151.4,,\n")
+        self.assertEqual(rows["scores"]["model-3"]["score"],152.56)
+        self.assertNotIn("high",rows["scores"]["model-3-fast"])
+        with self.assertRaisesRegex(ValueError,"Ambiguous"):
+            ix.parse_epoch(header+"Model 3,152.56,150,156\nModel-3,151.4,,\n")
+        with self.assertRaisesRegex(ValueError,"interval"):
+            ix.parse_epoch(header+"M,162,100,120\n")
+
+    def test_every_new_source_has_plausible_matched_data(self):
+        data=json.loads(refresh.FILE.read_text(encoding="utf8"))
+        keys={r["key"] for k in ("opencode","command") for r in data[k]["offers"]}
+        for k in ix.SERIES:
+            ix.validate(data[k], keys, data[k])
+            self.assertIn("CC BY",data[k]["credit"])
+            for row in data[k]["scores"].values():
+                self.assertGreater(row["score"],0)
+            with self.assertRaisesRegex(ValueError,"Insufficient"):
+                ix.validate({**data[k],"scores":{}}, keys, data[k])
+
+    def test_release_discovery_ignores_future_dates(self):
+        text = {bench.LIVEBENCH:'<script src="./static/js/main.abc.js"></script>',
+                bench.LIVEBENCH+'static/js/main.abc.js':'a=["20261014","20261216","20300110"]'}
+        self.assertEqual(bench.release_ids(text.__getitem__, T),["20261014","20261216"])
+        text[bench.LIVEBENCH+'static/js/main.abc.js']='a=["20261106","20261216"]'
+        self.assertEqual(bench.release_ids(text.__getitem__, T),["20261106","20261216"])
+
+    def test_weights_blanks_and_incomplete_timing(self):
+        categories = {"Coding":["coding"],"Browser":["browser"],"Math":["math"],
+                      "_overall_weights":{"Coding":1.5}}
+        row = {"coding":"80","browser":"0","math":"n/a"}
+        self.assertEqual(bench.weighted_score(row,categories),48)
+        cost = {"coding":"4.5","nq_coding":"3","out_coding":"30000"}
+        timing = {"n_coding":"2","coding":"100"}
+        a = bench.parse_release("20261216", {"m":row},categories,{"m":cost},{"m":timing})["scores"]["m"]
+        self.assertEqual(a["task"], 1.5)
+        self.assertNotIn("seconds",a)
+        with self.assertRaises(ValueError):
+            bench.score({"coding":"103"},"coding")
+        with self.assertRaises(ValueError):
+            bench.read_sheet("model,coding\nm,72\nm,75\n")
+
+    def test_archived_releases_do_not_leak_scores(self):
+        data=json.loads(refresh.FILE.read_text(encoding="utf8"))
+        ids=[r["release"] for r in data["bench"]["releases"]]
+        self.assertEqual(ids,sorted(set(ids),reverse=True))
+        for r in data["bench"]["releases"]:
+            refresh.check_release(r)
+            datetime.strptime(r["release"],"%Y%m%d")
+            for v in r["scores"].values():
+                self.assertTrue(0<=v["overall"]<=100)
+                self.assertGreater(v.get("task",1),0)
+
+    def test_bad_source_preserves_its_own_freshness_only(self):
+        prior=json.loads(refresh.FILE.read_text(encoding="utf8"))
+        for source in ("opencode","command"):
+            refresh.check_catalog(source,prior[source])
+        with patch("refresh.opencode",side_effect=ValueError("intentional test error")), \
+                patch("refresh.command_code",return_value=prior["command"]), \
+                patch("refresh.benchmarks",return_value=prior["bench"]), \
+                patch("refresh.load_index",side_effect=lambda name, *_: prior[name]):
+            with patch("sys.stderr"):
+                data=refresh.assemble(prior, "2030-01-07T11:10:05Z", read=lambda url: None)
+        self.assertEqual(data["stale"],["opencode"])
+        self.assertEqual(data["opencode"]["checked"],prior["opencode"]["checked"])
+        self.assertNotEqual(data["command"]["checked"],prior["command"]["checked"])
+        self.assertEqual(refresh.comparable(data),refresh.comparable(prior))
+        with self.assertRaises(ValueError):
+            refresh.check_catalog("command", {**prior["command"],"offers":[]},prior["command"])
+
+    def test_unmatched_new_release_does_not_block_price_or_other_index_updates(self):
+        prior=json.loads(refresh.FILE.read_text(encoding="utf8"))
+        changed={**prior["opencode"],"fees":{"go":12,"plus":40}}
+        timestamp="2030-01-07T11:10:05Z"
+        with patch("refresh.opencode",return_value=changed), \
+                patch("refresh.command_code",return_value=prior["command"]), \
+                patch("refresh.benchmarks",return_value={"releases":[{"scores":{}}]}), \
+                patch("refresh.load_index",side_effect=lambda name, *_: prior[name]), patch("sys.stderr"):
+            data=refresh.assemble(prior,timestamp)
+        self.assertEqual(data["stale"],["bench"])
+        self.assertEqual(data["bench"],prior["bench"])
+        self.assertEqual(data["epoch"]["checked"],timestamp)
+        self.assertEqual(data["opencode"]["fees"]["go"],12)
+
+
+if __name__ == "__main__":
+    unittest.main()

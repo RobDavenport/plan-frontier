@@ -1,0 +1,271 @@
+import { test, expect } from '@playwright/test';
+
+const rect = (page, id) => page.locator(id).boundingBox();
+const selected = async (page, selector) => expect(page.locator(selector)).toHaveAttribute('aria-pressed','true');
+const atRest = async page => expect(page.locator('#plot')).toHaveAttribute('data-zoom','1.00');
+let errors;
+test.beforeEach(async ({page}) => {
+  errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('./');
+  await expect(page.locator('.main-dot').first()).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+});
+test.afterEach(()=>expect(errors).toEqual([]));
+
+test('shows actual, labelled frontier choices before any interaction',async ({page})=>{
+  await selected(page,'[data-filter=front]');
+  await selected(page,'[data-metric=coding]');
+  const n=Number(await page.locator('#npicks').textContent());
+  expect(n).toBeGreaterThan(1);
+  await expect(page.locator('.main-dot')).toHaveCount(n);
+  await expect(page.locator('.secondary-dot')).toHaveCount(0);
+  await expect(page.locator('#prices tbody tr')).toHaveCount(n);
+  await expect(page.locator('#drawing .caption').first()).toBeVisible();
+  await expect(page.locator('#drawing .axis').last()).toContainText('1M tokens');
+  await expect(page.locator('#rate-info')).toContainText('75% input, 25% output');
+  await page.locator('[data-filter=near]').click();
+  await expect(page.locator('.main-dot')).toHaveCount(n);
+  await page.locator('[data-filter=all]').click();
+  await expect(page.locator('.secondary-dot').first()).toBeVisible();
+  await expect(page.locator('.main-dot')).toHaveCount(n);
+});
+
+test('plans recompute the line and keep filter state through reload',async ({page})=>{
+  await page.locator('[data-plan=go]').click();
+  await selected(page,'[data-plan=go]');
+  await expect(page.locator('.main-dot:not(.go)')).toHaveCount(0);
+  await page.locator('[data-plan=goat]').click();
+  await selected(page,'[data-plan=goat]');
+  await selected(page,'[data-plan=go]');
+  await page.locator('#benchmark-button').click();
+  await page.locator('[data-metric=overall]').click();
+  await page.reload();
+  await selected(page,'[data-metric=overall]');
+  await selected(page,'[data-plan=goat]');
+  await expect(page.locator('#drawing .axis').first()).toContainText('Overall');
+  await page.locator('[data-plan=all]').click();
+  await selected(page,'[data-plan=all]');
+});
+
+test('plus, minus, scroll, drag, expand and keyboard reset',async ({page})=>{
+  const plot=page.locator('#plot');
+  await atRest(page);
+  await expect(page.locator('#out')).toBeDisabled();
+  await page.locator('#in').click();
+  await expect(plot).toHaveAttribute('data-zoom','1.50');
+  await page.locator('#out').click();
+  await atRest(page);
+  const b=await rect(page,'#plot');
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
+  await page.mouse.wheel(0,-120);
+  await expect(plot).not.toHaveAttribute('data-zoom','1.00');
+  const before=await page.locator('#drawing').innerHTML();
+  await page.mouse.down();
+  await page.mouse.move(b.x+b.width/2+55,b.y+b.height/2-20,{steps:6});
+  await page.mouse.up();
+  await expect.poll(()=>page.locator('#drawing').innerHTML()).not.toBe(before);
+  await plot.press('0');
+  await atRest(page);
+  await page.locator('#expand').click();
+  await expect(page.locator('#graph')).toHaveClass(/expanded/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#graph')).not.toHaveClass(/expanded/);
+  await plot.press('+');
+  await expect(plot).toHaveAttribute('data-zoom','1.40');
+  await page.locator('#reset').click();
+  await atRest(page);
+});
+
+test('3D rotation and each locked view work',async ({page})=>{
+  // A newly published release can precede its timing file.
+  const hasTiming=await page.evaluate(()=>Object.values(JSON.parse(document.querySelector('#snapshot').textContent)
+    .bench.releases[0].scores).some(r=>r.seconds));
+  await page.locator('[data-view=space]').click();
+  if (!hasTiming) {
+    await expect(page.locator('#empty')).toContainText('No speed');
+    await page.locator('#reset-empty').click();
+    await expect(page.locator('.main-dot').first()).toBeVisible();
+    return;
+  }
+  await expect(page.locator('#drawing polygon')).toHaveCount(1);
+  const b=await rect(page,'#plot');
+  const before=await page.locator('#drawing polygon').getAttribute('points');
+  await page.mouse.move(b.x+200,b.y+100);await page.mouse.down();
+  await page.mouse.move(b.x+310,b.y+125,{steps:6});await page.mouse.up();
+  await expect(page.locator('#drawing polygon')).not.toHaveAttribute('points',before);
+  for (const view of ['ability','fast','value']) {
+    await page.locator('[data-view='+view+']').click();
+    await selected(page,'[data-view='+view+']');
+    await expect(page.locator('#drawing polygon')).toHaveCount(0);
+    await expect(page.locator('#drawing .axis')).toHaveCount(2);
+    await expect(page.locator('.main-dot').first()).toBeVisible();
+  }
+  for (const [view,dx,dy] of [['value',66,-46],['ability',240,-46],['fast',66,-220]]) {
+    await page.locator('[data-view=space]').click();
+    await expect(page.locator('#drawing polygon')).toHaveCount(1);
+    await page.mouse.move(b.x+220,b.y+260);
+    await page.mouse.down();
+    await page.mouse.move(b.x+220+dx,b.y+260+dy,{steps:5});
+    await page.mouse.up();
+    await selected(page,'[data-view='+view+']');
+  }
+});
+
+test('inspect a plan, switch routes and use accessible keyboard controls',async ({page})=>{
+  const first=page.locator('.main-dot').first();
+  await first.focus();
+  await page.setViewportSize({width:1250,height:842});
+  await expect(first).toBeFocused();
+  await expect(page.locator('#tip')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#breakdown')).toBeVisible();
+  await expect(page.locator('#model-title')).not.toBeEmpty();
+  await expect(page.locator('#model-body .explainer')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-plan=go]').click();
+  await page.locator('.model-name').first().click();
+  const active=page.locator('.break-table tr.current');
+  await expect(active).toHaveCount(1);
+  await expect(page.locator('.explainer')).toContainText('allowance');
+  const next=page.locator('tr[data-route]:not(.current)').first();
+  if (await next.count()) {
+    const id=await next.getAttribute('data-route');
+    await next.click();
+    await expect(active).toHaveAttribute('data-route',id);
+  }
+  await page.locator('#breakdown .close').click();
+  await page.locator('#how').click();
+  await expect(page.locator('#method-body')).toContainText('CC BY 4.0');
+  await page.keyboard.press('Escape');
+});
+
+test('calculator applies monthly volume, price unit, rate window and defaults',async ({page})=>{
+  await page.locator('#pricing-button').click();
+  await page.locator('[name=unit]').selectOption('input');
+  await page.locator('[name=period]').selectOption('off');
+  await page.locator('[value=monthly]').check();
+  await page.locator('[name=amount]').fill('125');
+  await page.getByRole('button',{name:'Apply settings'}).click();
+  await expect(page.locator('#subtitle')).toContainText('125 million input');
+  await expect(page.locator('#rate-info')).toContainText('Off-peak');
+  await expect(page.locator('#drawing .axis').last()).toContainText('Monthly');
+  await page.locator('#rate-info').click();
+  await page.locator('#defaults').click();
+  await page.locator('#settings [type=submit]').click();
+  await expect(page.locator('#drawing .axis').last()).toContainText('1M tokens');
+  await page.locator('#pricing-button').click();
+  await page.locator('[name=unit]').selectOption('task');
+  await page.locator('#settings [type=submit]').click();
+  await expect(page.locator('#drawing .axis').last()).toContainText('coding task');
+});
+
+test('select independent benchmarks and keep token prices unchanged',async ({page})=>{
+  const labels={agent:'Agent Arena',webdev:'WebDev Arena',text:'Text Arena',epoch:'Epoch Capabilities Index'};
+  for (const [id,label] of Object.entries(labels)) {
+    await page.locator('#benchmark-button').click();
+    await expect(page.locator('[data-metric='+id+'] .coverage')).toHaveText(/[1-9]\d* models/);
+    await page.locator('[data-metric='+id+']').click();
+    await expect(page.locator('#drawing .axis').first()).toContainText(label);
+    await expect(page.locator('#drawing .axis').last()).toContainText('1M tokens');
+    await expect(page.locator('#drawing .gridtext').first()).toBeVisible();
+    await expect(page.locator('.main-dot').first()).toBeVisible();
+    await expect(page.locator('#rate-info')).toContainText('75% input');
+  }
+  await page.reload();
+  await selected(page,'[data-metric=epoch]');
+  await page.locator('.model-name').first().click();
+  await expect(page.locator('[data-assessment=epoch]')).toBeVisible();
+  await expect(page.locator('#model-body')).toContainText('Token mix');
+  const next=page.locator('.other-score:not([aria-pressed=true])').first();
+  if (await next.count()) {
+    const id=await next.getAttribute('data-assessment');
+    await next.click();
+    await selected(page,'[data-metric='+id+']');
+    await expect(page.locator('#breakdown')).toBeHidden();
+  }
+});
+
+test('custom mix and cached input survive sharing a view',async ({page})=>{
+  await page.locator('#pricing-button').click();
+  await page.locator('[name=input]').fill('90');
+  await page.locator('[name=cached]').fill('80');
+  await expect(page.locator('#mix-hint')).toContainText('720,000 cached');
+  await page.locator('#settings [type=submit]').click();
+  await page.reload();
+  await expect(page.locator('#rate-info')).toContainText('90% input (80% cached), 10% output');
+  await page.locator('.model-name').first().click();
+  await expect(page.locator('.explainer')).toContainText('72% ×');
+  await expect(page.locator('.explainer')).toContainText('18% ×');
+});
+
+test('unscored models remain searchable, table can sort and recover from empty search',async ({page})=>{
+  await page.keyboard.press('/');
+  await expect(page.locator('#search')).toBeFocused();
+  await page.locator('#search').fill('No Model Like 129843');
+  await expect(page.locator('#noresults')).toBeVisible();
+  await page.locator('#all-offers').click();
+  await expect(page.locator('#noresults')).toBeHidden();
+  await page.locator('[data-sort=multiplier]').click();
+  await expect(page.locator('th[data-col=multiplier]')).toHaveAttribute('aria-sort','descending');
+  const queries=page.locator('.model-name');
+  const name=await queries.first().textContent();
+  await page.locator('#search').fill(name);
+  await expect(queries.first()).toBeVisible();
+  await queries.first().click();
+  await expect(page.locator('#model-body')).toContainText('Token rates per million');
+  await page.keyboard.press('Escape');
+  await page.locator('#search').fill('');
+  const count=await queries.count();
+  await page.locator('#more').click();
+  expect(await queries.count()).toBeGreaterThan(count);
+});
+
+test('light/dark, share state and download work without client API requests',async ({page})=>{
+  await page.locator('#theme').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#download').click()]);
+  expect(download.suggestedFilename()).toMatch(/^plan-frontier-.*json$/);
+  const foreign=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>e.name.startsWith('http') && new URL(e.name).origin!==location.origin).map(e=>e.name));
+  expect(foreign).toEqual([]);
+});
+
+test('narrow and wide layouts have no horizontal overflow or overlapping captions',async ({page})=>{
+  for (const width of [320,360,390,412,620,650,768,820,950,1024,1366,1920]) {
+    await page.setViewportSize({width,height:844});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
+    const metrics=await page.evaluate(()=>{
+      const boxes=[...document.querySelectorAll('.caption rect')].map(e=>e.getBoundingClientRect());
+      const cross=boxes.some((a,i)=>boxes.slice(i+1).some(b=>a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top));
+      return {wide:document.documentElement.scrollWidth>innerWidth, cross,
+        cropped:['.chart-top','.table-box','.plans'].filter(s=>{const e=document.querySelector(s);return e.scrollWidth>e.clientWidth+1;})};
+    });
+    expect(metrics,'width '+width).toEqual({wide:false,cross:false,cropped:[]});
+    await page.locator('[data-table=catalog]').click();
+    expect(await page.locator('.table-box').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'all prices width '+width).toBe(true);
+    await page.locator('[data-table=picks]').click();
+  }
+});
+
+test('phone controls work by touch',async ({browser,baseURL})=>{
+  const mobile=await browser.newPage({baseURL,viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await mobile.goto('./');
+  await mobile.locator('[data-plan=plus]').tap();
+  await expect(mobile.locator('.main-dot').first()).toBeVisible();
+  await mobile.locator('#in').tap();
+  await expect(mobile.locator('#plot')).toHaveAttribute('data-zoom','1.50');
+  await mobile.locator('#reset').tap();
+  await atRest(mobile);
+  await mobile.locator('.caption').first().tap();
+  await expect(mobile.locator('#breakdown')).toBeVisible();
+  await mobile.locator('#breakdown .close').tap();
+  await mobile.locator('[data-view=space]').tap();
+  await expect(mobile.locator('#drawing polygon, #empty:not([hidden])')).toBeVisible();
+  await mobile.locator('[data-view=value]').tap();
+  await mobile.locator('#benchmark-button').tap();
+  await mobile.locator('[data-metric=agent]').tap();
+  await expect(mobile.locator('#benchmark-label')).toContainText('Agent Arena');
+  await mobile.close();
+});

@@ -1,0 +1,168 @@
+"""Refresh one validated static snapshot. No API keys, browser or paid inference."""
+
+import argparse
+import concurrent.futures
+import json
+import os
+import sys
+import time
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+from benchmarks import load_release, release_ids
+from indices import SERIES, load_index, validate
+from providers import command_code, number, opencode
+
+ROOT = Path(__file__).resolve().parents[1]
+FILE = ROOT / "data" / "catalog.json"
+SCHEMA = 1
+LIMIT = 8 * 1024 * 1024
+MIN_OFFERS = {"opencode": {"go": 10, "plus": 10, "oc": 25},
+              "command": {"goat": 25, "cc": 30}}
+
+
+def fetch(url, *, binary=False):
+    request = Request(url, headers={"User-Agent": "PlanFrontier/1.0 (+https://github.com/RobDavenport/plan-frontier)"})
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=30) as page:
+                data = page.read(LIMIT + 1)
+                if not data or len(data) > LIMIT:
+                    raise ValueError("Unexpected response size")
+                return data if binary else data.decode("utf-8-sig")
+        except (URLError, TimeoutError, ConnectionError) as error:
+            if isinstance(error, HTTPError) and error.code < 500:
+                raise
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
+
+
+def check_catalog(name, catalog, prior=None):
+    fees, windows, offers = catalog["fees"], catalog["windows"], catalog["offers"]
+    if not 0 < windows[0] <= windows[1] <= 1:
+        raise ValueError("Invalid five-hour or weekly limit")
+    counts = Counter(o["plan"] for o in offers)
+    old = Counter(o["plan"] for o in (prior or {}).get("offers", []))
+    for plan, minimum in MIN_OFFERS[name].items():
+        if counts[plan] < max(minimum, old[plan] * .65):
+            raise ValueError(f"{plan} catalog unexpectedly small")
+        if plan in ("oc", "cc"):
+            continue
+        number(fees[plan], positive=True)
+        priced = sum(1 for o in offers if o["plan"] == plan and (o.get("allowance") or o.get("free")))
+        if priced < counts[plan] * .9:
+            raise ValueError(f"{plan} lost allowance data")
+    ids = [(o["plan"], o["id"]) for o in offers]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Duplicate offer")
+    catalog["offers"].sort(key=lambda x: (x["key"], x["plan"], x["id"]))
+
+
+def check_release(data):
+    scores = data["scores"]
+    if len(scores) < 8 or sum("coding" in r and "task" in r for r in scores.values()) < 8:
+        raise ValueError("Too few benchmark results")
+    if not all("overall" in row for row in scores.values()):
+        raise ValueError("Invalid overall benchmark results")
+
+
+def benchmarks(fetch, today, prior):
+    ids = release_ids(fetch, today)
+    if prior and ids[-1] < prior["releases"][0]["release"]:
+        raise ValueError("Benchmark release went backwards")
+    # Keep several independent releases, including the original GLM-5.3 results.
+    wanted = sorted(set(ids[-4:] + ids[:1]), reverse=True)
+    saved = {entry["release"]: entry for entry in (prior or {}).get("releases", [])}
+    releases = []
+    for index, release in enumerate(wanted):
+        if index and release in saved:
+            data = saved[release]
+        else:
+            data = load_release(fetch, release)
+        check_release(data)
+        releases.append(data)
+    return {"releases": releases, "credit": "LiveBench, LiveBench 2.0 (CC BY 4.0)"}
+
+
+def subscription_matches(snapshot):
+    current = snapshot["bench"]["releases"][0]["scores"]
+    return {o["key"] for k in ("opencode", "command") for o in snapshot[k]["offers"]
+            if o["key"] in current and o.get("allowance")}
+
+
+def assemble(prior, timestamp, read=fetch):
+    today = timestamp[:10]
+    output = {"schema": SCHEMA, "checked": timestamp, "stale": []}
+
+    def source(name):
+        previous = prior.get(name)
+        if name == "bench":
+            part = benchmarks(read, today, previous)
+        elif name in SERIES:
+            part = load_index(name, read, today)
+        else:
+            part = (opencode if name == "opencode" else command_code)(read, today)
+            check_catalog(name, part, previous)
+        return {**part, "checked": timestamp}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        futures = {name: pool.submit(source, name) for name in ("opencode", "command", "bench", *SERIES)}
+        for name, future in futures.items():
+            try:
+                output[name] = future.result()
+                if name == "bench" and len(subscription_matches(output)) < 4:
+                    raise ValueError("Insufficient subscription / LiveBench matches")
+                if name in SERIES:
+                    keys = {r["key"] for k in ("opencode", "command") for r in output[k]["offers"]}
+                    validate(output[name], keys, prior.get(name))
+            except Exception as exc:
+                # If only one upstream source fails, keep its last verified values
+                # and original timestamp. Other sources can still add new models.
+                if name not in prior:
+                    raise
+                print(f"WARNING {name} kept previous data ({type(exc).__name__}: {exc})", file=sys.stderr)
+                output[name] = prior[name]
+                output["stale"].append(name)
+    rows = output["opencode"]["offers"] + output["command"]["offers"]
+    matched = subscription_matches(output)
+    print(f"{len(rows)} offers, {len(matched)} subscription models on the latest benchmark")
+    for name in SERIES:
+        print(f"{name}: {len(output[name]['scores'])} models matched")
+    return output
+
+
+def comparable(snapshot):
+    # Avoid timestamp-only commits while publishing a fresh verification time.
+    return {k: {a: b for a, b in v.items() if a != "checked"} if isinstance(v, dict) else v
+            for k, v in snapshot.items() if k not in {"checked", "stale"}}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--strict", action="store_true", help="Abort if any source requires a fallback")
+    args = parser.parse_args()
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    prior = json.loads(FILE.read_text("utf-8")) if FILE.exists() else {}
+    if prior.get("schema") != SCHEMA:
+        prior = {}
+    data = assemble(prior, now)
+    if data["stale"] and args.strict:
+        raise SystemExit("Strict refresh needs all sources")
+    changed = comparable(data) != comparable(prior)
+    FILE.parent.mkdir(exist_ok=True)
+    tmp = FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+    tmp.replace(FILE)
+    if path := os.environ.get("GITHUB_OUTPUT"):
+        with open(path, "a", encoding="utf-8") as result:
+            print(f"changed={str(changed).lower()}", file=result)
+            print(f"stale={','.join(data['stale'])}", file=result)
+    print("Snapshot updated" if changed else "No price, catalog or score changes")
+
+
+if __name__ == "__main__":
+    main()
