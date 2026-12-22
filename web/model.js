@@ -305,6 +305,24 @@ export function selectOffers(catalog, state) {
   return { visible, frontier, points, rows, axes, logCost };
 }
 
+// An independent benchmark can have scores but no matching LiveBench data.
+// Offer another release only when it produces a real chart with these settings.
+export function liveBenchRecovery(data,catalog,state) {
+  const needsSpeed=['space','ability'].includes(state.view);
+  if (!needsSpeed && !(state.view==='value' && state.unit==='task')) return;
+  const count=chart=>new Set(chart.points.flatMap(p=>p.alternatives.map(r=>r.key))).size;
+  const models=needsSpeed ? count(selectOffers(catalog,{...state,view:'value'})) : 0;
+  const fallback=models?{models}:undefined;
+  if (METRICS[state.metric].source==='bench' || (!models && state.unit!=='task')) return fallback;
+  for (const {release} of data.bench.releases) {
+    if (release===catalog.release.release) continue;
+    const option={...state,release};
+    const matches=count(selectOffers(priceCatalog(data,option),option));
+    if (matches) return {models,release,matches};
+  }
+  return fallback;
+}
+
 export function formatMoney(value, precise = false) {
   if (!Number.isFinite(value)) return '—';
   if (!value) return '$0';

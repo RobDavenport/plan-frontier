@@ -49,7 +49,7 @@ export function selectedPart(metric,part) {
   return Object.hasOwn(metric.parts || {},part) ? metric.parts[part] : '';
 }
 
-export function benchmarkGuide(metric,state,series) {
+export function benchmarkGuide(metric,state,series,timingDate='') {
   if (!metric.game || state.view==='fast') return '';
   const name=selectedPart(metric,state.part);
   const scope=metric.parts ?
@@ -62,5 +62,6 @@ export function benchmarkGuide(metric,state,series) {
   if(state.view==='space'||state.view==='ability') context+=' · Speed from LiveBench coding';
   if(state.unit==='task'&&state.view!=='ability') context+=state.quantity?
     ' · Volume in LiveBench coding tasks':' · Cost per LiveBench coding task';
+  if(timingDate && (state.view!=='value' || state.unit==='task')) context+=' · '+timingDate;
   return scope+'<span>'+context+' <a href="'+metric.link+'" target="_blank" rel="noopener">Source ↗</a></span>';
 }

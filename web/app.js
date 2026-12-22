@@ -1,4 +1,4 @@
-import { PLANS, GROUPS, AXES, UNITS, METRICS, metricFor, assessment, mixLabel, priceCatalog, selectOffers, isPeak, mimoOffPeak, formatMoney as money, formatMultiplier as mult, releaseDate } from './model.js';
+import { PLANS, GROUPS, AXES, UNITS, METRICS, metricFor, assessment, mixLabel, priceCatalog, selectOffers, liveBenchRecovery, isPeak, mimoOffPeak, formatMoney as money, formatMultiplier as mult, releaseDate } from './model.js';
 import { icon, escape as esc, badge, legend, dot, routeGroup, planName } from './ui.js';
 import { rawRow, rateColumns, officialRows } from './direct-rates.js';
 import { benchmarkGuide, selectedPart } from './benchmarks.js';
@@ -240,6 +240,18 @@ function renderPins() {
   for (const b of $$('[data-filter]')) b.disabled=state.only==='1';
 }
 
+function recoveryMessage(recovery) {
+  const speed=state.view!=='value';
+  const issue=recovery.models || state.view==='ability'?'No speed data for the scored models':
+    speed?'No matching task prices and speed':'No matching task prices';
+  const label=speed?' timed model':' priced model';
+  const cost=recovery.models?'Cost vs. score · '+recovery.models+(recovery.models===1?' model':' models'):'Change pricing';
+  return '<b>'+issue+'</b><span>LiveBench · '+releaseDate(catalog.release.release)+'</span>'+
+    '<button class="button" id="reset-empty">'+cost+'</button>'+
+    (recovery.release?'<button class="inline" id="other-timing">Use '+releaseDate(recovery.release)+' data · '+
+      recovery.matches+label+(recovery.matches===1?'':'s')+'</button>':'');
+}
+
 function update(preserve=false) {
   catalog=priceCatalog(data,state);
   selection=selectOffers(catalog,state);
@@ -284,13 +296,14 @@ function update(preserve=false) {
     ' · '+time;
   const series=data[metric.source];
   const guide=$('#benchmark-guide');
-  guide.innerHTML=benchmarkGuide(metric,state,series);
+  guide.innerHTML=benchmarkGuide(metric,state,series,releaseDate(catalog.release.release));
   guide.hidden=!guide.innerHTML;
   const date=series.run ? new Date(series.run+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}) : metric.source==='bench'?releaseDate(catalog.release.release):
     (series.published?'':'checked ')+releaseDate((series.published || series.checked.slice(0,10)).replaceAll('-',''));
   $('#release-info').innerHTML=(metric.source==='bench'?'LiveBench 2.0':metric.title)+' · '+date+icon('down',13);
   const empty=$('#empty');
   if (!selection.visible.length) {
+    const recovery=liveBenchRecovery(data,catalog,state);
     const noTime=state.view!=='value' && !selection.rows.some(r=>r.speed);
     const membership=state.plans.length===1 && state.plans[0]==='moat' && !state.quantity;
     const over=selection.rows.length && selection.rows.every(r=>r.credits && r.capacity && state.quantity>r.capacity);
@@ -298,11 +311,15 @@ function update(preserve=false) {
        '<button class="button" id="reset-empty">Adjust usage</button>':
        membership?'<b>MOAT has a fixed fee plus usage</b><span>Set a monthly volume to include the membership in your bill.</span>'+
        '<button class="button" id="reset-empty">Set monthly usage</button>':
+       recovery?recoveryMessage(recovery):
        '<b>'+(noTime?'No speed data for this selection':'No comparable results')+'</b><span>'+
        (noTime?'This release or plan has no matching timing results.':'Try a different unit, plan or benchmark release.')+
        '</span><button class="button" id="reset-empty">Show default comparison</button>';
+    if ($('#other-timing')) $('#other-timing').onclick=()=>{state.release=recovery.release;update();};
     $('#reset-empty').onclick=()=>{
       if (membership || over) {openDialog('pricing');settings.usage.value='monthly';settingHelp();settings.amount.focus();}
+      else if (recovery?.models) changeView('value');
+      else if (recovery) openDialog('pricing');
       else if (state.pins.length) {state.only='0';state.view='value';state.plans=GROUPS;state.unit='mix';update();}
       else {Object.assign(state,defaults);update();}
     };

@@ -423,6 +423,46 @@ test('3D subscores survive sharing, keep pricing and never substitute a missing 
   await selected(page,'[data-part=""]');
 });
 
+test('missing speed offers a dated comparison or the same picks with cost and score',async({page})=>{
+  const sample=await page.evaluate(()=>{
+    const data=JSON.parse(document.querySelector('#snapshot').textContent);
+    const prices=data.command.offers.filter(r=>r.output>0 && !r.free && r.plan==='goat' && r.allowance>0);
+    for(const {key} of prices) {
+      if(!Number.isFinite(data.gamecraft.scores[key]?.parts?.mechanics)) continue;
+      const releases=data.bench.releases;
+      const without=releases.find(r=>!r.scores[key]?.seconds);
+      const withTime=releases.find(r=>r.scores[key]?.seconds && r.scores[key].tokens);
+      if(without && withTime) return {key,missing:without.release,available:withTime.release};
+    }
+  });
+  test.skip(!sample,'All stored releases have identical timing coverage for this cohort');
+  await page.setViewportSize({width:360,height:760});
+  await page.goto('./#metric=gamecraft&part=mechanics&view=space&plans=goat&only=1&input=85&pins='+
+    sample.key+'&release='+sample.missing);
+  const empty=page.locator('#empty');
+  await expect(empty).toContainText('No speed data for the scored models');
+  const price=await page.locator('.pin-cost').innerText();
+  await expect(page.locator('#other-timing')).toContainText('1 timed model');
+  await page.locator('#reset-empty').click();
+  await selected(page,'[data-view=value]');
+  await selected(page,'[data-part=mechanics]');
+  await expect(page.locator('#only-pinned')).toBeChecked();
+  await expect(page.locator('.pin-cost')).toHaveText(price);
+  await expect(page.locator('.main-dot')).toHaveCount(1);
+  await page.locator('[data-view=space]').click();
+  await page.locator('#other-timing').click();
+  await selected(page,'[data-view=space]');
+  await expect(empty).toBeHidden();
+  await expect(page.locator('.main-dot')).toHaveCount(1);
+  await expect(page.locator('#benchmark-guide')).toContainText(sample.available.slice(0,4));
+  await expect(page.locator('.pin-cost')).toHaveText(price);
+  await page.reload();
+  await expect(page.locator('.main-dot')).toHaveCount(1);
+  await selected(page,'[data-part=mechanics]');
+  await expect(page).toHaveURL(/plans=goat/);
+  await expect(page).toHaveURL(/input=85/);
+});
+
 test('game filters work on narrow phones and keep their keyboard focus',async({page})=>{
   await page.setViewportSize({width:320,height:640});
   await page.locator('#benchmark-button').click();

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAME_METRICS, benchmarkGuide, selectedPart } from '../web/benchmarks.js';
-import { GROUPS, METRICS, assessment, priceCatalog, selectOffers, metricFor } from '../web/model.js';
+import { GROUPS, METRICS, assessment, priceCatalog, selectOffers, liveBenchRecovery, metricFor } from '../web/model.js';
 
 const data=JSON.parse(readFileSync(new URL('../data/catalog.json',import.meta.url)));
 const state={period:'off',unit:'mix',plans:GROUPS,metric:'frontier3d',view:'value',filter:'front',
@@ -39,6 +39,30 @@ test('the selected skill changes the frontier independently of price and other b
   assert.deepEqual(worlds.points.map(r=>r.cost),objects.points.map(r=>r.cost));
   assert.deepEqual(chart('scenes').frontier,[]);
   assert.deepEqual(chart('').points.map(r=>r.score),[60,80]);
+});
+
+test('timing recovery only suggests releases with matching scores and eligible paid offers',()=>{
+  const sample={bench:{releases:[{release:'20261201',scores:{b:{seconds:1,tokens:10}}},
+      {release:'20261101',scores:{a:{seconds:10,tokens:250}}}]},
+    opencode:{fees:{go:10},offers:['a','b'].map(id=>
+      ({plan:'go',id,key:id,name:id,input:1,output:1,allowance:100}))},
+    frontier3d:{scores:{a:{score:60,parts:{worlds:42}}}}};
+  const settings={...state,view:'space',part:'worlds',release:'20261201'};
+  const catalog=priceCatalog(sample,settings,now);
+  assert.equal(selectOffers(catalog,settings).points.length,0);
+  assert.deepEqual(liveBenchRecovery(sample,catalog,settings),{models:1,release:'20261101',matches:1});
+  assert.equal(settings.release,'20261201');
+  assert.equal(liveBenchRecovery(sample,catalog,{...settings,plans:['plus']}),undefined);
+  assert.equal(liveBenchRecovery(sample,catalog,{...settings,only:'1',pins:['b']}),undefined);
+  const tasks={...settings,unit:'task'};
+  const taskCatalog=priceCatalog(sample,tasks,now);
+  assert.equal(liveBenchRecovery(sample,taskCatalog,tasks),undefined);
+  Object.assign(sample.bench.releases[1].scores.a,{task:1,input:1,output:1});
+  for (const view of ['space','value']) {
+    assert.deepEqual(liveBenchRecovery(sample,taskCatalog,{...tasks,view}),{models:0,release:'20261101',matches:1});
+  }
+  sample.bench.releases.pop();
+  assert.deepEqual(liveBenchRecovery(sample,catalog,settings),{models:1});
 });
 
 test('every published game or design dimension plots actual scored offers with unchanged prices',()=>{
