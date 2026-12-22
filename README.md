@@ -10,13 +10,28 @@ Which model buys the most capability on **OpenCode**, **Command Code**, **OpenKo
 
 1. Leave **All plans** selected or choose one or more providers. Open **Choose plans** (**Plans** on a phone) to compare individual tiers. Subscription providers appear alphabetically. Only the metrics on the chart determine the frontier.
 2. Start with **LiveBench · Coding**, or switch to **Games & 3D** in the benchmark picker. Read the task description and matched model count before choosing a score.
-3. Open **Pricing** to set your input and cache mix. Select **My usage** for a monthly bill at a fixed volume, especially if you only use a fraction of your plan.
+3. Open **Pricing** to set your input and cache mix. Choose **Full allowance** for the price at full use, **My usage** for a monthly bill at a fixed volume or **Heavy usage** to see how your work schedule affects limits and top-ups.
 4. Read the **Frontier** from left to right on the cost chart. Select a dot or row to compare every route to the same model, the underlying rates, limits, break-even volume and available benchmarks. Search **All prices** for models awaiting a score.
 5. Choose **Compare models** or + next to a model in the price table. Pinned rows show the least expensive priced route under your filters. Rings mark the selected models on the chart. **Only selected** recalculates the frontier within your list. A model without the required scores can still be compared on price.
 6. The default **+ Nearby** shows close offers in grey. **Frontier** shows the exact frontier and pins. **All** adds every comparable offer. **Share view** copies a link to your selection and settings.
 7. In [3D](https://robdavenport.github.io/plan-frontier/#view=space), the arrows point toward lower cost, higher score and faster output. Choose a highlight at the top to trace a model to all three axes. Hover, focus or tap a dot for its values. Each locked view recalculates the frontier for its two metrics.
 
 Use the mouse wheel, pinch or + and − to zoom. Drag to pan a zoomed chart or rotate 3D. Shift-drag pans in 3D. The arrow keys move the chart, 0 resets it, Enter opens a focused point and / opens model search.
+
+## Heavy usage
+
+Open **Pricing** → [Heavy usage](https://robdavenport.github.io/plan-frontier/#usage=heavy) to try $20 of API usage every three working hours, or [try $1,000 per active day](https://robdavenport.github.io/plan-frontier/#usage=heavy&spend=1000&every=0). These amounts estimate usage before discounts. They do not cap your bill.
+
+1. Choose how to measure usage. By default, each model gets the same dollar amount at its own standard direct API rate, so token volumes vary. If there is no direct rate, the lowest complete reseller quote applies. For equal workloads, enter millions of tokens or choose a reference model to convert API spend into a common token volume.
+2. Set an interval of 1 to 24 working hours or choose per active day. Usage spreads evenly across working hours. The default is eight hours a day from 09:00 UTC, Monday to Friday. The workweek starts on Monday and runs for the number of days you choose.
+3. Pick a billing start date. The work start hour also sets the billing start in UTC. The month ends at the same hour on the corresponding date next month, or its last day if shorter. The **Scheduled rates** setting applies peak and off-peak rates hour by hour. Choose a fixed period to apply its rates throughout.
+
+Prices are always **USD per million mixed tokens** in this mode. The monthly bill includes the plan fee and same-provider top-ups for usage beyond the five-hour, weekly or monthly limits. Paid fallback is assumed to be enabled and funded. Metered routes charge for all usage plus any membership fee. Coverage is the share of tokens included in the plan. Savings compare the bill with the cheapest metered API route for the same workload. Switch back to **Full allowance** to compare prices without your schedule.
+
+- [Command Code](https://commandcode.ai/docs/resources/usage-limits) starts five-hour and seven-day windows at first use. [Max](https://commandcode.ai/docs/plans/max) has absolute dollar caps within these windows. See the [pricing calculator](https://commandcode.ai/docs/resources/pricing-limits) for model allowances and rates.
+- [OpenCode](https://opencode.ai/docs/console/go/) starts the five-hour window at first use and resets the week on Monday at 00:00 UTC.
+- [OpenKodo](https://openkodo.ai/docs/billing) anchors both windows to the billing start.
+- [Xiaomi MiMo](https://mimo.mi.com/docs/en-US/price/token-plan) stops at the monthly credit limit. A route has no price estimate if it cannot cover the workload or a required rate is unknown.
 
 ## How prices work
 
@@ -37,7 +52,7 @@ Let **F** be the monthly fee, **A** the model-specific monthly usage allowance i
 - Each full-usage estimate assumes **one model consumes the allowance**. In a shared pool, using 60% of one model's allowance leaves 40% for the rest. Command Code Max quotes different limits for standard and premium models. Five-hour and weekly caps apply. Monthly estimates assume usage spread across the month and top-ups enabled where supported. Missing overage data excludes an over-limit estimate.
 - **Xiaomi MiMo** deducts credits for each input, cache read and output token. For example, [MiMo V2.6 Pro on the Lite plan](https://robdavenport.github.io/plan-frontier/#plans=mlite,direct&pins=mimo-v-2-6-pro&only=1&period=peak) at 75% input and 25% output uses 375 million credits per million tokens. The 4.1 billion credits cover about 10.93 million tokens, or $0.5488 per million at full use. The [developer API](https://mimo.mi.com/docs/en-US/price/pay-as-you-go) costs $0.54375 for the same mix. At night, 16:00 to midnight UTC, the [plan](https://mimo.mi.com/docs/en-US/price/token-plan) uses 20% fewer credits. Its multiplier is the matching direct price divided by the effective unit price. Usage stops at the credit limit. The comparison excludes a plan that cannot cover your workload.
 - Command Code MOAT charges a membership fee and metered usage. The standard monthly comparison uses the fee in the monthly plans table. The dedicated MOAT page also quotes a lower monthly equivalent with an annual commitment. MOAT only enters the frontier at a specified volume, with no other subscription stacked. Team Pro estimates are per seat.
-- Prices are standard interactive text rates in USD before taxes or processing fees. Account eligibility, regional availability, cache writes, long contexts, tools, promotions and routing can change the bill. Model details flag known conditions. Peak/off-peak applies the chosen window to the whole workload. Current rates use the visitor's UTC clock.
+- Prices are standard interactive text rates in USD before taxes or processing fees. Account eligibility, regional availability, cache writes, long contexts, tools, promotions and routing can change the bill. Model details flag known conditions. Peak/off-peak applies the chosen window to the whole workload. Current rates use the visitor's UTC clock outside **Heavy usage**.
 - **Coding task** starts with LiveBench's aggregate coding cost divided by attempted tasks. Reprice by the mean of provider-to-benchmark input and output rate ratios when they agree within 0.5%, then apply the plan multiplier. If they disagree, token-level information is insufficient for the estimate.
 - **Speed** estimates average coding output tokens divided by average inference seconds on matching task counts from the selected LiveBench release. It is a benchmark proxy shared across routes for that model. Provider-specific production throughput can differ.
 

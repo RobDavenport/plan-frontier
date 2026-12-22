@@ -186,6 +186,85 @@ test('calculator applies monthly volume, price unit, rate window and defaults',a
   await expect(page.locator('#drawing .axis').last()).toContainText('coding task');
 });
 
+test('heavy usage previews a workday preset and toggles the saved load',async ({page})=>{
+  const shortcut=page.locator('#usage-shortcut');
+  await shortcut.click();
+  await expect(page.locator('#pricing')).toBeVisible();
+  await expect(page.locator('[name=usage][value=heavy]')).toBeChecked();
+  for(const [name,value] of Object.entries({spend:20,every:3,hours:8,days:5,basis:'each'}))
+    await expect(page.locator('[name='+name+']')).toHaveValue(String(value));
+  const preview=page.locator('#usage-preview');
+  await expect(preview).toBeVisible();
+  const initial=await preview.innerText();
+  await page.locator('[data-spend="1000"]').click();
+  await expect(page.locator('[name=spend]')).toHaveValue('1000');
+  await expect(page.locator('[name=every]')).toHaveValue('0');
+  await expect(preview).not.toHaveText(initial);
+  await page.locator('#settings [type=submit]').click();
+  await expect(page.locator('#price-label')).toHaveText('Heavy usage');
+  await expect(page.locator('#drawing .axis').last()).toContainText('Effective cost per 1M tokens (USD)');
+  await expect(page.locator('#usage-note')).toBeVisible();
+  for(const col of ['bill','share','metered'])
+    await expect(page.locator('#prices.heavy tbody [data-col='+col+']').first()).toBeVisible();
+  await shortcut.click();
+  await expect(page.locator('#price-label')).toHaveText('Pricing');
+  await expect(page.locator('#rate-info')).toContainText('Full allowance');
+  await expect(page.locator('#usage-note')).toBeHidden();
+  await shortcut.click();
+  await expect(page.locator('#price-label')).toHaveText('Heavy usage');
+  await page.locator('#pricing-button').click();
+  await expect(page.locator('[name=spend]')).toHaveValue('1000');
+  await expect(page.locator('[name=every]')).toHaveValue('0');
+});
+
+test('shared heavy usage keeps the schedule, token basis and mix through reload',async ({page})=>{
+  await page.goto('./#usage=heavy&start=2026-12-22&spend=20&every=3&hours=8&days=5&at=9&basis=each');
+  await expect(page.locator('#price-label')).toHaveText('Heavy usage');
+  await page.locator('#pricing-button').click();
+  const more=page.locator('#price-more');
+  if(!await more.evaluate(el=>el.open)) await more.locator('summary').click();
+  await expect(more.locator('input[name=start]')).toHaveValue('2026-12-22');
+  await expect(more.locator('select[name=at]')).toHaveValue('9');
+  await more.locator('[name=period]').selectOption('off');
+  await more.locator('[name=input]').fill('90');
+  await more.locator('[name=cached]').fill('80');
+  await page.locator('[name=basis]').selectOption('tokens');
+  await page.locator('#settings [type=submit]').click();
+  for(const part of ['usage=heavy','start=2026-12-22','basis=tokens']) expect(page.url()).toContain(part);
+  await page.reload();
+  await expect(page.locator('#usage-note')).toContainText(/token/i);
+  await page.locator('.model-name').first().click();
+  await expect(page.locator('#model-body .explainer')).toContainText(/token/i);
+  await page.keyboard.press('Escape');
+  await page.locator('#pricing-button').click();
+  for(const [name,value] of Object.entries({basis:'tokens',start:'2026-12-22',at:9,period:'off',input:90,cached:80}))
+    await expect(page.locator('[name='+name+']')).toHaveValue(String(value));
+});
+
+test('heavy usage supports a model basis on phones without changing raw API rates',async ({page})=>{
+  await page.setViewportSize({width:320,height:740});
+  await page.locator('[data-table=direct]').click();
+  const raw=page.locator('#prices tbody tr').first();
+  const rates=await raw.innerText();
+  await page.locator('[data-table=picks]').click();
+  await page.locator('#usage-shortcut').click();
+  const basis=page.locator('[name=basis]');
+  const key=await basis.locator('option').evaluateAll(options=>options.find(o=>o.value && !o.disabled && !['each','tokens'].includes(o.value)).value);
+  await basis.selectOption(key);
+  await expect(page.locator('#usage-preview')).toContainText(/token/i);
+  expect(await page.locator('#pricing').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.locator('#settings [type=submit]').click();
+  await page.reload();
+  expect(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('basis')).toBe(key);
+  await expect(page.locator('#usage-note')).toBeVisible();
+  await expect(page.locator('#prices.heavy tbody tr').first()).toBeVisible();
+  expect(await page.locator('.table-box').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.locator('[data-table=direct]').click();
+  await expect(page.locator('#direct-note')).toBeVisible();
+  expect(await raw.innerText()).toBe(rates);
+});
+
 test('select independent benchmarks and keep token prices unchanged',async ({page})=>{
   const labels={agent:'Agent Arena',webdev:'WebDev Arena',text:'Text Arena',epoch:'Epoch Capabilities Index'};
   for (const [id,label] of Object.entries(labels)) {

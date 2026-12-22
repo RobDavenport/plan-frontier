@@ -3,6 +3,7 @@ import { icon, escape as esc, badge, legend, dot, routeGroup, planName } from '.
 import { rawRow, rateColumns, officialRows } from './direct-rates.js';
 import { benchmarkGuide, selectedPart } from './benchmarks.js';
 import { createChart } from './chart.js';
+import { defaultUsage, readUsage, writeUsage, billingCycle, coverage } from './usage.js';
 import { planButtons, planList, moreLabel, pinButton, pinRows, pinTags, modelList, normalize, quick } from './compare.js';
 import { priceDetail, quota, methodology, metricTitle, number, quantityLabel, whyMissing, when, sourceName } from './details.js';
 
@@ -14,12 +15,14 @@ const providers=[data.opencode,data.command,data.commandPlans,data.openkodo,data
 const fees=Object.assign({},...providers.map(c=>c.fees));
 const availableKeys=new Set(providers.flatMap(c=>c.offers.map(r=>r.key)));
 const defaults = {metric:'coding', part:'', view:'value', unit:'mix', input:75, cached:0, filter:'near', period:'auto',
-  plans:GROUPS, quantity:null, release:latest, pins:[], only:'0',table:'picks'};
+  plans:GROUPS, quantity:null, heavy:null, release:latest, pins:[], only:'0',table:'picks'};
 const state = readHash();
 const table = {sort:'cost', dir:1, limit:35};
 const settings = $('#settings').elements;
 const chart = createChart($('#plot'), showModel, changeView);
 let catalog, selection, selected, toastTimer;
+let lastHeavy=state.heavy;
+const periodHint= $('#period-hint').textContent;
 
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -41,14 +44,17 @@ function readHash() {
     const value=Number(h.get(key));
     if (h.has(key) && Number.isInteger(value) && value>=min && value<=max) state[key]=value;
   }
+  state.heavy=readUsage(h);
+  if (state.heavy) {state.unit='mix';state.quantity=null;}
   return state;
 }
 
 function writeHash() {
   const params=new URLSearchParams();
   for (const k of Object.keys(defaults)) {
-    if (String(state[k])!==String(defaults[k])) params.set(k,state[k]);
+    if (k!=='heavy' && String(state[k])!==String(defaults[k])) params.set(k,state[k]);
   }
+  if (state.heavy) writeUsage(params,state.heavy);
   const url=location.pathname+location.search+(params.size?'#'+params:'');
   try {history.replaceState(null,'',url);} catch { /* some local viewers restrict history */ }
 }
@@ -84,20 +90,85 @@ function freshness() {
     'This snapshot is over 24 hours old. Last checked '+when(data.checked)+'.';
 }
 
+function usageLoad() {
+  const load={basis:settings.basis.value,start:settings.start.value};
+  for (const key of ['spend','every','hours','days','at']) load[key]=Number(settings[key].value);
+  return load;
+}
+function usageAmount(value,tokens) {
+  const amount=value.toLocaleString('en-US',{maximumSignificantDigits:6});
+  return tokens?amount+'M tokens':'$'+amount;
+}
+function usagePace(load) {
+  return usageAmount(load.spend,load.basis==='tokens')+(load.every?' every '+load.every+'h':' per workday')+
+    ' · '+load.hours+'h/day · '+load.days+' days/week';
+}
+function usageEstimate(load,cycle,name) {
+  const days=cycle.workdays+' workdays · ';
+  if (load.basis==='tokens') return days+usageAmount(cycle.amount,true)+'/mo for every model.';
+  if (load.basis==='each') return days+usageAmount(cycle.amount,false)+'/mo before discounts · Token volume varies by model.';
+  if (cycle.missing || !name) return days+'API reference unavailable.';
+  const amount=cycle.volume!=null?usageAmount(cycle.volume,true):'Same token volume';
+  return days+amount+' for all models based on '+usageAmount(cycle.amount,false)+'/mo at '+name+' API rates.';
+}
+function referenceModels(basis) {
+  const group=$('#reference-models');
+  group.replaceChildren();
+  const models=new Map();
+  for (const r of catalog.all) {
+    if (!r.free && !r.fee && r.input>0 && r.output>0) models.set(r.key,r.name);
+  }
+  for (const [key,name] of [...models].sort((a,b)=>a[1].localeCompare(b[1]))) group.append(new Option(name,key));
+  if (basis!=='each' && basis!=='tokens' && !models.has(basis)) {
+    const option=new Option('API reference unavailable · '+basis,basis);
+    option.dataset.missing='true';
+    group.append(option);
+  }
+}
 function showSettings(options) {
   settings.unit.value=options.unit;
   settings.input.value=options.input;
   settings.cached.value=options.cached;
-  settings.usage.value=options.quantity?'monthly':'full';
+  const load=options.heavy || (options!==defaults && lastHeavy) || defaultUsage();
+  referenceModels(load.basis);
+  for (const key of ['basis','spend','every','hours','days','at','start']) settings[key].value=load[key];
+  settings.usage.value=options.heavy?'heavy':options.quantity?'monthly':'full';
   settings.amount.value=options.quantity??100;
   settings.period.value=options.period;
   settings.release.value=options.release;
-  settingHelp();
+  settingHelp(true);
 }
-function settingHelp() {
+function settingHelp(reset=false) {
   const monthly=settings.usage.value==='monthly';
-  const tasks=settings.unit.value==='task';
-  const mix=settings.unit.value==='mix';
+  const heavy=settings.usage.value==='heavy';
+  const form=$('#settings'), more=$('#price-more');
+  if (reset===true || form.classList.contains('heavy')!==heavy) more.open=!heavy;
+  form.classList.toggle('heavy',heavy);
+  more.querySelector('summary').hidden=!heavy;
+  $('#unit-choice').hidden=settings.unit.disabled=heavy;
+  for (const id of ['heavy-fields','cycle-fields']) {
+    const fields=$('#'+id);
+    fields.hidden=fields.disabled=!heavy;
+  }
+  $('#usage-hint').hidden=heavy;
+  settings.period.querySelector('[value=auto]').textContent=heavy?'Scheduled rates':'Current rates';
+  $('#period-hint').textContent=heavy?'Scheduled rates apply peak and off-peak prices hour by hour.':periodHint;
+  const tasks=!heavy && settings.unit.value==='task';
+  const mix=heavy || settings.unit.value==='mix';
+  const preview=$('#usage-preview');
+  preview.hidden=!heavy;
+  if (heavy) {
+    const load=usageLoad();
+    const option=settings.basis.selectedOptions[0];
+    for (const b of $$('[data-spend]')) {
+      const active=load.basis!=='tokens' && load.spend===Number(b.dataset.spend) && load.every===(load.spend===20?3:0);
+      b.setAttribute('aria-pressed',String(active));
+    }
+    $('#spend-label').textContent=load.basis==='tokens'?'Million tokens':'API spend (USD)';
+    const valid=['spend','hours','days','start'].every(key=>settings[key].validity.valid);
+    preview.textContent=valid?usageEstimate(load,billingCycle(load,settings.period.value),
+      option && !option.dataset.missing?option.textContent:null):'Enter a valid amount and schedule.';
+  }
   $('#mix-controls').hidden=!mix;
   settings.input.disabled=settings.cached.disabled=!mix;
   if (mix && settings.input.validity.valid && settings.cached.validity.valid) {
@@ -126,8 +197,8 @@ function showBenchmarks() {
   chooseTopic(METRICS[state.metric].game?'games':'core');
   // Picking a benchmark on the speed-only chart opens cost vs. score.
   const axes=state.view==='fast'?AXES.value:selection.axes;
-  const eligible=selection.rows.filter(r=>!r.free && (!r.fee || r.allowance || r.credits || (r.membership && state.quantity)) &&
-    (!axes.includes('cost') || r.cost!=null) && (!axes.includes('speed') || r.speed!=null));
+  const eligible=selection.rows.filter(r=>!r.free && (!r.fee || r.allowance || r.credits || (r.membership && (state.quantity || state.heavy))) &&
+    ((!state.heavy && !axes.includes('cost')) || r.cost!=null) && (!axes.includes('speed') || r.speed!=null));
   const keys=[...new Set(eligible.map(r=>r.key))];
   for (const [id,metric] of Object.entries(METRICS)) {
     const models=keys.filter(key=>assessment(data,catalog.release,key,id)).length;
@@ -143,9 +214,9 @@ function showBenchmarks() {
   $('#score-source').innerHTML='<a target="_blank" rel="noopener" href="'+metric.link+'">View '+metric.title+' source</a>';
 }
 
-function openDialog(id) {
+function openDialog(id,options=state) {
   const elem=$('#'+id);
-  if (id==='pricing') showSettings(state);
+  if (id==='pricing') showSettings(options);
   if (id==='benchmarks') showBenchmarks();
   if (id==='model-picker') {
     $('#find-model').value='';
@@ -253,6 +324,7 @@ function recoveryMessage(recovery) {
 }
 
 function update(preserve=false) {
+  if (state.heavy) lastHeavy=state.heavy;
   catalog=priceCatalog(data,state);
   selection=selectOffers(catalog,state);
   renderPins();
@@ -274,10 +346,15 @@ function update(preserve=false) {
   const metric=METRICS[state.metric];
   $('#benchmark-label').textContent=metric.title;
   $('#benchmark-button').setAttribute('aria-label','Choose benchmark, '+metric.title);
-  $('#price-label').textContent=state.quantity?'My usage':'Pricing';
-  $('#subtitle').textContent=state.quantity ?
+  $('#price-label').textContent=state.heavy?'Heavy usage':state.quantity?'My usage':'Pricing';
+  $('#usage-shortcut').textContent=state.heavy?'Full allowance':lastHeavy?'Heavy usage':'Try heavy usage';
+  $('#usage-note').hidden=!state.heavy;
+  $('#usage-note').textContent=state.heavy?usageEstimate(state.heavy,catalog.usage,catalog.usage.name):'';
+  $('#subtitle').textContent=state.heavy?usagePace(state.heavy)+' · '+
+    (state.heavy.basis==='each'?'API spend per model':state.heavy.basis==='tokens'?'Same tokens for all models':
+      catalog.usage.missing?'API reference unavailable':(catalog.usage.name || state.heavy.basis)+' API spend'):state.quantity ?
     'Estimated monthly bill for '+number(state.quantity)+' '+quantityLabel(state)+'.' :
-    'Prices assume full plan usage. Set your own in Pricing.';
+    'Prices assume full plan usage.';
   const n=selection.frontier.length;
   const distinct=new Set(selection.points.flatMap(p=>p.alternatives.map(r=>r.key))).size;
   $('#count').innerHTML=icon('chart')+n+' on frontier';
@@ -289,9 +366,9 @@ function update(preserve=false) {
   const hasMiMo=selection.rows.some(r=>r.credits);
   const otherWindows=selection.rows.some(r=>r.peak || r.peakOnly!=null);
   const time=state.period!=='auto'?(catalog.peak?'Peak':'Off-peak')+' rates':
-    hasMiMo && otherWindows && catalog.night===catalog.peak?'Current rates':
+    state.heavy?'Scheduled rates':hasMiMo && otherWindows && catalog.night===catalog.peak?'Current rates':
     hasMiMo && !otherWindows?(catalog.night?'Off-peak now':'Standard now'):(catalog.peak?'Peak now':'Off-peak now');
-  $('#rate-info').innerHTML=icon('filter',14)+' '+esc(state.quantity?number(state.quantity)+' '+quantityLabel(state)+'/mo':'Full allowance')+
+  $('#rate-info').innerHTML=icon('filter',14)+' '+esc(state.heavy?'Heavy usage':state.quantity?number(state.quantity)+' '+quantityLabel(state)+'/mo':'Full allowance')+
     (state.unit==='mix'?' · '+mixLabel(state):'')+
     ' · '+time;
   const series=data[metric.source];
@@ -305,9 +382,16 @@ function update(preserve=false) {
   if (!selection.visible.length) {
     const recovery=liveBenchRecovery(data,catalog,state);
     const noTime=state.view!=='value' && !selection.rows.some(r=>r.speed);
-    const membership=state.plans.length===1 && state.plans[0]==='moat' && !state.quantity;
-    const over=selection.rows.length && selection.rows.every(r=>r.credits && r.capacity && state.quantity>r.capacity);
-    empty.innerHTML=over?'<b>Monthly quota exceeded</b><span>These plans stop when their credits run out. Try a lower volume or include API prices.</span>'+
+    const membership=state.plans.length===1 && state.plans[0]==='moat' && !state.quantity && !state.heavy;
+    const paid=selection.rows.filter(r=>!r.free);
+    const over=state.heavy?paid.length && paid.every(r=>r.usage?.unavailable==='Over quota'):
+      selection.rows.length && selection.rows.every(r=>r.credits && r.capacity && state.quantity>r.capacity);
+    const unavailable=state.heavy && (catalog.usage.missing || (paid.length && paid.every(r=>r.usage?.unavailable)));
+    empty.innerHTML=state.heavy && catalog.usage.missing?'<b>API reference unavailable</b><span>Choose another reference or enter a token volume.</span>'+
+       '<button class="button" id="reset-empty">Adjust usage</button>':
+       over?'<b>Monthly quota exceeded</b><span>These plans stop when their credits run out. Try a lower volume or include API prices.</span>'+
+       '<button class="button" id="reset-empty">Adjust usage</button>':
+       unavailable?'<b>No price for this workload</b><span>Try a lower volume or include other plans.</span>'+
        '<button class="button" id="reset-empty">Adjust usage</button>':
        membership?'<b>MOAT has a fixed fee plus usage</b><span>Set a monthly volume to include the membership in your bill.</span>'+
        '<button class="button" id="reset-empty">Set monthly usage</button>':
@@ -317,7 +401,8 @@ function update(preserve=false) {
        '</span><button class="button" id="reset-empty">Show default comparison</button>';
     if ($('#other-timing')) $('#other-timing').onclick=()=>{state.release=recovery.release;update();};
     $('#reset-empty').onclick=()=>{
-      if (membership || over) {openDialog('pricing');settings.usage.value='monthly';settingHelp();settings.amount.focus();}
+      if (unavailable || (state.heavy && over)) openDialog('pricing');
+      else if (membership || over) {openDialog('pricing');settings.usage.value='monthly';settingHelp();settings.amount.focus();}
       else if (recovery?.models) changeView('value');
       else if (recovery) openDialog('pricing');
       else if (state.pins.length) {state.only='0';state.view='value';state.plans=GROUPS;state.unit='mix';update();}
@@ -331,6 +416,10 @@ function update(preserve=false) {
 }
 
 function columns(picks) {
+  if (state.heavy) return [
+    ['name','Model'], ['plan',picks?'Best route':'Route'], ['share','Covered'], ['metered','PAYG/mo'],
+    ['bill','Bill/mo'], ['cost','Cost / 1M'], ['speed','Tok/s'], ['score',metricTitle(state)]
+  ];
   const price=state.quantity?'Bill / mo':state.unit==='task'?'Cost / task':'Cost / 1M';
   return [
     ['name','Model'], ['plan',picks?'Best route':'Route'], ['capacity','Allowance'],
@@ -340,25 +429,30 @@ function columns(picks) {
   ];
 }
 
+function metered(r) {
+  return r.usage?.metered ?? r.usage?.overflow ?? null;
+}
 function tableRow(r,picks,index) {
   const cost=r.free?'Free':money(r.cost);
   const save=picks && r.fee && r.saving > .001?' <small class="discount">'+number(r.saving*100)+'% less</small>':'';
-  const rate=r.fee && !r.free?mult(r.multiplier):'—';
+  const rate=state.heavy?coverage(r.share):r.fee && !r.free?mult(r.multiplier):'—';
   const tag = picks ? legend(r) : planName(r);
   const name = esc(r.name);
   const ties=picks ? new Set(r.alternatives.map(p=>p.key)).size-1 : 0;
-  const subline = !r.cost && !r.free ? '<small>'+esc(whyMissing(r,state))+'</small>':
+  const subline = !r.cost && !r.free ? '<small>'+esc(r.usage?.unavailable || whyMissing(r,state))+'</small>':
     ties ? '<small>+'+ties+' tied model'+(ties>1?'s':'')+'</small>' : '';
   return '<tr data-row="'+index+'">'+
     '<td data-col="name"><span class="model-cell">'+pinButton(r,state.pins)+'<button class="model-name" aria-label="Compare '+name+' on '+esc(tag)+'">'+name+'</button></span>'+
-    '<span class="mobile-plan">'+dot(routeGroup(r))+esc(tag)+(r.fee && r.multiplier && !r.free?' · '+rate:'')+'</span>'+subline+'</td>'+
+    '<span class="mobile-plan">'+dot(routeGroup(r))+esc(tag)+(state.heavy?(r.share!=null?' · '+esc(rate)+' covered':''):r.fee && r.multiplier && !r.free?' · '+rate:'')+'</span>'+subline+'</td>'+
     '<td data-col="plan">'+badge(r,true)+'</td>'+
+    (state.heavy?'<td data-col="share">'+esc(rate)+'</td>'+
+      '<td data-col="metered">'+money(metered(r))+'</td><td data-col="bill">'+money(r.bill)+'</td>':
     '<td data-col="capacity">'+quota(r)+(r.credits || r.allowance?'/mo':'')+'</td>'+
     '<td data-col="multiplier"><span class="'+(r.multiplier>1?'mult':'muted')+'">'+rate+'</span></td>'+
     (picks ? '<td class="muted" data-col="apiCost">'+money(r.apiCost)+'</td>' :
-      '<td data-col="netInput">'+money(r.netInput)+'</td><td data-col="netOutput">'+money(r.netOutput)+'</td>')+
+      '<td data-col="netInput">'+money(r.netInput)+'</td><td data-col="netOutput">'+money(r.netOutput)+'</td>'))+
     '<td data-col="cost" class="rate"><strong>'+cost+'</strong>'+save+'</td>'+
-    (picks ? '<td data-col="speed" class="muted">'+(r.speed?Math.round(r.speed):'—')+'</td>' : '')+
+    (picks || state.heavy ? '<td data-col="speed" class="muted">'+(r.speed?Math.round(r.speed):'—')+'</td>' : '')+
     '<td data-col="score"><strong>'+(r.score==null?'—':r.score.toFixed(1))+'</strong></td>'+
     '<td>'+icon('chevron',15)+'</td></tr>';
 }
@@ -367,9 +461,10 @@ function renderTable() {
   const search=normalize($('#search').value);
   const picks=state.table==='picks'&&!search, direct=state.table==='direct';
   pressed('table',direct?'direct':picks?'picks':'catalog');
-  $('#prices').classList.toggle('listing',!picks&&!direct);
+  $('#prices').classList.toggle('heavy',!!state.heavy&&!direct);
+  $('#prices').classList.toggle('listing',!state.heavy&&!picks&&!direct);
   $('#prices').classList.toggle('raw-api',direct);
-  $('#catalog-note').hidden=picks||direct;
+  $('#catalog-note').hidden=!!state.heavy||picks||direct;
   $('#direct-note').hidden=!direct;
   $('#npicks').textContent=selection.frontier.length;
   const match=r=>normalize(r.name+' '+r.id+' '+PLANS[r.plan].title+' '+(r.vendor||'')).includes(search);
@@ -390,6 +485,7 @@ function renderTable() {
       title+(active?icon(table.dir>0?'up':'down',13):'')+'</button></th>';
   }).join('')+'<th aria-label="Open details"></th></tr>';
   const value = r => direct && !r.vendor && table.sort!=='name' ? null :
+    !direct && table.sort==='metered'?metered(r):
     table.sort==='plan'?planName(r):table.sort==='capacity'?(r.credits || r.allowance):r[table.sort];
   table.rows = (direct?official:picks?[...selection.frontier]:catalogRows).sort((a,b)=>{
     // The allowance column uses two currencies. Keep credit plans together.
@@ -503,11 +599,33 @@ function bindUi() {
     });
   }
   settings.release.innerHTML=data.bench.releases.map((r,i)=>'<option value="'+r.release+'">'+releaseDate(r.release)+(i?'':' · Latest')+'</option>').join('');
+  settings.every.add(new Option('Per workday','0'));
+  for (let h=0;h<24;h++) {
+    settings.every.add(new Option('Every '+(h+1)+'h',String(h+1)));
+    settings.at.add(new Option(String(h).padStart(2,'0')+':00',String(h)));
+  }
+  for (const b of $$('[data-spend]')) b.onclick=()=>{
+    settings.spend.value=b.dataset.spend;
+    settings.every.value=b.dataset.spend==='20'?'3':'0';
+    if (settings.basis.value==='tokens') settings.basis.value='each';
+    settingHelp();
+  };
+  $('#usage-shortcut').onclick=()=>{
+    if (state.heavy) {
+      state.heavy=null;
+      update();
+    } else if (lastHeavy) {
+      Object.assign(state,{heavy:lastHeavy,unit:'mix',quantity:null});
+      update();
+    } else openDialog('pricing',{...state,heavy:defaultUsage()});
+  };
+  $('#price-more').addEventListener('invalid',()=>{$('#price-more').open=true;},true);
   $('#settings').oninput=settingHelp;
   $('#settings').onchange=settingHelp;
   $('#settings').onsubmit=e=>{
     e.preventDefault();
-    Object.assign(state,{period:settings.period.value,unit:settings.unit.value,
+    const heavy=settings.usage.value==='heavy'?usageLoad():null;
+    Object.assign(state,{heavy,period:settings.period.value,unit:heavy?'mix':settings.unit.value,
       input:settings.input.valueAsNumber || defaults.input,cached:settings.cached.valueAsNumber || 0,
       quantity:settings.usage.value==='monthly'?settings.amount.valueAsNumber:null,
       release:settings.release.value});
@@ -553,7 +671,7 @@ function bindUi() {
     const head=e.target.closest('[data-sort]'), row=e.target.closest('[data-row]');
     if (head) {
       const key=head.dataset.sort;
-      table.dir=table.sort===key?-table.dir:['score','speed','capacity','multiplier'].includes(key)?-1:1;
+      table.dir=table.sort===key?-table.dir:['score','speed','capacity','multiplier','share'].includes(key)?-1:1;
       table.sort=key;
       renderTable();
       if(e.detail===0) $('#prices [aria-sort] button').focus({preventScroll:true});

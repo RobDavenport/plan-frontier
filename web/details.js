@@ -1,6 +1,7 @@
 import { PLANS, directSources, UNITS, METRICS, metricFor, assessment, mixLabel, offerOrder, formatMoney as money, formatMultiplier as mult, releaseDate, adjustedTask } from './model.js';
 import { escape as esc, dot, planName } from './ui.js';
 import { directDetail } from './direct-rates.js';
+import { coverage } from './usage.js';
 import { providerLink } from './provider-links.js';
 
 export const number = n => n == null ? '—' : n.toLocaleString('en-US', {maximumFractionDigits:1});
@@ -26,6 +27,7 @@ const fmtRate = (value, factor) => {
 
 export function whyMissing(p, state) {
   if (p.free) return 'Free or limited access';
+  if (state.heavy) return p.usage?.unavailable || (p.fee && !p.membership && !p.allowance && !p.credits ? 'Allowance pending' : 'Rate unavailable');
   if (p.membership && !state.quantity) return 'Set monthly usage';
   if (p.membership && !p.rate) return 'Rate unavailable';
   if (p.credits && state.quantity && p.capacity && state.quantity>p.capacity) return 'Over quota';
@@ -35,6 +37,119 @@ export function whyMissing(p, state) {
   if ((state.unit==='cache' || (state.unit==='mix' && state.cached)) && !p.rate) return 'Cache rate unavailable';
   if (state.quantity && p.effective && !p.cost) return 'Top-up rate unknown';
   return 'Rate unavailable';
+}
+
+const heavyMoney = (n, precise=false) => Number.isFinite(n) ? n===0 ? '$0' : money(n,precise) : '—';
+const heavyNumber = n => Number.isFinite(n) ? n.toLocaleString('en-US',{maximumFractionDigits:4}) : '—';
+const coveredShare = r => esc(coverage(r.share));
+const heavyPayg = r => r.usage?.limits ? r.usage.overflow : r.usage?.metered;
+const capNames = {five:'5-hour',week:'Weekly',month:'Monthly'};
+
+function duration(hours) {
+  if (!Number.isFinite(hours)) return '—';
+  if (hours>0 && hours*60<1) return 'under 1 min';
+  const minutes=Number((hours*60).toFixed(2));
+  const rest=Number((minutes%60).toFixed(2));
+  return minutes<60 ? minutes+' min' : Math.floor(minutes/60)+' h'+(rest?' '+rest+' min':'');
+}
+
+function heavyBasis(state,usage,month) {
+  const h=state.heavy;
+  const interval=h.every ? ' every '+h.every+(h.every===1?' hour':' hours') : ' per active day';
+  const reference=[usage?.name || month?.name,usage?.reference || month?.reference].filter(Boolean).map(esc).join(' · ');
+  const basis=h.basis==='tokens' ? heavyNumber(h.spend)+'M tokens'+interval+' on every model' :
+    heavyMoney(h.spend,true)+interval+(h.basis==='each'?' at each model’s API rate':' at one reference API rate')+
+    (reference?' · '+reference:'');
+  const amount=usage?.amount ?? month?.volume;
+  return '<p>'+basis+'. '+(Number.isFinite(amount)?'<b>'+heavyNumber(amount)+'M tokens</b> this month. ':'')+esc(mixLabel(state))+'.</p>';
+}
+
+function heavyLimits(r) {
+  const u=r.usage;
+  if (!u?.limits) return '';
+  const value=n=>Number.isFinite(n) ? r.credits ? heavyNumber(n)+'M credits' : heavyMoney(n,true) : '—';
+  const rows=Object.entries(capNames).filter(([key])=>Number.isFinite(u.limits[key])).map(([key,label])=>
+    '<tr><td>'+label+'</td><td>'+value(u.mostUsed?.[key])+'</td><td>'+value(u.limits[key])+'</td><td>'+
+    (Number.isFinite(u.blocked?.[key])?heavyNumber(u.blocked[key])+'M':'—')+'</td></tr>').join('');
+  const reset=({
+    fixed:'Five-hour and seven-day blocks start when billing begins.',
+    monday:'Five-hour windows start at first use. Weekly caps reset Monday at 00:00 UTC.',
+    first:'Five-hour and seven-day windows start at first use.',
+    credits:'Credits have a hard monthly limit.'
+  })[u.limits.clock];
+  const first=u.first;
+  const timing=first ? '<p><b>'+esc(capNames[first.cause] || 'Plan')+' cap first</b> after '+duration(first.worked)+' of work'+
+    (first.worked===first.elapsed?'':' · '+duration(first.elapsed)+' elapsed since billing began')+'.</p>' :
+    u.first===null && !u.unavailable ? '<p>No cap reached during this workload.</p>' : '';
+  return timing+(rows?'<details><summary>Allowance and resets</summary><div class="break-table heavy-limits"><table><thead><tr><th>Window</th><th>Most used</th><th>Cap</th><th>Tokens over cap</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="fineprint">'+(reset?reset+' ':'')+(r.credits?'Credits are shared across models. Service stops when they run out.':'Caps measure metered spend. Tokens over a cap are outside the allowance.')+'</p></details>':'');
+}
+
+function heavyExplanation(r,state,month) {
+  const u=r.usage;
+  const available=Number.isFinite(r.bill) && Number.isFinite(r.cost) && !u?.unavailable;
+  const payg=heavyPayg(r);
+  const title=esc(planName(r));
+  const included=!!u?.limits;
+  const label=r.membership?'Membership fee plus metered usage':included?'Included plan':r.fee?'Subscription':'Metered API';
+  let html='<strong>'+title+' · '+(available?heavyMoney(r.bill)+'/mo':esc(whyMissing(r,state)))+'</strong>';
+  if (available) {
+    html+='<p class="formula">'+heavyMoney(r.fee || 0)+' fee + '+heavyMoney(payg)+' PAYG = <b>'+heavyMoney(r.bill)+'/mo</b></p>'+
+      '<p><b>'+heavyMoney(r.cost,true)+' per 1M mixed tokens</b> after fees and caps.</p>';
+  } else if (Number.isFinite(r.fee) && r.fee>0) {
+    html+='<p>'+heavyMoney(r.fee)+' monthly fee. No complete bill for this workload.</p>';
+  }
+  if (included) {
+    html+='<p>'+label+' · '+(Number.isFinite(r.share)?'<b>'+coveredShare(r)+' covered</b>':'Coverage unknown')+
+      (Number.isFinite(u.covered)?' · '+heavyNumber(u.covered)+'M tokens included':'')+'.</p>'+heavyLimits(r);
+    if (r.credits || u.unavailable==='Over quota') {
+      html+='<p>Hard stop at quota. A separate API purchase is not included.</p>';
+    } else if (u.unavailable==='Top-up rate unknown') {
+      html+='<p>Extra usage has no verified same-provider rate.</p>';
+    } else if (u.overflow>0) {
+      html+='<p>Extra tokens use '+(u.api?esc(u.api):'the same provider’s API')+' at published PAYG rates.</p>';
+    }
+  } else if (r.membership) {
+    html+='<p>MOAT charges a membership fee and meters every token at member rates. No usage is included.</p>';
+  } else if (!r.fee) {
+    html+='<p>Metered API · No subscription fee or included tokens.</p>';
+  }
+  if (r.credits && r.creditRates) {
+    const rates=r.creditRates;
+    html+='<p class="fineprint">Credits per token · '+heavyNumber(rates.input)+' input, '+heavyNumber(rates.cache)+' cache read, '+heavyNumber(rates.output)+' output.</p>';
+  }
+  if (Number.isFinite(r.apiCost) && Number.isFinite(r.apiBill)) {
+    const delta=Math.abs(r.saving*100);
+    const comparison=available && Number.isFinite(r.saving) ? (delta<.05?'Same bill as':number(delta)+'% '+(r.saving>0?'less':'more')+' than')+' the best published meter' : 'Best published meter';
+    html+='<p>'+comparison+' · '+heavyMoney(r.apiBill)+'/mo at '+heavyMoney(r.apiCost,true)+' per 1M'+
+      (r.apiNames?.length?' · '+esc(r.apiNames.join(' / ')):'')+'.</p>';
+  }
+  return html+'<details><summary>Pricing basis</summary>'+heavyBasis(state,u,month)+heavySchedule(state,month)+'</details>';
+}
+
+function heavySchedule(state,month) {
+  const h=state.heavy;
+  const dates=month?.origin && month?.end ? when(month.origin)+' to '+when(month.end) : esc(h.start)+' at '+h.at+' UTC';
+  return '<p>'+dates+'. '+h.hours+' hours a day, '+h.days+' days a week from Monday'+
+    (Number.isFinite(month?.workdays)?' · '+number(month.workdays)+' active days':'')+'.</p>';
+}
+
+function heavyRates(state) {
+  return state.period==='off' ? 'Fixed off-peak rates apply throughout.' :
+    state.period==='peak' ? 'Fixed peak rates apply throughout.' :
+    'Scheduled rates use each hour’s peak or off-peak price.';
+}
+
+function heavyMethod(state,month) {
+  return '<h3>Heavy usage</h3><div class="explainer">'+heavyBasis(state,null,month)+heavySchedule(state,month)+
+    (month?.missing?'<p>API reference unavailable. A matching workload cannot be priced.</p>':'')+
+    '<p>Monthly bill = fee + PAYG. Divide the bill by millions of mixed tokens for the effective price. Covered is the share of tokens paid for by the allowance.</p></div>'+
+    '<details><summary>How the workload is priced</summary>'+
+    '<p>Usage is spread evenly over active hours for one billing month in UTC. Each week starts on Monday and uses the first '+state.heavy.days+' days. A daily amount is spread across the workday. An interval amount sets an hourly pace. '+heavyRates(state)+'</p>'+
+    '<p>Each model converts the same dollar pace at its own standard direct API rate, or the lowest complete reseller quote if direct pricing is missing. Token volumes can differ. A reference model converts dollars once for all models. A token pace gives every model the same volume.</p>'+
+    '<p>Plans draw down dollar allowances or credits. Five-hour and weekly limits reset on their own schedules, using rolling or fixed windows as published. Monthly pools renew at the billing boundary. The first cap shows working time and, when different, elapsed time including breaks.</p>'+
+    '<p>Extra tokens are priced at the same provider’s matching PAYG rate. This estimate assumes funded top-ups. Actual charges depend on your settings. Hard stops and missing rates leave the bill unpriced. Credit plans stop at quota.</p>'+
+    '<p>Metered APIs charge for all tokens. MOAT adds a membership fee. Savings compare the entire bill with the lowest published matching API bill, even outside your filters. Prices are in USD before tax and processing fees.</p></details>';
 }
 
 function creditExplanation(r,state) {
@@ -54,7 +169,8 @@ function creditExplanation(r,state) {
     '<p>The credit pool is shared. When it runs out, service stops. Switching to a separate API key is a separate purchase.</p>';
 }
 
-function priceExplanation(r,state) {
+function priceExplanation(r,state,month) {
+  if (state.heavy && !r.free) return heavyExplanation(r,state,month);
   if (r.credits) return creditExplanation(r,state);
   if (r.free) return '<strong>Limited free access</strong><p>'+(r.freeUntil?'Promotion listed until '+esc(r.freeUntil)+'. The table shows regular prices. ':'')+'Free previews and restricted routes can change or end. They are excluded from the paid frontier.</p>';
   if (r.membership) {
@@ -105,13 +221,14 @@ function priceExplanation(r,state) {
   return '<strong>'+esc(r.vendor?r.vendor+' direct':PLANS[r.plan].title)+' · '+(r.cost ? money(r.cost,!state.quantity)+' '+(state.quantity?'per month':'per '+UNITS[state.unit]) : 'Top-up rate missing')+'</strong>'+math;
 }
 
-function rateTable(r) {
+function rateTable(r,heavy) {
+  const full=!heavy && r.fee && !r.membership && !r.free;
   const items = [['Input','input'],['Output','output'],['Cached input','cache'],['Cache write','write']];
   return '<h3>'+esc(planName(r))+' · USD per 1M tokens</h3><div class="break-table"><table><thead><tr><th>Token type</th><th>Metered</th>'+
-    (r.fee && !r.membership && !r.free ? '<th>Full usage</th>' : '')+'</tr></thead><tbody>'+
+    (full ? '<th>Full usage</th>' : '')+'</tr></thead><tbody>'+
     items.filter(([,field])=>r[field]!=null).map(([name,field]) =>
       '<tr><td>'+name+'</td><td>'+fmtRate(r[field],r.factor)+'</td>'+
-      (r.fee && !r.membership && !r.free?'<td>'+(r.multiplier?fmtRate(r[field],r.factor/r.multiplier):'—')+'</td>':'')+'</tr>'
+      (full?'<td>'+(r.multiplier?fmtRate(r[field],r.factor/r.multiplier):'—')+'</td>':'')+'</tr>'
     ).join('')+'</tbody></table></div>';
 }
 
@@ -142,30 +259,34 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
     (state.metric==='gamedev'?'%':metric.source==='bench'||metric.ceiling===100?'/100':''):'No match';
   const facts = '<div class="facts">'+fact(metric.title,score)+
     fact('Est. speed',r.speed?Math.round(r.speed)+' tok/s':'—')+
-    (r.capacity ? fact('Included '+quantityLabel(state),number(r.capacity)) : '')+'</div>';
+    (state.heavy ? (Number.isFinite(r.usage?.amount)?fact('Monthly tokens',heavyNumber(r.usage.amount)+'M'):'') :
+      r.capacity ? fact('Included '+quantityLabel(state),number(r.capacity)) : '')+'</div>';
   const options = !r.bench && earlier.length ? '<p class="fineprint">Tested on LiveBench '+earlier.slice(0,2).map(d=>
     '<button class="inline" data-release="'+d.release+'">'+releaseDate(d.release)+'</button>').join(' and ')+'. Select a release to switch the entire chart.</p>':'';
   const rows=routes.map(p=>'<tr data-route="'+esc(p.uid)+'" class="'+(r.uid===p.uid?'current':'')+'">'+
     '<td><button class="route" aria-pressed="'+(p.uid===r.uid)+'">'+dot(p.group)+esc(planName(p))+'</button></td>'+
-    '<td>'+(p.fee?compact(p.fee):'—')+'</td><td>'+cap(p)+'</td>'+
-    '<td>'+(p.fee?mult(p.multiplier):'—')+'</td><td><strong>'+(p.free?'Free':p.membership&&!state.quantity?'Fee + use':money(p.cost,!state.quantity))+'</strong></td></tr>').join('');
+    (state.heavy ? '<td>'+coveredShare(p)+'</td><td>'+(p.free || p.usage?.unavailable?'—':heavyMoney(heavyPayg(p)))+'</td><td>'+
+      (p.free?'Limited':heavyMoney(p.bill))+'</td><td><strong>'+(p.free?'—':heavyMoney(p.cost,true))+'</strong></td>' :
+      '<td>'+(p.fee?compact(p.fee):'—')+'</td><td>'+cap(p)+'</td>'+
+      '<td>'+(p.fee?mult(p.multiplier):'—')+'</td><td><strong>'+(p.free?'Free':p.membership&&!state.quantity?'Fee + use':money(p.cost,!state.quantity))+'</strong></td>')+'</tr>').join('');
   const equal=routes.filter(p=>p.cost!=null && r.cost!=null && Math.abs(p.cost-r.cost)<1e-10 && p.uid!==r.uid);
   const tiedRates=equal.length?'<p class="fineprint">Same price at this workload · '+
     equal.map(p=>'<button class="inline" data-route="'+esc(p.uid)+'">'+esc(planName(p))+'</button>').join(', ')+'</p>':'';
   const limitations=[];
-  if (r.peak) limitations.push((r.factor>1?'Peak':'Off-peak')+' prices apply. The peak rate is '+mult(r.peak)+' the base rate.');
-  if (r.holiday && r.peak) limitations.push('Chinese public holiday pricing applies.');
+  if (r.peak && !state.heavy) limitations.push((r.factor>1?'Peak':'Off-peak')+' prices apply. The peak rate is '+mult(r.peak)+' the base rate.');
+  if (r.holiday && r.peak && !state.heavy) limitations.push('Chinese public holiday pricing applies.');
+  if (state.heavy && r.peak) limitations.push(heavyRates(state));
   if (r.plan==='team') limitations.push('Team Pro shows one seat.');
   if (r.plan==='moat' && src.annualMoat) limitations.push('MOAT also advertises '+money(src.annualMoat)+'/month paid yearly.');
   if (r.tiered) limitations.push('Longer contexts may cost more.');
   if (r.training) limitations.push('This route may train on submitted data.');
   if (r.restricted || r.key==='muse-ember-1-1') limitations.push('Regional restrictions may apply.');
   const max=src.maxCaps?.[r.plan];
-  const allowance=r.allowance ? '<p class="fineprint">If you only use this model, you get up to '+
+  const allowance=!state.heavy && r.allowance ? '<p class="fineprint">If you only use this model, you get up to '+
     (max?compact(max[0]):cap(r,five))+' per 5 hours, '+
     (max?compact(max[1]):cap(r,week))+' per week and '+cap(r)+' per month. '+
     (max?'Max has separate standard and premium limits.':'Switching models draws from the same pool.')+'</p>':'';
-  const threshold = r.api && r.effective && r.fee && r.effective<r.api ?
+  const threshold = !state.heavy && r.api && r.effective && r.fee && r.effective<r.api ?
     '<p class="fineprint">Below about <b>'+number(r.fee/r.api)+' '+quantityLabel(state)+'</b> per month the lowest listed API costs less than the subscription fee.</p>':'';
   const source=({go:0,plus:0,oc:1,goat:0,cc:1,pro:0,max10:1,max20:1,moat:2,team:3,ok:0,klite:1,kgo:1,kpro:1,mlite:0,mstandard:0,mpro:0,mmax:0})[r.plan];
   const exact=(r.result && metric.source!=='bench')?'<p class="fineprint">'+
@@ -175,11 +296,14 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
     '<button class="inline" data-route="'+esc(other.uid)+'">'+esc(other.name)+'</button>').join(', ')+'</p>':'';
   const rawFirst=state.table==='direct'||r.vendor;
   const raw=directDetail(data,routes);
-  return (rawFirst?raw:'')+facts+exact+options+samePoint+'<div class="explainer">'+priceExplanation(r,state)+'</div>'+
-    tiedRates+'<h3>Compare every route</h3><div class="break-table"><table><thead><tr><th>Route</th><th>Fee/mo</th><th>Usage/mo</th><th>×</th><th>'+
-      (state.quantity?'Bill/mo':state.unit==='task'?'$/task':'$/1M')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  return (rawFirst?raw:'')+facts+exact+options+samePoint+'<div class="explainer">'+priceExplanation(r,state,catalog.usage)+'</div>'+
+    tiedRates+'<h3>Compare every route</h3><div class="break-table'+(state.heavy?' heavy-routes':'')+'"><table><thead><tr><th>Route</th>'+
+      (state.heavy?'<th>Covered</th><th>PAYG/mo</th><th>Bill/mo</th><th>$/1M</th>':
+        '<th>Fee/mo</th><th>Usage/mo</th><th>×</th><th>'+(state.quantity?'Bill/mo':state.unit==='task'?'$/task':'$/1M')+'</th>')+
+      '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<p class="fineprint">Select a row to check its calculation. All routes are shown, including plans outside your filter.</p>'+
-    allowance+threshold+(r.vendor || r.credits?'':rateTable(r)+'<p class="fineprint">Standard text rates. '+limitations.join(' ')+'</p>')+
+    allowance+threshold+(r.vendor || r.credits?'':(state.heavy?'<details><summary>Published token rates</summary>':'')+
+      rateTable(r,state.heavy)+'<p class="fineprint">Standard text rates. '+limitations.join(' ')+'</p>'+(state.heavy?'</details>':''))+
     (rawFirst?'':raw)+scoreSummary(data,catalog,r,state)+'<p class="fineprint">'+
     (r.vendor?link(src.page,r.vendor+' API pricing'):link(src.sources[source],PLANS[r.plan].title+' pricing'))+
     (r.fee?' · '+providerLink(PLANS[r.plan].source):'')+
@@ -188,7 +312,7 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
 
 export function methodology(data, catalog, state) {
   const release = catalog.release;
-  const example = catalog.all.filter(r=>state.plans.includes(r.group) && r.fee && r.allowance &&
+  const example = !state.heavy && catalog.all.filter(r=>state.plans.includes(r.group) && r.fee && r.allowance &&
     r.output>0 && r.cost>0 && r.score!=null && (state.only!=='1' || state.pins.includes(r.key))).sort(offerOrder)[0];
   const math = example?.multiplier ?
     '<div class="explainer"><strong>'+esc(example.name)+' · '+esc(PLANS[example.plan].title)+'</strong><p>'+cap(example)+' of usage ÷ '+compact(example.fee)+
@@ -201,14 +325,15 @@ export function methodology(data, catalog, state) {
     '<p>Nearby shows grey offers close to the line, including different prices for the same model. It measures the shortest distance to each segment in the chart’s scale. One step is a 1.25× price ratio on a log axis (20% on a linear axis), 15% speed or '+METRICS[state.metric].gap+' points on '+METRICS[state.metric].title+'. Combined distance must be within one step. In 3D we use the nearest frontier dot. All shows every comparable offer.</p>'+
     '<p>3D uses all three metrics at once. A model can earn a spot through speed even if another model scores higher for less. Follow the arrows toward better values. Select a highlight to trace one model to the axes. Return to a two-axis tab for an exact comparison.</p>'+
     '<p>Use Compare models or + in the price table to keep a model on screen. Rings show selected choices at their original prices. Only selected recalculates the frontier within your list. A missing score or speed never becomes a zero.</p>'+
+    (state.heavy ? heavyMethod(state,catalog.usage) :
     '<h3>What a subscription buys</h3><p>Divide the model’s published monthly allowance by the plan fee to get its usage multiplier. Divide the metered price by that multiplier to estimate the effective unit price when you use the whole allowance on that model.</p>'+math+
     '<p>Xiaomi MiMo uses credits per token. Divide the monthly credits by the credits needed for one workload unit, then divide the monthly fee by that capacity. Its multiplier compares this effective rate with Xiaomi’s direct API for the same mix. We exclude plans whose quota cannot cover the requested volume.</p>'+
     '<p>Using half of one model’s allowance generally leaves half for the others. Command Code Max distinguishes standard and premium limits. Five-hour and weekly caps apply. Prices use standard monthly USD fees before tax and processing charges.</p>'+
-    '<p>Best PAYG is the lowest matching metered rate from the model developer, OpenCode, Command Code or OpenKodo. It is the reference for savings, even when an API filter is off. Only the same provider’s reseller API can cover subscription overages.</p>'+
+    '<p>Best PAYG is the lowest matching metered rate from the model developer, OpenCode, Command Code or OpenKodo. It is the reference for savings, even when an API filter is off. Only the same provider’s reseller API can cover subscription overages.</p>')+
     '<p>Direct rates shows the model developer’s text prices in USD per million tokens. Each model uses the standard interactive tier for short prompts and the active rate window, including published temporary prices. The model panel lists other verified tiers. Cache writes, storage, batch pricing, priority service and region surcharges are outside the default estimate.</p>'+
-    '<p>MOAT has a fee and metered usage. It joins the comparison when you enter a monthly workload. We use the monthly price in the plans table and show its separate annual offer in the details. Team Pro is per seat.</p>'+
+    (state.heavy?'<p>Monthly membership prices apply. Team Pro is per seat.</p>':'<p>MOAT has a fee and metered usage. It joins the comparison when you enter a monthly workload. We use the monthly price in the plans table and show its separate annual offer in the details. Team Pro is per seat.</p>')+
     '<p>The default million tokens contain 750,000 uncached input and 250,000 output tokens. This is an example workload. Set your input share and the share of input served from cache in Pricing. The weighted price is the sum of each token fraction times its rate. A missing required rate excludes that route.</p>'+
-    '<p>My usage compares a fixed monthly volume. A subscription costs its full fee plus any excess at the same provider’s matching PAYG rate. It assumes top-ups are enabled and use is spread out. Unknown overage prices are left out. One coding task can take many prompts.</p>'+
+    (state.heavy?'':'<p>My usage compares a fixed monthly volume. A subscription costs its full fee plus any excess at the same provider’s matching PAYG rate. It assumes top-ups are enabled and use is spread out. Unknown overage prices are left out. One coding task can take many prompts.</p>')+
     '<h3>Scores, costs and speed</h3>'+
     '<p>Choose one benchmark at a time. '+link('https://livebench.ai/','LiveBench 2.0')+' ('+releaseDate(release.release)+') tests code fixes with hidden tests. Overall uses LiveBench’s suite weights. '+link(METRICS.epoch.link,'Epoch AI’s Capabilities Index')+' estimates general capability across benchmarks.</p>'+
     '<p>'+link(METRICS.agent.link,'Agent Arena')+' measures agent performance in coding sessions. '+link(METRICS.webdev.link,'WebDev Arena')+' and '+link(METRICS.text.link,'Text Arena')+' use human preferences for websites and text. Text ratings are style controlled. We use the highest named effort available for each Arena model. Tested settings are shown in model details and may differ from your route.</p>'+
@@ -218,7 +343,7 @@ export function methodology(data, catalog, state) {
     '<p>Frontier3DBench weights Blender objects and scenes at 30% each and Unreal Engine worlds at 40%. Switch categories above the plot to see the reported scores separately. Studio3d combines geometry checks with an AI judge. Its mean reward and interval are multiplied by 100. Image to UI uses Arena votes on interfaces built from screenshots.</p>'+
     '<p>These are results for the tested agents and settings. Scores can depend on the tools and effort used. Cost and speed use the same workload and coding data as the other charts. Neither estimates a whole game build.</p>'+
     '<p>Each comparison uses native scores from one source. A small lead can fall inside the published uncertainty interval. The line uses point estimates. Unmatched versions and ambiguous scores stay unranked.</p>'+
-    '<p>The task estimate starts with total LiveBench coding spend divided by tasks attempted. We scale it by the mean of the provider-to-benchmark input and output price ratios, then apply the plan multiplier. We require both ratios to agree within 0.5%. Cache behaviour, tool calls and context tiers can change actual bills. For exact published rates, choose an input or output token unit.</p>'+
+    (state.heavy?'<p>Cache behaviour, tool calls and context tiers can change actual bills.</p>':'<p>The task estimate starts with total LiveBench coding spend divided by tasks attempted. We scale it by the mean of the provider-to-benchmark input and output price ratios, then apply the plan multiplier. We require both ratios to agree within 0.5%. Cache behaviour, tool calls and context tiers can change actual bills. For exact published rates, choose an input or output token unit.</p>')+
     '<p>Speed estimates average coding output tokens divided by average inference seconds for the same tasks. It is a benchmark proxy. Your provider, region and workload affect throughput. If required data is missing, that route stays in All prices and is omitted from the affected chart.</p>'+
     '<p>Prices follow each provider’s UTC schedule. Peak rates apply on weekdays from 01:00 to 04:00 and 06:00 to 10:00 for affected models. OpenKodo and the direct DeepSeek API use off-peak rates on Chinese public holidays. Xiaomi MiMo plans use 0.8× credits daily from 16:00 to midnight. Forced Peak and Off-peak compare each provider’s own windows. Free previews are excluded from the paid frontier.</p>'+
     '<h3>Sources &amp; freshness</h3><p>Checks run every six hours. New models can appear before comparable benchmark results. A failed check preserves the last verified source.</p><ul>'+

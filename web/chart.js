@@ -1,4 +1,5 @@
 import { formatMoney, formatMultiplier, UNITS, METRICS, metricFor } from './model.js';
+import { coverage } from './usage.js';
 import { clamp, neutral, scale, ticks, limitPan, zoomAt, boundsFor, project3d, placeLabels } from './geometry.js';
 import { escape as esc, shortName, legend, routeGroup, pointCaption, badge } from './ui.js';
 
@@ -12,8 +13,22 @@ const tick = (n, axis) => (axis === 'cost' ? '$' : '') + (+n.toPrecision(5)).toL
 const axisTitle = (axis, state) => {
   if (axis === 'speed') return 'Output speed (tok/s)';
   if (axis === 'score') return metricFor(state).axis;
+  if (state.heavy) return 'Effective cost per 1M tokens (USD)';
   return state.quantity ? 'Monthly cost (USD)' : 'Cost per ' + UNITS[state.unit] + ' (USD)';
 };
+const costSuffix = state => state.heavy ? '/1M' : state.quantity ? '/mo' : state.unit==='task' ? '/task' : '/1M';
+
+function heavyPricing(p) {
+  if (p.usage?.unavailable) return [['Estimate',p.usage.unavailable]];
+  const rows = [
+    ['Est. monthly bill',p.bill!=null ? formatMoney(p.bill) : '—'],
+    ['Per 1M tokens',p.cost!=null ? formatMoney(p.cost) : '—']
+  ];
+  if (p.share!=null) rows.push(['Included',coverage(p.share)]);
+  if (p.usage?.overflow!=null) rows.push(['Overflow',formatMoney(p.usage.overflow)]);
+  if (p.fee && p.apiBill!=null) rows.push(['Best PAYG per month',formatMoney(p.apiBill)]);
+  return rows;
+}
 
 function flat(selection, state, c, b, width, height) {
   const [xAxis,yAxis] = selection.axes;
@@ -65,7 +80,7 @@ function spatial(selection, state, c, b) {
     reserved.push(box);
     grid+=text(x,y,name,cls);
   };
-  const costUnit=state.quantity?'$/mo':state.unit==='task'?'$/task':'$/1M';
+  const costUnit='$'+costSuffix(state);
   const titles=['Lower cost ('+costUnit+(sides[0].log?', log':'')+')',
     small?'Higher score':'Higher '+axisTitle('score',state).toLowerCase(),'Faster (tok/s)'];
   const scales=axes.map((axis,i)=>{
@@ -147,24 +162,27 @@ function limitCaptions(marks, small, space, winners) {
   }
 }
 
-function dotMarkup(mark, metric) {
+function dotMarkup(mark, state) {
   const {i,x,y,front,p} = mark;
+  const metric=metricFor(state).title;
+  const description=state.heavy ? [p.name,legend(p,true),...heavyPricing(p).map(([k,v])=>k+' '+v),
+    metric+' '+(p.score?.toFixed(1)??'—'),p.speed?Math.round(p.speed)+' tok/s':''].filter(Boolean).join(', ') : pointCaption(p,metric);
   const colour = front || p.pinned ? 'var(--route-color)' : 'var(--ghost)';
   return '<g transform="translate(' + pt(x) + ' ' + pt(y) + ')" class="marker ' + p.group+(routeGroup(p)==='tied'?' tied':'') +
     (front?' main-dot':' secondary-dot')+(p.pinned?' pinned-dot':'')+'" role="button" tabindex="0" data-index="' + i +
-    '" aria-label="' + esc(pointCaption(p,metric)) + '">' +
+    '" aria-label="' + esc(description) + '">' +
     '<circle class="halo" r="' + (front ? 12 : 9) + '" fill="' + colour + '"/>' +
     (p.pinned?'<circle r="10" fill="var(--paper)" stroke="'+colour+'" stroke-width="2"/>':'')+
     '<circle class="bead" r="' + (front||p.pinned?7:4.6) + '" stroke="var(--paper)" stroke-width="2.2" fill="'+colour+'"/>' +
     '<circle r="' + (front?11:7) + '" fill="transparent"/></g>';
 }
 
-function caption(mark, measure, narrow, width, space, nearby) {
+function caption(mark, measure, narrow, width, space, nearby, heavy) {
   const p = mark.p;
   const line1 = shortName(p);
   const dim=nearby && !p.front && !p.pinned;
-  const price = p.cost != null ? ' · ' + formatMoney(p.cost) : '';
-  const line2 = space || dim ? '' : legend(p,true) + (p.fee && p.multiplier ? ' ' + formatMultiplier(p.multiplier) : '') + price;
+  const price = p.cost != null ? ' · ' + formatMoney(p.cost) + (heavy ? '/1M' : '') : '';
+  const line2 = space || dim ? '' : legend(p,true) + (!heavy && p.fee && p.multiplier ? ' ' + formatMultiplier(p.multiplier) : '') + price;
   measure.font = '600 '+(narrow ? 11.5 : width<=940 ? 12 : 13)+'px Geist, sans-serif';
   const w1 = measure.measureText(line1).width;
   measure.font = '480 '+(narrow ? 10.5 : 11.5)+'px Geist, sans-serif';
@@ -208,7 +226,7 @@ export function createChart(plot, onPick, onSnap) {
       const p=front[0], i=selection.visible.indexOf(p);
       winners.add(i);
       const title=['Lowest cost','Highest score','Fastest'][j];
-      const per=state.quantity?'/mo':state.unit==='task'?'/task':'/1M';
+      const per=costSuffix(state);
       const value=[formatMoney(p.cost)+per,p.score.toFixed(1),Math.round(p.speed)+' tok/s'][j];
       const ties=front.filter(r=>r[axis]===p[axis]).length-1;
       return '<button class="guide-'+axis+'" data-best="'+i+'" aria-pressed="false" title="Trace '+esc(p.name)+'">'+
@@ -227,10 +245,11 @@ export function createChart(plot, onPick, onSnap) {
       return;
     }
     svg.querySelectorAll('[data-guide="'+i+'"], [data-index="'+i+'"]').forEach(n=>n.classList.add('traced'));
-    const label=state.quantity?'/mo':state.unit==='task'?'/task':'/1M';
+    const label=costSuffix(state);
+    const bill=state.heavy && p.bill!=null ? ' · '+formatMoney(p.bill)+'/mo' : '';
     readout.innerHTML='<button class="trace-link" data-trace-open="'+i+'">'+badge(p,true)+
         '<b>'+esc(shortName(p))+' ›</b></button><span class="trace-values">'+
-        '<span class="guide-cost">'+formatMoney(p.cost)+label+'</span> · <span class="guide-score">'+p.score.toFixed(1)+
+        '<span class="guide-cost">'+formatMoney(p.cost)+label+bill+'</span> · <span class="guide-score">'+p.score.toFixed(1)+
         ' score</span> · <span class="guide-speed">'+Math.round(p.speed)+' tok/s</span></span>'+
         (spotlight==null?'':'<button class="trace-clear" aria-label="Clear highlight" title="Clear highlight">×</button>');
   }
@@ -280,7 +299,7 @@ export function createChart(plot, onPick, onSnap) {
     const {left,top,w,h} = bounds;
     const scene = space ? spatial(selection,state,camera,bounds) : flat(selection,state,camera,bounds,width,height);
     marks = scene.points.filter(m=>m.x>=left && m.x<=left+w && m.y>=top && m.y<=top+h)
-      .map(m=>caption(m,measure,small,width,space,state.filter==='near' && !small && !space));
+      .map(m=>caption(m,measure,small,width,space,state.filter==='near' && !small && !space,state.heavy));
     limitCaptions(marks,small,space,winners);
     const labels = placeLabels(marks,bounds,scene.edges,small,scene.reserved);
     const defs = '<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">'+
@@ -288,7 +307,7 @@ export function createChart(plot, onPick, onSnap) {
       '</linearGradient><clipPath id="frame"><rect x="'+left+'" y="'+top+'" width="'+w+'" height="'+h+'"/></clipPath></defs>';
     const leaders=labels.filter(l=>l.leader).map(l=>line(l.point,l.anchor,'connector')).join('');
     const html = defs + scene.grid + '<g clip-path="url(#frame)">'+scene.area+'</g>'+leaders+
-      marks.sort((a,b)=>Number(a.pinned)-Number(b.pinned)||Number(a.front)-Number(b.front)).map(m=>dotMarkup(m,metricFor(state).title)).join('')+
+      marks.sort((a,b)=>Number(a.pinned)-Number(b.pinned)||Number(a.front)-Number(b.front)).map(m=>dotMarkup(m,state)).join('')+
       labels.map(l=>labelMarkup(l,small)).join('');
     svg.innerHTML=html;
     svg.classList.remove('tracing');
@@ -335,12 +354,16 @@ export function createChart(plot, onPick, onSnap) {
     hideTip();
     if (!m) return;
     active=m;
-    if (state.view==='space') {trace(m.i);return;}
+    if (state.view==='space') {
+      trace(m.i);
+      if (!state.heavy) return;
+    }
     const p=m.p;
     const entry=(k,v)=>'<div><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
-    tooltip.innerHTML='<strong>'+esc(p.name)+'</strong>'+badge(p)+'<div class="tip-data">'+
+    const pricing=state.heavy ? heavyPricing(p).map(([k,v])=>entry(k,v)).join('') :
       entry(state.quantity?'Monthly bill':'Per '+UNITS[state.unit],formatMoney(p.cost))+
-      (p.fee ? entry('Best PAYG',formatMoney(p.apiCost))+entry(p.membership?'Membership':'Plan allowance',p.membership?formatMoney(p.fee):formatMultiplier(p.multiplier)) : '')+
+      (p.fee ? entry('Best PAYG',formatMoney(p.apiCost))+entry(p.membership?'Membership':'Plan allowance',p.membership?formatMoney(p.fee):formatMultiplier(p.multiplier)) : '');
+    tooltip.innerHTML='<strong>'+esc(p.name)+'</strong>'+badge(p)+'<div class="tip-data">'+pricing+
       entry(metricFor(state).title,p.score?.toFixed(1)??'—')+
       entry('Est. output speed',p.speed?Math.round(p.speed)+' tok/s':'—')+'</div>';
     tooltip.hidden=false;

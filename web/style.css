@@ -219,12 +219,81 @@ dialog::backdrop{background:#070e2380;backdrop-filter:blur(3px)}
 .settings>label:not(:first-child),.settings fieldset{margin-top:21px}
 .settings fieldset{border:0;padding:0;min-width:0}
 .settings select,.settings input[type=number]{width:100%;padding:9px 10px;margin-top:7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:14px;font-weight:450}
-.settings .radios{display:flex;align-items:center;margin:10px 0;gap:20px}
-.settings .radios label{display:flex;gap:7px;align-items:center;font-weight:465;cursor:pointer}
-.settings input[type=radio]{accent-color:var(--blue);width:16px;height:16px;margin:0}
+#pricing .settings>fieldset:first-child{margin-top:0}
+#pricing legend{padding:0}
+#pricing .radios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:9px 0;padding:3px;background:var(--wash);border:1px solid var(--line);border-radius:10px}
+#pricing .radios label{position:relative;display:flex;align-items:center;justify-content:center;padding:6px 2px;min-height:35px;border-radius:7px;font-size:13px;font-weight:500;line-height:1.25;text-align:center;color:var(--muted);cursor:pointer}
+#pricing .radios label:hover{color:var(--ink)}
+#pricing .radios label:has(input:checked){background:var(--paper);color:var(--ink);font-weight:580;box-shadow:var(--shadow)}
+#pricing .radios label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:1px}
+#pricing .radios input[type=radio]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .settings p,.fineprint{color:var(--muted);font-size:12.5px;margin-top:7px;line-height:1.6}
 #amount-row{display:flex;align-items:center;gap:10px;margin:9px 0}
 #amount-row input{width:116px;margin:0}
+#pricing .pace-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+#pricing .pace-fields label,#pricing select,#pricing input{min-width:0}
+#pricing select{text-overflow:ellipsis}
+#pricing input[type=date]{width:100%;min-height:41px;padding:8px 10px;margin-top:7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:14px;font-weight:450}
+#pricing #heavy-fields{margin-top:15px}
+.usage-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.usage-presets button{padding:4px 9px;border:1px solid var(--line);border-radius:7px;color:var(--secondary);font-size:12px;font-weight:500}
+.usage-presets button:hover,.usage-presets button[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--blue)}
+#usage-preview:not(:empty){margin-top:15px;padding:11px 13px;background:var(--tint);border-radius:9px;overflow-wrap:anywhere}
+#usage-preview strong{display:block;font-size:14px;font-weight:610}
+#usage-preview span{display:block;margin-top:3px;font-size:12.5px;color:var(--secondary)}
+#pricing #unit-choice{display:block;margin-top:18px}
+#price-more{margin-top:18px}
+#price-more summary{display:none}
+#settings.heavy #price-more{border-top:1px solid var(--line);padding-top:14px}
+#settings.heavy #price-more summary{display:list-item;cursor:pointer;color:var(--secondary);font-size:13.5px;font-weight:560}
+#settings.heavy #price-more summary:hover{color:var(--accent)}
+#price-more summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
+#price-more>label,#price-more>fieldset{margin-top:17px}
+#settings:not(.heavy) #price-more>#mix-controls{margin-top:0}
+#usage-shortcut{margin-left:4px}
+#usage-note{padding:10px 20px 0;font-size:12.5px;line-height:1.45;color:var(--secondary);overflow-wrap:anywhere}
+#prices.heavy :is([data-col=share],[data-col=metered]){color:var(--secondary)}
+#prices.heavy td[data-col=bill]{font-weight:580}
+#prices.heavy td[data-col=cost]{font-weight:610}
+@media(max-width:940px){
+ #prices.heavy [data-col=metered]{display:none}
+}
+@media(max-width:775px){
+ #pricing input[type=date]{font-size:16px}
+ #prices.heavy [data-col=share]{display:none}
+}
+@media(max-width:620px){
+ #usage-note{padding:8px 12px 0;font-size:11.5px}
+ #prices.heavy [data-col]:not([data-col=name],[data-col=bill],[data-col=cost]){display:none}
+ #prices.heavy :is([data-col=bill],[data-col=cost]){display:table-cell;text-align:right}
+ #prices.heavy [data-col=cost]{padding-right:10px}
+ #prices.heavy .model-name,#prices.heavy .mobile-plan{overflow-wrap:anywhere}
+ #prices.heavy th button{white-space:normal;line-height:1.25;text-align:right}
+ #pricing .pace-fields{gap:9px}
+ #pricing .radios label{font-size:12px}
+}
+@media(max-width:390px){
+ #pricing .radios label{font-size:11.5px}
+ #pricing .pace-fields label{font-size:12px}
+ #pricing .pace-fields :is(input,select){padding-inline:6px}
+ #pricing #cycle-fields{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .usage-presets{gap:4px}
+ .usage-presets button{font-size:11px;padding:5px 6px}
+ #prices.heavy :is(th,td){padding-inline:4px;font-size:11px}
+ #prices.heavy [data-col=name]{padding-left:7px}
+ #prices.heavy [data-col=cost]{padding-right:7px}
+ #prices.heavy .model-name{font-size:12px}
+ #prices.heavy .mobile-plan{font-size:10.5px}
+}
+@media(max-width:349px){
+ #pricing .radios label{font-size:11px}
+ #pricing #cycle-fields{grid-template-columns:1fr}
+ .config:has(#price-label) #pricing-button{flex:none}
+ .config:has(#price-label) #benchmark-button{min-width:0;overflow:hidden}
+}
+@media(max-height:530px){
+ .expanded #usage-note{padding-top:4px;font-size:11px}
+}
 .prose p{line-height:1.62;font-size:14px;margin:8px 0;color:var(--secondary)}
 .prose h3,#model-body h3{margin:22px 0 8px}
 .prose h3:first-child,#model-body h3:first-child{margin-top:0}
@@ -347,6 +416,9 @@ a.inline:hover,.inline:hover{text-decoration:underline}
  .break-table tr>*:first-child{padding-left:7px}
  .break-table tr>*:last-child{padding-right:7px}
  .break-table .route{font-size:11.5px;gap:4px}
+ #model-body .break-table:is(.heavy-limits,.heavy-routes){overflow-x:auto}
+ #model-body .heavy-limits th{white-space:normal;line-height:1.25}
+ #model-body .heavy-routes .route{overflow-wrap:anywhere}
  .modal-head{padding:12px 12px 12px 16px}
  .modal-head h2{font-size:19px}
  .modal-body{padding:16px}
@@ -381,6 +453,8 @@ a.inline:hover,.inline:hover{text-decoration:underline}
  .chart-top .tabs button{font-size:11.5px}
  #details-link{display:none}
  .break-table th,.break-table td,.break-table .route{font-size:10.5px}
+ #model-body :is(.heavy-limits,.heavy-routes) :is(th,td){padding-inline:3px}
+ #model-body .heavy-routes tr>*:nth-child(3){display:none}
  .container{width:calc(100% - 20px)}
 }
 @media(max-width:349px){

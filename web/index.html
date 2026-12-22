@@ -36,7 +36,7 @@
       <div class="intro">
         <div>
           <h1 id="main-title">Compare models</h1>
-          <p id="subtitle">What you pay after subscription discounts.</p>
+          <p><span id="subtitle">What you pay after subscription discounts.</span> <button type="button" class="inline" id="usage-shortcut">Try heavy usage</button></p>
         </div>
         <div class="config">
           <button class="button" id="compare-button" data-open="model-picker" aria-haspopup="dialog"><span data-icon="plus"></span><span>Compare<span class="wide-label"> models</span></span></button>
@@ -73,6 +73,7 @@
             <button class="icon" id="expand" data-icon="full" aria-label="Expand chart" title="Expand chart"></button>
           </div>
         </div>
+        <div id="usage-note" hidden></div>
         <div id="benchmark-guide" hidden></div>
         <div id="space-tools" hidden>
           <div id="best" role="group" aria-label="Highlight a model in 3D"></div>
@@ -165,7 +166,41 @@
     <form id="settings">
       <div class="modal-head"><h2 id="prices-title">Pricing settings</h2><button type="button" class="icon close" data-icon="close" aria-label="Close"></button></div>
       <div class="modal-body settings">
-        <label>Compare cost per
+        <fieldset>
+          <legend>Usage</legend>
+          <div class="radios">
+            <label><input type="radio" name="usage" value="full"> Full allowance</label>
+            <label><input type="radio" name="usage" value="monthly"> My usage</label>
+            <label><input type="radio" name="usage" value="heavy"> Heavy usage</label>
+          </div>
+          <div id="amount-row"><input type="number" min="0.01" max="1000000" step="any" name="amount" required aria-label="Monthly workload"><span id="amount-units"></span></div>
+          <p id="usage-hint"></p>
+        </fieldset>
+        <fieldset id="heavy-fields" disabled hidden>
+          <legend class="sr">Heavy usage schedule</legend>
+          <label>Measure usage by
+            <select name="basis">
+              <option value="each">API spend per model</option>
+              <option value="tokens">Million tokens for all models</option>
+              <optgroup id="reference-models" label="Same tokens based on an API bill"></optgroup>
+            </select>
+          </label>
+          <div class="pace-fields">
+            <label><span id="spend-label">API spend (USD)</span><input name="spend" type="number" inputmode="decimal" min="0.000001" max="1000000" step="any" required></label>
+            <label>Frequency<select name="every"></select></label>
+          </div>
+          <div class="usage-presets" role="group" aria-label="Spending examples">
+            <button type="button" data-spend="20">$20 / 3h</button>
+            <button type="button" data-spend="100">$100 / day</button>
+            <button type="button" data-spend="1000">$1,000 / day</button>
+          </div>
+          <div class="pace-fields">
+            <label>Hours/day<input type="number" name="hours" inputmode="numeric" min="1" max="24" required></label>
+            <label>Days/week<input type="number" name="days" inputmode="numeric" min="1" max="7" required></label>
+          </div>
+          <div id="usage-preview" aria-live="polite"></div>
+        </fieldset>
+        <label id="unit-choice">Compare cost per
           <select name="unit">
             <option value="mix">1 million tokens · input and output</option>
             <option value="task">Coding task · LiveBench estimate</option>
@@ -174,30 +209,29 @@
             <option value="cache">1 million cached input tokens</option>
           </select>
         </label>
-        <div id="mix-controls">
-          <div class="mix-fields">
-            <label>Input share (%)<input type="number" name="input" min="1" max="99" step="1" required></label>
-            <label>Input cached (%)<input type="number" name="cached" min="0" max="100" step="1" required></label>
+        <details id="price-more" open>
+          <summary>Token mix and schedule</summary>
+          <div id="mix-controls">
+            <div class="mix-fields">
+              <label>Input share (%)<input type="number" name="input" min="1" max="99" step="1" required></label>
+              <label>Input cached (%)<input type="number" name="cached" min="0" max="100" step="1" required></label>
+            </div>
+            <p id="mix-hint"></p>
           </div>
-          <p id="mix-hint"></p>
-        </div>
-        <fieldset>
-          <legend>Monthly usage</legend>
-          <div class="radios">
-            <label><input type="radio" name="usage" value="full"> Full allowance</label>
-            <label><input type="radio" name="usage" value="monthly"> My usage</label>
-          </div>
-          <div id="amount-row"><input type="number" min="0.01" max="1000000" step="any" name="amount" required aria-label="Monthly workload"><span id="amount-units"></span></div>
-          <p id="usage-hint"></p>
-        </fieldset>
-        <label>Time-based prices
-          <select name="period"><option value="auto">Current rates</option><option value="off">Off-peak</option><option value="peak">Peak</option></select>
-        </label>
-        <p>Peak prices apply 01–04 and 06–10 UTC weekdays for affected models. MiMo plans use 20% fewer credits daily from 16–24 UTC. Current rates follow each provider’s clock.</p>
-        <label>LiveBench 2.0 release
-          <select name="release"></select>
-        </label>
-        <p>This sets LiveBench scores, coding task costs and estimated speed. Other benchmark scores stay unchanged.</p>
+          <fieldset class="pace-fields" id="cycle-fields" disabled hidden>
+            <legend class="sr">Start of billing and work</legend>
+            <label>Billing start<input type="date" name="start" min="2000-01-01" max="2099-12-31" required></label>
+            <label>Start time (UTC)<select name="at"></select></label>
+          </fieldset>
+          <label>Time-based prices
+            <select name="period"><option value="auto">Current rates</option><option value="off">Off-peak</option><option value="peak">Peak</option></select>
+          </label>
+          <p id="period-hint">Peak prices apply 01–04 and 06–10 UTC weekdays for affected models. MiMo plans use 20% fewer credits daily from 16–24 UTC. Current rates follow each provider’s clock.</p>
+          <label>LiveBench 2.0 release
+            <select name="release"></select>
+          </label>
+          <p>This sets LiveBench scores, coding task costs and estimated speed. Other benchmark scores stay unchanged.</p>
+        </details>
       </div>
       <div class="modal-foot"><button class="plain" id="defaults" type="button">Reset defaults</button><button class="button primary" type="submit">Apply settings</button></div>
     </form>

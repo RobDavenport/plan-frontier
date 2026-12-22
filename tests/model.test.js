@@ -7,6 +7,7 @@ import {
 } from '../web/model.js';
 import { boundsFor, neutral, zoomAt, project3d, scale, ticks, placeLabels } from '../web/geometry.js';
 import { escape, legend } from '../web/ui.js';
+import { defaultUsage, readUsage, writeUsage, billingCycle, meter } from '../web/usage.js';
 
 const settings = {plans:GROUPS, period:'off', metric:'coding', unit:'task', view:'value', filter:'front'};
 const go={plan:'go',id:'m',key:'m',name:'M',input:.15,output:.6,cache:.003,allowance:100,peak:2};
@@ -243,6 +244,157 @@ test('credit packages reprice the mix, keep their own UTC clock and stop at the 
   assert.equal(monthly(day,day.capacity,100),6);
   assert.equal(monthly(day,day.capacity+.01,100),null);
   assert.equal(selectOffers(priceCatalog(data,s),s).frontier[0].plan,'mlite');
+});
+
+const heavy={basis:'each',spend:20,every:3,hours:8,days:5,at:9,start:'2026-01-31'};
+const caps={five:Infinity,week:Infinity,month:Infinity,clock:'fixed'};
+
+test('heavy billing clamps month end and schedules active weekdays in UTC',()=>{
+  const {origin,end,slots,workdays,perHour,amount}=billingCycle(heavy);
+  assert.equal(origin.toISOString(),'2026-01-31T09:00:00.000Z');
+  assert.equal(end.toISOString(),'2026-02-28T09:00:00.000Z');
+  assert.equal(workdays,20);
+  assert.equal(slots.length,160);
+  assert.deepEqual(slots.slice(0,9).map(s=>s.h),[48,49,50,51,52,53,54,55,72]);
+  assert.equal(slots[40].h,216);
+  close(perHour,20/3);close(amount,160*20/3);
+  const daily=billingCycle({...heavy,every:0,days:3,hours:4});
+  assert.equal(daily.workdays,12);
+  close(daily.perHour,5);close(daily.amount,240);
+});
+
+test('heavy sharing preserves daily and interval workloads and rejects invalid numbers',()=>{
+  const now=new Date('2026-03-02T12:00Z');
+  assert.equal(defaultUsage(now).start,'2026-03-02');
+  for (const basis of ['each','tokens','m']) for (const every of [0,1,24]) {
+    const load={...heavy,basis,every,spend:37,hours:6,days:4,at:11};
+    const params=new URLSearchParams();
+    writeUsage(params,load);
+    assert.deepEqual(readUsage(new URLSearchParams(params.toString()),now),load);
+    for (const bad of ['NaN','Infinity','-1']) {
+      const invalid=new URLSearchParams(params.toString().replace('37',bad));
+      const parsed=readUsage(invalid,now);
+      assert.ok(!parsed || (Number.isFinite(parsed.spend) && parsed.spend>0 && parsed.spend!==37));
+    }
+  }
+});
+
+test('heavy caps split an hour and charge each overflow at its own top-up rate',()=>{
+  const {slots,perHour}=billingCycle(heavy);
+  const report=meter(slots.slice(0,2),[perHour,perHour],[1,1],[2,3],{...caps,five:6});
+  assert.equal(report.first.cause,'five');
+  close(report.first.worked*60,54);close(report.first.elapsed,48.9);
+  close(report.covered,6);close(report.blocked.five,2*perHour-6);
+  close(report.used,6);close(report.overflow,(perHour-6)*2+perHour*3);
+});
+
+test('fixed blocks follow billing time while first-request windows expire after five hours',()=>{
+  const {slots}=billingCycle({...heavy,start:'2026-02-02',hours:10});
+  const run=clock=>meter([slots[3],slots[5],slots[8]],[1,1,1],[1,1,1],[2,2,2],{...caps,clock,five:1});
+  assert.equal(run('fixed').first.elapsed,8);
+  for (const clock of ['first','monday']) {
+    const r=run(clock);
+    assert.equal(r.first.elapsed,5);
+    close(r.covered,2);close(r.overflow,2);
+  }
+});
+
+test('Monday resets differ from seven days since first use and neither resets the month',()=>{
+  const {slots}=billingCycle({...heavy,start:'2026-02-01',days:7,hours:1});
+  const run=limits=>meter([slots[0],slots[1],slots[7]],[1,1,1],[1,1,1],[1,1,1],{...caps,week:1,...limits});
+  const first=run({clock:'first'}), monday=run({clock:'monday'});
+  assert.equal(first.first.cause,'week');
+  close(first.first.worked,1);close(first.first.elapsed,24);
+  close(first.blocked.week,1);close(first.covered,2);
+  close(monday.first.elapsed,168);close(monday.blocked.week,1);
+  const monthly=run({clock:'monday',week:3,month:1.5});
+  assert.equal(monthly.first.cause,'month');
+  close(monthly.blocked.month,1.5);close(monthly.covered,1.5);
+});
+
+test('unknown top-ups matter only on overflow and credits stop at the cap',()=>{
+  const slots=billingCycle(heavy).slots.slice(0,1);
+  const run=(volume,clock='fixed',rate=null)=>meter(slots,[volume],[2],[rate],{...caps,month:6,clock});
+  assert.equal(run(3).first,null);
+  assert.equal(run(4).unavailable,'Top-up rate unknown');
+  assert.equal(run(4,'credits',1).unavailable,'Over quota');
+  assert.equal(run(3,'credits').first,null);
+});
+
+const heavyData={opencode:{fees:{go:10},windows:[.2,.5],offers:[
+  {...go,input:.01,output:.01,cache:.01,allowance:1000,peak:1},
+  {...api,input:1,output:1,cache:1},
+  {...api,key:'n',id:'n',name:'N',input:2,output:2,cache:null}]},
+  directExample:{vendor:'Example',rates:{
+    m:{model:'m',tiers:[{tier:'Standard',input:2,output:2,cache:2}]},
+    n:{model:'n',tiers:[{tier:'Standard',input:4,output:4,cache:4}]}}},
+  bench:{releases:[{release:'01',scores:{m:bench,n:{...bench,coding:70}}}]}};
+const heavyState={...settings,unit:'mix',input:75,cached:0,heavy:{...heavy,every:0}};
+
+test('heavy spend uses direct list rates per model or one shared reference volume',()=>{
+  const each=priceCatalog(heavyData,heavyState);
+  assert.equal(each.usage.workdays,20);
+  close(each.usage.amount,400);
+  const check=(catalog,key,amount,bills)=>{
+    const rows=catalog.byKey.get(key);
+    assert.equal(rows.length,Object.keys(bills).length);
+    for (const r of rows) {
+      close(r.usage.amount,amount);
+      close(r.bill,bills[r.plan]);close(r.cost,bills[r.plan]/amount);
+    }
+  };
+  check(each,'m',200,{go:10,oc:200,direct:400});
+  check(each,'n',100,{oc:200,direct:400});
+  const fallback=priceCatalog({...heavyData,directExample:null},heavyState);
+  check(fallback,'n',200,{oc:400});
+  const s={...heavyState,plans:['go'],heavy:{...heavyState.heavy,basis:'n'}};
+  const shared=priceCatalog(heavyData,s);
+  close(shared.usage.volume,100);
+  check(shared,'m',100,{go:10,oc:100,direct:200});
+  check(shared,'n',100,{oc:200,direct:400});
+});
+
+test('heavy missing references and unknown cache rates cannot produce prices or points',()=>{
+  const unavailable=r=>{
+    assert.ok(r.usage.unavailable);
+    assert.equal(r.cost,null);assert.equal(r.bill,null);
+  };
+  const s={...heavyState,heavy:{...heavyState.heavy,basis:'missing'}};
+  const missing=priceCatalog(heavyData,s);
+  assert.ok(missing.usage.missing);
+  missing.all.forEach(unavailable);
+  assert.equal(selectOffers(missing,s).points.length,0);
+  const cached={...heavyState,cached:25,heavy:{...heavyState.heavy,basis:'m'}};
+  const catalog=priceCatalog(heavyData,cached);
+  const rows=catalog.byKey.get('n');
+  unavailable(rows.find(r=>r.plan==='oc'));
+  close(rows.find(r=>r.plan==='direct').bill,800);
+  const {points}=selectOffers(catalog,cached);
+  assert.ok(points.length);
+  assert.ok(points.every(p=>p.alternatives.every(r=>!r.usage.unavailable)));
+});
+
+test('heavy catalog uses the requested workload and ranks effective mixed prices',()=>{
+  const data=JSON.parse(readFileSync(new URL('../data/catalog.json',import.meta.url)));
+  const s={...settings,unit:'mix',quantity:null,period:'auto',heavy:{...heavy,basis:'tokens',every:0}};
+  const catalog=priceCatalog(data,s);
+  close(catalog.usage.volume,400);
+  const priced=catalog.all.filter(r=>r.cost>0 && r.usage);
+  assert.ok(priced.some(r=>r.usage.first && r.usage.overflow>0));
+  assert.ok(priced.some(r=>r.usage.metered>0));
+  for (const r of priced) {
+    close(r.usage.amount,400);close(r.cost,r.bill/400);
+    if (r.usage.limits) {
+      close(r.bill,r.fee+r.usage.overflow);close(r.share,r.usage.covered/400);
+    } else close(r.bill,r.fee+r.usage.metered);
+    if (r.apiBill>0) {
+      close(r.apiCost,r.apiBill/400);close(r.saving,1-r.bill/r.apiBill);
+    }
+  }
+  const {frontier,points,axes}=selectOffers(catalog,s);
+  assert.ok(frontier.length);
+  for (const a of frontier) assert.ok(!points.some(b=>dominates(b,a,axes)));
+  assert.ok(points.every(r=>!r.usage?.unavailable));
 });
 
 test('every bundled projection has a valid frontier for its available metrics',()=>{

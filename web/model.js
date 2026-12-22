@@ -1,4 +1,7 @@
 // Pricing and Pareto logic is independent of the UI and runs in Node tests too.
+import { activeTier, isPeak, mimoOffPeak, mixedRate } from './token-rates.js';
+import { priceHeavy } from './usage.js';
+export { activeTier, isPeak, mimoOffPeak, mixedRate };
 import { gameMetrics, selectedPart } from './benchmarks.js';
 export const PLANS = {
   go:   { title: 'OpenCode Go', short: 'Go', source: 'opencode', api: 'oc', group: 'go' },
@@ -68,10 +71,6 @@ export function assessment(data, release, key, metric, part='') {
   if (tested?.[metric] != null) return { model:tested.model, score:tested[metric] };
 }
 
-export function isPeak(date = new Date()) {
-  const hour = date.getUTCHours();
-  return date.getUTCDay() % 6 !== 0 && ((hour >= 1 && hour < 4) || (hour >= 6 && hour < 10));
-}
 
 export function adjustedTask(offer, bench) {
   if (!bench?.task || !bench.input || !bench.output) return null;
@@ -87,12 +86,6 @@ export function mixLabel({input=75,cached=0}) {
   return input+'% input'+(cached?' ('+cached+'% cached)':'')+', '+(100-input)+'% output';
 }
 
-export function mixedRate(offer, {input=75,cached=0}) {
-  if (cached && !Number.isFinite(offer.cache)) return null;
-  const reads=cached/100, share=input/100;
-  const prompt=offer.input*(1-reads)+(reads ? offer.cache*reads : 0);
-  return prompt*share + offer.output*(1-share);
-}
 
 // MiMo grants credits, measured here in millions. Each token type draws
 // different credits. A USD multiplier is only meaningful for a chosen mix.
@@ -105,7 +98,6 @@ function creditPrice(offer, bench, fee, state, factor) {
   return {factor, fee, creditRate, capacity, effective:capacity?fee/capacity:null};
 }
 
-export const mimoOffPeak = (date=new Date()) => date.getUTCHours()>=16;
 
 export function offerPrice(offer, bench, fee, unit, peak, mix={}) {
   const factor = peak && offer.peak ? offer.peak : 1;
@@ -141,10 +133,6 @@ export function directSources(data) {
   return Object.entries(data).filter(([id,source])=>id.startsWith('direct') && source?.rates);
 }
 
-export function activeTier(tiers,peak,now) {
-  return tiers.find(t=>(t.peakOnly===undefined || t.peakOnly===!!peak) &&
-    (!t.until || Date.parse(t.until)>now.getTime()));
-}
 
 export function directCatalog(data, providers, state, peak, now) {
   const models=new Map(), offers=[];
@@ -169,6 +157,7 @@ export function directCatalog(data, providers, state, peak, now) {
 }
 
 export function priceCatalog(data, state, now = new Date()) {
+  if (state.heavy) state={...state,unit:'mix',quantity:null};
   const peak = state.period === 'auto' ? isPeak(now) : state.period === 'peak';
   const release = data.bench.releases.find(r => r.release === state.release) || data.bench.releases[0];
   const all = [], byKey = new Map();
@@ -212,7 +201,8 @@ export function priceCatalog(data, state, now = new Date()) {
       row.saving = row.cost && row.apiCost ? 1 - row.cost / row.apiCost : null;
     }
   }
-  return { all, byKey, peak, night, release, nextChange:direct.nextChange, compared:compareModels(byKey,state) };
+  const usage=state.heavy?priceHeavy(data,byKey,state,PLANS):null;
+  return { all, byKey, peak, night, release, usage, nextChange:direct.nextChange, compared:compareModels(byKey,state) };
 }
 
 export const offerOrder = (a,b) => (a.cost ?? Infinity)-(b.cost ?? Infinity) ||
@@ -278,8 +268,8 @@ export function selectOffers(catalog, state) {
   const rows = catalog.all.filter(r => state.plans.includes(r.group) && (!only || pinned.has(r.key)));
   const groups = new Map();
   for (const r of rows) {
-    if (r.free || (r.fee && !r.allowance && !r.credits && !(r.membership && state.quantity)) ||
-        !axes.every(a => Number.isFinite(r[a]))) continue;
+    if (r.free || (r.fee && !r.allowance && !r.credits && !(r.membership && (state.quantity || state.heavy))) ||
+        (state.heavy && !r.cost) || !axes.every(a => Number.isFinite(r[a]))) continue;
     const k = axes.map(a => quantize(r[a])).join('|');
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(r);

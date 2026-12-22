@@ -46,9 +46,11 @@ export function planList(fees, plans) {
 export function modelPrice(model, state) {
   const {row,best,available}=model;
   if (!available) return 'Outside selected plans';
-  if (!best) return row.free?'Free preview':whyMissing(row,state);
-  return money(best.cost)+(state.quantity?'/mo':state.unit==='task'?'/task':'/1M');
+  if (!best) return row.free?'Free preview':(state.heavy&&row.usage?.unavailable)||whyMissing(row,state);
+  return money(best.cost)+(state.heavy?'/1M':state.quantity?'/mo':state.unit==='task'?'/task':'/1M');
 }
+
+const heavyBill=(model,state)=>state.heavy&&model.available&&model.best?.bill!=null?money(model.best.bill)+'/mo':'';
 
 export function pinButton(r, pins) {
   const on=pins.includes(r.key);
@@ -68,11 +70,13 @@ export function modelList(catalog, state, query) {
   return rows.map(model=>{
     const {key,row,available}=model;
     const selected=state.pins.includes(key);
+    const bill=heavyBill(model,state);
     const score=shortScore(row,state);
     const plan=available?legend({...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))},true)+' · ':'';
-    return '<button class="model-option" aria-pressed="'+selected+'" data-pick="'+esc(key)+'">'+
+    return '<button class="model-option" aria-pressed="'+selected+'" data-pick="'+esc(key)+'"'+
+      (bill?' title="'+esc(row.name+' · '+modelPrice(model,state)+' · '+bill)+'"':'')+'>'+
       '<span class="tick">'+icon(selected?'check':'plus',15)+'</span>'+
-      '<span class="model-option-name">'+esc(row.name)+'<small>'+esc(plan+score)+'</small></span>'+
+      '<span class="model-option-name">'+esc(row.name)+'<small>'+esc((bill?bill+' · ':'')+plan+score)+'</small></span>'+
       '<span class="model-option-price">'+esc(modelPrice(model,state))+'</span></button>';
   }).join('') || '<p class="zero">No matching model. Try another name.</p>';
 }
@@ -89,10 +93,12 @@ export function pinRows(catalog, state) {
     const {key,row,best,available,free}=model;
     const choice={...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))};
     const title=legend(choice,true);
+    const bill=heavyBill(model,state);
     const score=shortScore(row,state);
     const plan=available?dot(routeGroup(choice))+esc(title):'No matching plan';
     const bar=best&&max?'<span class="cost-bar" style="width:'+Math.max(.7,best.cost/max*100)+'%"></span>':'';
-    return '<div class="compare-row '+routeGroup(choice)+'"><button data-inspect="'+esc(row.uid)+'" title="Compare routes for '+esc(row.name)+'">'+
+    return '<div class="compare-row '+routeGroup(choice)+'"><button data-inspect="'+esc(row.uid)+'" title="Compare routes for '+
+      esc(row.name+(bill?' · '+modelPrice(model,state)+' · '+bill:''))+'">'+
       '<span class="pin-model">'+esc(row.name)+'</span><span class="pin-plan">'+plan+(free&&best?' · free option':'')+'</span>'+
       '<span class="pin-score">'+esc(score)+'</span><span class="bar-track">'+bar+'</span>'+
       '<b class="pin-cost">'+esc(modelPrice(model,state))+'</b></button>'+
