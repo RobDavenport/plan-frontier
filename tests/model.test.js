@@ -217,11 +217,42 @@ test('outputs escape provider labels, preserve sub-cent values and missing data'
   assert.equal(formatMoney(.000314),'$0.000314');
 });
 
+test('credit packages reprice the mix, keep their own UTC clock and stop at the monthly cap',()=>{
+  const item={plan:'mlite',key:'m',id:'m',name:'MiMo',credits:4100,creditRates:{input:300,cache:2.5,output:600}};
+  const data={...fake,mimo:{offers:[item],fees:{mlite:6},offPeakFactor:.8},
+    directXiaomi:{vendor:'Xiaomi',rates:{m:{model:'m',tiers:[
+      {tier:'Standard',input:.435,cache:.0036,output:.87}]}}}};
+  const s={...settings,unit:'mix',input:75,cached:0,period:'auto',plans:['mlite']};
+  const at=(hour,extra={})=>priceCatalog(data,{...s,...extra},new Date('2026-12-26T'+hour+':00Z')).compared.get('m').row;
+  const day=at('15:59'), night=at('16:00');
+  close(day.creditRate,375);
+  close(day.capacity,4100/375);
+  close(day.effective,6*375/4100);
+  close(day.multiplier,(.435*.75+.87*.25)/day.effective);
+  close(night.creditRate,300);
+  close(night.netInput,300*.8*6/4100);
+  close(night.netOutput,600*.8*6/4100);
+  close(at('00:00').creditRate,375);
+  close(at('01:00',{period:'off'}).creditRate,300);
+  close(at('17:00',{period:'peak'}).creditRate,375);
+  close(at('15:00',{cached:100}).creditRate,2.5*.75+600*.25);
+  close(at('00:00',{unit:'cache'}).creditRate,2.5);
+  assert.equal(at('00:00',{unit:'task'}).cost,null);
+  assert.equal(at('15:59',{quantity:12}).cost,null);
+  assert.equal(at('16:00',{quantity:12}).cost,6);
+  assert.equal(monthly(day,day.capacity,100),6);
+  assert.equal(monthly(day,day.capacity+.01,100),null);
+  assert.equal(selectOffers(priceCatalog(data,s),s).frontier[0].plan,'mlite');
+});
+
 test('every bundled projection has a valid frontier for its available metrics',()=>{
   const data=JSON.parse(readFileSync(new URL('../data/catalog.json',import.meta.url)));
   const all=priceCatalog(data,{...settings,unit:'mix',quantity:100}).all;
   assert.ok(all.length>100);
-  for(const plan of GROUPS) assert.ok(all.some(p=>p.group===plan && p.cost>0));
+  for(const plan of GROUPS) {
+    const routes=all.filter(r=>r.group===plan);
+    assert.ok(routes.length && routes.some(r=>r.cost>0 || (r.credits && r.capacity<100 && r.cost===null)));
+  }
   for (const unit of Object.keys(UNITS)) for(const metric of Object.keys(METRICS)) {
     const s={...settings,unit,metric};
     const catalog=priceCatalog(data,s);

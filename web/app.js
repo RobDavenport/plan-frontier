@@ -1,15 +1,15 @@
-import { PLANS, GROUPS, AXES, UNITS, METRICS, assessment, mixLabel, priceCatalog, selectOffers, isPeak, formatMoney as money, formatMultiplier as mult, releaseDate } from './model.js';
+import { PLANS, GROUPS, AXES, UNITS, METRICS, assessment, mixLabel, priceCatalog, selectOffers, isPeak, mimoOffPeak, formatMoney as money, formatMultiplier as mult, releaseDate } from './model.js';
 import { icon, escape as esc, badge, legend, dot, routeGroup, planName } from './ui.js';
 import { rawRow, rateColumns, officialRows } from './direct-rates.js';
 import { createChart } from './chart.js';
 import { planButtons, planList, moreLabel, pinButton, pinRows, pinTags, modelList, normalize, quick } from './compare.js';
-import { priceDetail, methodology, metricTitle, number, quantityLabel, whyMissing, when, sourceName } from './details.js';
+import { priceDetail, quota, methodology, metricTitle, number, quantityLabel, whyMissing, when, sourceName } from './details.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const data = JSON.parse($('#snapshot').textContent);
 const latest = data.bench.releases[0].release;
-const providers=[data.opencode,data.command,data.commandPlans,data.openkodo];
+const providers=[data.opencode,data.command,data.commandPlans,data.openkodo,data.mimo];
 const fees=Object.assign({},...providers.map(c=>c.fees));
 const availableKeys=new Set(providers.flatMap(c=>c.offers.map(r=>r.key)));
 const defaults = {metric:'coding', view:'value', unit:'mix', input:75, cached:0, filter:'near', period:'auto',
@@ -114,7 +114,7 @@ function settingHelp() {
 }
 
 function showBenchmarks() {
-  const eligible=selection.rows.filter(r=>!r.free && (!r.fee || r.allowance || (r.membership && state.quantity)) &&
+  const eligible=selection.rows.filter(r=>!r.free && (!r.fee || r.allowance || r.credits || (r.membership && state.quantity)) &&
     (!selection.axes.includes('cost') || r.cost!=null) && (!selection.axes.includes('speed') || r.speed!=null));
   const keys=[...new Set(eligible.map(r=>r.key))];
   for (const [id,metric] of Object.entries(METRICS)) {
@@ -236,8 +236,10 @@ function update(preserve=false) {
   pressed('view',state.view);
   pressed('filter',state.filter);
   const all=state.plans.length===GROUPS.length;
-  $('#more-label').textContent=moreLabel(state.plans);
-  $('#more-plans').setAttribute('aria-pressed',String(moreLabel(state.plans)!=='Choose plans'));
+  const chosen=moreLabel(state.plans);
+  $('#more-label').textContent=chosen;
+  $('#more-short').textContent=chosen==='Choose plans'?'Plans':state.plans.length===1?'1 plan':chosen;
+  $('#more-plans').setAttribute('aria-pressed',String(chosen!=='Choose plans'));
   $('#more-plans').setAttribute('aria-label','Choose plans, '+state.plans.length+' selected');
   for (const b of $$('[data-plan]')) {
     const groups=quick[b.dataset.plan]?.groups || GROUPS;
@@ -260,9 +262,14 @@ function update(preserve=false) {
     state.filter==='all'?selection.points.length+' points':distinct+' models';
   $('#details-link').innerHTML=esc(extra)+icon('info',14);
   $('#gesture').textContent=state.view==='space'?'Drag to rotate · Shift-drag to pan':'Select a model for pricing · Scroll to zoom';
+  const hasMiMo=selection.rows.some(r=>r.credits);
+  const otherWindows=selection.rows.some(r=>r.peak || r.peakOnly!=null);
+  const time=state.period!=='auto'?(catalog.peak?'Peak':'Off-peak')+' rates':
+    hasMiMo && otherWindows && catalog.night===catalog.peak?'Current rates':
+    hasMiMo && !otherWindows?(catalog.night?'Off-peak now':'Standard now'):(catalog.peak?'Peak now':'Off-peak now');
   $('#rate-info').innerHTML=icon('filter',14)+' '+esc(state.quantity?number(state.quantity)+' '+quantityLabel(state)+'/mo':'Full allowance')+
     (state.unit==='mix'?' · '+mixLabel(state):'')+
-    ' · '+(catalog.peak?'Peak':'Off-peak')+(state.period==='auto'?' now':' rates');
+    ' · '+time;
   const series=data[metric.source];
   const date=metric.source==='bench'?releaseDate(catalog.release.release):
     (series.published?'':'checked ')+releaseDate((series.published || series.checked.slice(0,10)).replaceAll('-',''));
@@ -271,13 +278,16 @@ function update(preserve=false) {
   if (!selection.visible.length) {
     const noTime=state.view!=='value' && !selection.rows.some(r=>r.speed);
     const membership=state.plans.length===1 && state.plans[0]==='moat' && !state.quantity;
-    empty.innerHTML=membership?'<b>MOAT has a fixed fee plus usage</b><span>Set a monthly volume to include the membership in your bill.</span>'+
+    const over=selection.rows.length && selection.rows.every(r=>r.credits && r.capacity && state.quantity>r.capacity);
+    empty.innerHTML=over?'<b>Monthly quota exceeded</b><span>These plans stop when their credits run out. Try a lower volume or include API prices.</span>'+
+       '<button class="button" id="reset-empty">Adjust usage</button>':
+       membership?'<b>MOAT has a fixed fee plus usage</b><span>Set a monthly volume to include the membership in your bill.</span>'+
        '<button class="button" id="reset-empty">Set monthly usage</button>':
        '<b>'+(noTime?'No speed data for this selection':'No comparable results')+'</b><span>'+
        (noTime?'This release or plan has no matching timing results.':'Try a different unit, plan or benchmark release.')+
        '</span><button class="button" id="reset-empty">Show default comparison</button>';
     $('#reset-empty').onclick=()=>{
-      if (membership) {openDialog('pricing');settings.usage.value='monthly';settingHelp();settings.amount.focus();}
+      if (membership || over) {openDialog('pricing');settings.usage.value='monthly';settingHelp();settings.amount.focus();}
       else if (state.pins.length) {state.only='0';state.view='value';state.plans=GROUPS;state.unit='mix';update();}
       else {Object.assign(state,defaults);update();}
     };
@@ -311,7 +321,7 @@ function tableRow(r,picks,index) {
     '<td data-col="name"><span class="model-cell">'+pinButton(r,state.pins)+'<button class="model-name" aria-label="Compare '+name+' on '+esc(tag)+'">'+name+'</button></span>'+
     '<span class="mobile-plan">'+dot(routeGroup(r))+esc(tag)+(r.fee && r.multiplier && !r.free?' · '+rate:'')+'</span>'+subline+'</td>'+
     '<td data-col="plan">'+badge(r,true)+'</td>'+
-    '<td data-col="capacity">'+(r.allowance?'$'+number(r.allowance)+'/mo':'—')+'</td>'+
+    '<td data-col="capacity">'+quota(r)+(r.credits || r.allowance?'/mo':'')+'</td>'+
     '<td data-col="multiplier"><span class="'+(r.multiplier>1?'mult':'muted')+'">'+rate+'</span></td>'+
     (picks ? '<td class="muted" data-col="apiCost">'+money(r.apiCost)+'</td>' :
       '<td data-col="netInput">'+money(r.netInput)+'</td><td data-col="netOutput">'+money(r.netOutput)+'</td>')+
@@ -348,8 +358,10 @@ function renderTable() {
       title+(active?icon(table.dir>0?'up':'down',13):'')+'</button></th>';
   }).join('')+'<th aria-label="Open details"></th></tr>';
   const value = r => direct && !r.vendor && table.sort!=='name' ? null :
-    table.sort==='plan'?planName(r):table.sort==='capacity'?r.allowance:r[table.sort];
+    table.sort==='plan'?planName(r):table.sort==='capacity'?(r.credits || r.allowance):r[table.sort];
   table.rows = (direct?official:picks?[...selection.frontier]:catalogRows).sort((a,b)=>{
+    // The allowance column uses two currencies. Keep credit plans together.
+    if(table.sort==='capacity' && !!a.credits!==!!b.credits) return a.credits?1:-1;
     // Unknown rates remain searchable at the end, in both sort directions.
     if(direct && !!a.vendor!==!!b.vendor) return a.vendor?-1:1;
     const x=value(a), y=value(b);
@@ -446,7 +458,6 @@ function bindUi() {
     });
   }
   settings.release.innerHTML=data.bench.releases.map((r,i)=>'<option value="'+r.release+'">'+releaseDate(r.release)+(i?'':' · Latest')+'</option>').join('');
-  settings.period.options[0].textContent='Current rates · '+(isPeak()?'Peak':'Off-peak');
   $('#settings').oninput=settingHelp;
   $('#settings').onchange=settingHelp;
   $('#settings').onsubmit=e=>{
@@ -533,8 +544,7 @@ function bindUi() {
 
 function checkClock() {
   freshness();
-  settings.period.options[0].textContent='Current rates · '+(isPeak()?'Peak':'Off-peak');
-  if((state.period==='auto' && isPeak()!==catalog.peak) || Date.now()>=catalog.nextChange) {
+  if((state.period==='auto' && (isPeak()!==catalog.peak || mimoOffPeak()!==catalog.night)) || Date.now()>=catalog.nextChange) {
     update();
     if ($('#breakdown').open) showModel(catalog.all.find(r=>r.uid===selected.uid),true);
   }

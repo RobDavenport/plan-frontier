@@ -1,10 +1,10 @@
-"""Per-model limits for Command Code's other tiers and OpenKodo's public catalog."""
+"""Per-model limits from additional subscription providers."""
 
 import json
 import re
 
 from providers import (CC_LIMITS, CC_PRICES, Tables, basic_offer, command_peak, dollars,
-                       model_payload, number)
+                       key, model_payload, number)
 
 PRO = "https://commandcode.ai/docs/plans/pro"
 MAX = "https://commandcode.ai/docs/plans/max"
@@ -12,6 +12,42 @@ MOAT = "https://commandcode.ai/docs/moat"
 KODO = "https://openkodo.ai/api/public/plans"
 KODO_DOC = "https://openkodo.ai/docs/billing"
 CC_PLANS = {"pro":"Pro", "max10":"Max 10×", "max20":"Max 20×", "team":"Team Pro"}
+MIMO = "https://mimo.mi.com/docs/en-US/price/token-plan"
+MIMO_PLANS = {"mlite":"Lite", "mstandard":"Standard", "mpro":"Pro", "mmax":"Max"}
+
+
+def mimo(fetch, today):
+    """Individual monthly plans. Credits are not USD. Keep the original units."""
+    doc = fetch(MIMO)
+    visible = " ".join(re.sub(r"<[^>]*>", " ", doc).split())
+    if not all(part in visible for part in (
+            "All plans support", "mimo-v2.6-pro and mimo-v2.6-flash",
+            "Pro and Max also support mimo-v2.6-pro-ultraspeed", "UTC 16:00–24:00",
+            "the consumption coefficient is 0.8x", "system will suspend the service")):
+        raise ValueError("Check MiMo eligibility, credit schedule and quota policy")
+    tables = Tables(doc)
+    monthly, = [t for t in tables.tables if len(t)==3 and
+                [h.strip() for h in t[0]] == ["", *MIMO_PLANS.values()] and
+                t[1][0]=="Pricing" and t[2][0]=="Monthly Quota"]
+    fees, limits, offers = {}, {}, []
+    for i, plan in enumerate(MIMO_PLANS, 1):
+        fees[plan] = dollars(monthly[1][i].split(",",1)[0])
+        raw = re.fullmatch(r"([\d.]+) billion Credits",monthly[2][i])
+        limits[plan] = number(float(raw[1])*1000, positive=True)  # millions of credits
+    fields = ["input (cache miss) token", "input (cache hit) token", "output token"]
+    for row in tables.rows("model", *fields):
+        name = row["model"]
+        if name not in {"mimo-v2.6-pro", "mimo-v2.6-flash", "mimo-v2.6-pro-ultraspeed"}:
+            raise ValueError("Check eligibility for a new MiMo model")
+        costs = {k: number(float(re.fullmatch(r"([\d.]+) Credits",row[field])[1]), positive=True)
+                 for k,field in zip(("input", "cache", "output"),fields)}
+        for plan in MIMO_PLANS:
+            if name.endswith("-ultraspeed") and plan not in {"mpro","mmax"}:
+                continue
+            display = "MiMo "+name[5:].title().replace("-", " ").replace("Ultraspeed","UltraSpeed")
+            offers.append(dict(plan=plan, id=name, key=key(name), name=display,
+                               credits=limits[plan], creditRates=costs))
+    return dict(fees=fees, offers=offers, offPeakFactor=.8, sources=[MIMO])
 
 
 def command_plans(fetch, today):

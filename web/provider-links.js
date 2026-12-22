@@ -5,7 +5,8 @@ import { escape as esc } from './ui.js';
 const destinations={
   command:{name:'Command Code', url:'https://commandcode.ai/docs/resources/pricing-limits'},
   opencode:{name:'OpenCode', url:'https://opencode.ai/console/go'},
-  openkodo:{name:'OpenKodo', url:'https://openkodo.ai/pricing'}
+  openkodo:{name:'OpenKodo', url:'https://openkodo.ai/pricing'},
+  mimo:{name:'Xiaomi MiMo', url:'https://mimo.mi.com/docs/en-US/price/token-plan'}
 };
 
 export function providerLink(source, links=referrals) {

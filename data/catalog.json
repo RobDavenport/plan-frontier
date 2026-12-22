@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked": "2026-12-22T10:46:20Z",
+  "checked": "2026-12-22T11:03:07Z",
   "stale": [],
   "opencode": {
     "fees": {
@@ -1669,7 +1669,7 @@
       "https://opencode.ai/inference/v1/models",
       "https://opencode.ai/docs/console/go/"
     ],
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "command": {
     "fees": {
@@ -3673,7 +3673,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "commandPlans": {
     "fees": {
@@ -9727,7 +9727,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "openkodo": {
     "fees": {
@@ -10572,7 +10572,142 @@
       "https://openkodo.ai/docs/billing",
       "https://openkodo.ai/pricing"
     ],
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
+  },
+  "mimo": {
+    "fees": {
+      "mlite": 6.0,
+      "mstandard": 16.0,
+      "mpro": 50.0,
+      "mmax": 100.0
+    },
+    "offers": [
+      {
+        "plan": "mlite",
+        "id": "mimo-v2.6-flash",
+        "key": "mimo-v-2-6-flash",
+        "name": "MiMo V2.6 Flash",
+        "credits": 4100.0,
+        "creditRates": {
+          "input": 100.0,
+          "cache": 2.0,
+          "output": 200.0
+        }
+      },
+      {
+        "plan": "mmax",
+        "id": "mimo-v2.6-flash",
+        "key": "mimo-v-2-6-flash",
+        "name": "MiMo V2.6 Flash",
+        "credits": 82000.0,
+        "creditRates": {
+          "input": 100.0,
+          "cache": 2.0,
+          "output": 200.0
+        }
+      },
+      {
+        "plan": "mpro",
+        "id": "mimo-v2.6-flash",
+        "key": "mimo-v-2-6-flash",
+        "name": "MiMo V2.6 Flash",
+        "credits": 38000.0,
+        "creditRates": {
+          "input": 100.0,
+          "cache": 2.0,
+          "output": 200.0
+        }
+      },
+      {
+        "plan": "mstandard",
+        "id": "mimo-v2.6-flash",
+        "key": "mimo-v-2-6-flash",
+        "name": "MiMo V2.6 Flash",
+        "credits": 11000.0,
+        "creditRates": {
+          "input": 100.0,
+          "cache": 2.0,
+          "output": 200.0
+        }
+      },
+      {
+        "plan": "mlite",
+        "id": "mimo-v2.6-pro",
+        "key": "mimo-v-2-6-pro",
+        "name": "MiMo V2.6 Pro",
+        "credits": 4100.0,
+        "creditRates": {
+          "input": 300.0,
+          "cache": 2.5,
+          "output": 600.0
+        }
+      },
+      {
+        "plan": "mmax",
+        "id": "mimo-v2.6-pro",
+        "key": "mimo-v-2-6-pro",
+        "name": "MiMo V2.6 Pro",
+        "credits": 82000.0,
+        "creditRates": {
+          "input": 300.0,
+          "cache": 2.5,
+          "output": 600.0
+        }
+      },
+      {
+        "plan": "mpro",
+        "id": "mimo-v2.6-pro",
+        "key": "mimo-v-2-6-pro",
+        "name": "MiMo V2.6 Pro",
+        "credits": 38000.0,
+        "creditRates": {
+          "input": 300.0,
+          "cache": 2.5,
+          "output": 600.0
+        }
+      },
+      {
+        "plan": "mstandard",
+        "id": "mimo-v2.6-pro",
+        "key": "mimo-v-2-6-pro",
+        "name": "MiMo V2.6 Pro",
+        "credits": 11000.0,
+        "creditRates": {
+          "input": 300.0,
+          "cache": 2.5,
+          "output": 600.0
+        }
+      },
+      {
+        "plan": "mmax",
+        "id": "mimo-v2.6-pro-ultraspeed",
+        "key": "mimo-v-2-6-pro-ultraspeed",
+        "name": "MiMo V2.6 Pro UltraSpeed",
+        "credits": 82000.0,
+        "creditRates": {
+          "input": 3000.0,
+          "cache": 25.0,
+          "output": 6000.0
+        }
+      },
+      {
+        "plan": "mpro",
+        "id": "mimo-v2.6-pro-ultraspeed",
+        "key": "mimo-v-2-6-pro-ultraspeed",
+        "name": "MiMo V2.6 Pro UltraSpeed",
+        "credits": 38000.0,
+        "creditRates": {
+          "input": 3000.0,
+          "cache": 25.0,
+          "output": 6000.0
+        }
+      }
+    ],
+    "offPeakFactor": 0.8,
+    "sources": [
+      "https://mimo.mi.com/docs/en-US/price/token-plan"
+    ],
+    "checked": "2026-12-22T11:03:07Z"
   },
   "bench": {
     "releases": [
@@ -12396,7 +12531,7 @@
       }
     ],
     "credit": "LiveBench, LiveBench 2.0 (CC BY 4.0)",
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "agent": {
     "scores": {
@@ -12759,7 +12894,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/agent_capability",
     "category": "code",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "webdev": {
     "scores": {
@@ -13278,7 +13413,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/webdev",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "text": {
     "scores": {
@@ -13743,7 +13878,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/text_style_control",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "epoch": {
     "scores": {
@@ -14276,7 +14411,7 @@
     },
     "source": "https://epoch.ai/data/eci_scores.csv",
     "credit": "Epoch AI, Epoch Capabilities Index (CC BY)",
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directAlibaba": {
     "vendor": "Alibaba Cloud",
@@ -14449,7 +14584,37 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
+  },
+  "directAmazon": {
+    "vendor": "Amazon",
+    "page": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html",
+    "rates": {
+      "ergo-1-0": {
+        "model": "Amazon Ergo 1.0",
+        "tiers": [
+          {
+            "tier": "Global · Standard",
+            "input": 1.0,
+            "output": 3.0,
+            "cache": 0.03,
+            "write": {
+              "30m": 1.25
+            }
+          },
+          {
+            "tier": "US · Standard",
+            "input": 1.1,
+            "output": 3.3,
+            "cache": 0.033,
+            "write": {
+              "30m": 1.375
+            }
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directAnthropic": {
     "vendor": "Anthropic",
@@ -14721,7 +14886,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directDeepSeek": {
     "vendor": "DeepSeek",
@@ -14770,7 +14935,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directGoogle": {
     "vendor": "Google",
@@ -14901,7 +15066,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directMeta": {
     "vendor": "Meta",
@@ -14980,7 +15145,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directMiniMax": {
     "vendor": "MiniMax",
@@ -15032,7 +15197,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directMistral": {
     "vendor": "Mistral",
@@ -15072,7 +15237,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directMoonshot": {
     "vendor": "Moonshot AI",
@@ -15127,7 +15292,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directOpenAI": {
     "vendor": "OpenAI",
@@ -15877,7 +16042,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directSubQ": {
     "vendor": "SubQ",
@@ -15924,7 +16089,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directTinker": {
     "vendor": "Thinking Machines",
@@ -15965,7 +16130,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directGrok": {
     "vendor": "Grok",
@@ -16040,7 +16205,50 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
+  },
+  "directXiaomi": {
+    "vendor": "Xiaomi",
+    "page": "https://mimo.mi.com/docs/en-US/price/pay-as-you-go",
+    "rates": {
+      "mimo-v-2-6-flash": {
+        "model": "mimo-v2.6-flash",
+        "tiers": [
+          {
+            "tier": "Overseas · Real-time",
+            "input": 0.14,
+            "output": 0.28,
+            "cache": 0.0028,
+            "note": "Cache writes are temporarily free."
+          }
+        ]
+      },
+      "mimo-v-2-6-pro": {
+        "model": "mimo-v2.6-pro",
+        "tiers": [
+          {
+            "tier": "Overseas · Real-time",
+            "input": 0.435,
+            "output": 0.87,
+            "cache": 0.0036,
+            "note": "Cache writes are temporarily free."
+          }
+        ]
+      },
+      "mimo-v-2-6-pro-ultraspeed": {
+        "model": "mimo-v2.6-pro-ultraspeed",
+        "tiers": [
+          {
+            "tier": "Overseas · Real-time",
+            "input": 4.35,
+            "output": 8.7,
+            "cache": 0.036,
+            "note": "Cache writes are temporarily free."
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T11:03:07Z"
   },
   "directZai": {
     "vendor": "Z.ai",
@@ -16143,6 +16351,6 @@
         ]
       }
     },
-    "checked": "2026-12-22T10:46:20Z"
+    "checked": "2026-12-22T11:03:07Z"
   }
 }

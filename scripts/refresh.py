@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 from benchmarks import load_release, release_ids
 from direct import FEEDS, load_direct
 from indices import SERIES, load_index, validate
-from other_plans import command_plans, openkodo
+from other_plans import command_plans, mimo, openkodo
 from providers import command_code, number, opencode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,8 @@ LIMIT = 8 * 1024 * 1024
 MIN_OFFERS = {"opencode": {"go": 10, "plus": 10, "oc": 25},
               "command": {"goat": 25, "cc": 30},
               "commandPlans": {"pro":40, "max10":50, "max20":50, "moat":50, "team":50},
-              "openkodo": {"klite":4, "kgo":6, "kpro":8, "ok":10}}
+              "openkodo": {"klite":4, "kgo":6, "kpro":8, "ok":10},
+              "mimo": {"mlite":2, "mstandard":2, "mpro":3, "mmax":3}}
 
 
 def fetch(url, *, binary=False):
@@ -46,8 +47,9 @@ def fetch(url, *, binary=False):
 
 
 def check_catalog(name, catalog, prior=None):
-    fees, windows, offers = catalog["fees"], catalog["windows"], catalog["offers"]
-    if not 0 < windows[0] <= windows[1] <= 1:
+    fees, offers = catalog["fees"], catalog["offers"]
+    windows = catalog.get("windows")
+    if name != "mimo" and not (windows and 0 < windows[0] <= windows[1] <= 1):
         raise ValueError("Invalid five-hour or weekly limit")
     counts = Counter(o["plan"] for o in offers)
     old = Counter(o["plan"] for o in (prior or {}).get("offers", []))
@@ -57,6 +59,12 @@ def check_catalog(name, catalog, prior=None):
         if plan in ("oc", "cc", "ok"):
             continue
         number(fees[plan], positive=True)
+        if name == "mimo":
+            for offer in (o for o in offers if o["plan"] == plan):
+                number(offer["credits"], positive=True)
+                for field in ("input", "output", "cache"):
+                    number(offer["creditRates"][field], positive=True)
+            continue
         if plan in catalog.get("planWindows", {}):
             five, week = catalog["planWindows"][plan]
             if not 0 < five <= week <= 1:
@@ -100,7 +108,7 @@ def benchmarks(fetch, today, prior):
 def subscription_matches(snapshot):
     current = snapshot["bench"]["releases"][0]["scores"]
     return {o["key"] for k in MIN_OFFERS for o in snapshot[k]["offers"]
-            if o["key"] in current and o.get("allowance")}
+            if o["key"] in current and (o.get("allowance") or o.get("credits"))}
 
 
 def assemble(prior, timestamp, read=fetch):
@@ -116,7 +124,8 @@ def assemble(prior, timestamp, read=fetch):
         elif name in SERIES:
             part = load_index(name, read, today)
         else:
-            loaders = {"opencode":opencode, "command":command_code, "commandPlans":command_plans, "openkodo":openkodo}
+            loaders = {"opencode":opencode, "command":command_code, "commandPlans":command_plans,
+                       "openkodo":openkodo, "mimo":mimo}
             part = loaders[name](read, today)
             check_catalog(name, part, previous)
         return {**part, "checked": timestamp}

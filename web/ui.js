@@ -37,7 +37,7 @@ export function names(p) {
   // Equal coordinates do not imply equal fees, usage caps, or even equal
   // costs on the speed/score projection. Label one consistent offer.
   return [...new Set((p.alternatives || [p]).filter(r => r.key === p.key &&
-    r.cost === p.cost && r.fee === p.fee && r.allowance === p.allowance).map(r =>
+    r.cost === p.cost && r.fee === p.fee && r.allowance === p.allowance && r.credits === p.credits).map(r =>
     planName(r)))].sort((a,b)=>a.localeCompare(b,'en'));
 }
 

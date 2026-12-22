@@ -8,14 +8,16 @@ export const metricTitle = state => METRICS[state.metric].short;
 export const quantityLabel = state => state.unit === 'task' ? 'coding tasks' : 'million ' +
   ({mix:'tokens',input:'input tokens',output:'output tokens',cache:'cached input tokens'})[state.unit];
 export const billLabel = state => state.quantity ? 'Monthly bill' : 'Cost per ' + UNITS[state.unit];
-export const sourceName = id => ({opencode:'OpenCode',command:'Command Code',commandPlans:'Command Code plans',openkodo:'OpenKodo',bench:'LiveBench'})[id] || METRICS[id]?.title;
+export const sourceName = id => ({opencode:'OpenCode',command:'Command Code',commandPlans:'Command Code plans',openkodo:'OpenKodo',mimo:'Xiaomi MiMo',bench:'LiveBench'})[id] || METRICS[id]?.title;
 export const when = date => new Date(date).toLocaleString('en-GB', {
   day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'
 }) + ' UTC';
 const link = (url, name) => '<a target="_blank" rel="noopener" href="'+esc(url)+'">'+esc(name)+'</a>';
 const fact = (name,value) => '<div class="fact"><span>'+esc(name)+'</span><b>'+esc(value)+'</b></div>';
 const compact = n => n ? '$'+Number(n.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4}) : '—';
-const cap = (r, fraction=1) => r.allowance ? compact(r.allowance*fraction) : r.fee && !r.membership ? '—' : 'Metered';
+export const quota = r => r.credits ? number(r.credits/1000)+'B cr' : r.allowance ? compact(r.allowance) : '—';
+const cap = (r, fraction=1) => r.credits ? quota(r) :
+  r.allowance ? compact(r.allowance*fraction) : r.fee && !r.membership ? '—' : 'Metered';
 const fmtRate = (value, factor) => {
   if (value == null) return '—';
   if (typeof value === 'object') return Object.entries(value).map(([k,v])=>esc(k)+' '+money(v*factor,true)).join(' · ');
@@ -26,7 +28,8 @@ export function whyMissing(p, state) {
   if (p.free) return 'Free or limited access';
   if (p.membership && !state.quantity) return 'Set monthly usage';
   if (p.membership && !p.rate) return 'Rate unavailable';
-  if (p.fee && !p.allowance) return 'Allowance pending';
+  if (p.credits && state.quantity && p.capacity && state.quantity>p.capacity) return 'Over quota';
+  if (p.fee && !p.allowance && !p.credits) return 'Allowance pending';
   if (state.unit==='task' && !p.bench?.task) return 'Awaiting task data';
   if (state.unit==='task' && !p.rate) return 'Token mix unknown';
   if ((state.unit==='cache' || (state.unit==='mix' && state.cached)) && !p.rate) return 'Cache rate unavailable';
@@ -34,7 +37,25 @@ export function whyMissing(p, state) {
   return 'Rate unavailable';
 }
 
+function creditExplanation(r,state) {
+  const units=UNITS[state.unit];
+  const cr=n=>n.toLocaleString('en-US',{maximumFractionDigits:4});
+  const unitPrice=r.cost ? money(r.cost,true)+' per '+(state.quantity?'month':units) : whyMissing(r,state);
+  const {input,cache,output}=r.creditRates;
+  const usage=state.unit==='mix'?'At '+mixLabel(state)+', ':state.unit==='task'?'Estimated from LiveBench, ':'';
+  const calc=r.creditRate?
+    '<p>'+usage+cr(r.credits)+'M monthly credits ÷ '+cr(r.creditRate)+'M credits per '+units+
+    ' = <b>'+cr(r.capacity)+' × '+units+'</b>.</p>'+
+    '<p>'+money(r.fee)+' monthly fee ÷ '+cr(r.capacity)+' = <b>'+money(r.effective,true)+'</b> per '+units+
+    (r.multiplier?' at full use ('+mult(r.multiplier)+' the usage of the same spend on Xiaomi’s direct API)':'')+'.</p>':'';
+  return '<strong>'+esc(PLANS[r.plan].title)+' · '+unitPrice+'</strong>'+
+    '<p>Credits per token · '+cr(input)+' input, '+cr(cache)+' cache read, '+cr(output)+' output. '+
+    (r.factor<1?'Applying the '+mult(r.factor)+' night rate.':'Standard rate.')+'</p>'+calc+
+    '<p>The credit pool is shared. When it runs out, service stops. Switching to a separate API key is a separate purchase.</p>';
+}
+
 function priceExplanation(r,state) {
+  if (r.credits) return creditExplanation(r,state);
   if (r.free) return '<strong>Limited free access</strong><p>'+(r.freeUntil?'Promotion listed until '+esc(r.freeUntil)+'. The table shows regular prices. ':'')+'Free previews and restricted routes can change or end. They are excluded from the paid frontier.</p>';
   if (r.membership) {
     const estimate=r.cost?money(r.fee)+' membership + '+number(state.quantity)+' × '+money(r.rate,true)+' = <b>'+money(r.cost)+'/mo</b>.':
@@ -141,7 +162,7 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
     (max?'Max has separate standard and premium limits.':'Switching models draws from the same pool.')+'</p>':'';
   const threshold = r.api && r.effective && r.fee && r.effective<r.api ?
     '<p class="fineprint">Below about <b>'+number(r.fee/r.api)+' '+quantityLabel(state)+'</b> per month the lowest listed API costs less than the subscription fee.</p>':'';
-  const source=({go:0,plus:0,oc:1,goat:0,cc:1,pro:0,max10:1,max20:1,moat:2,team:3,ok:0,klite:1,kgo:1,kpro:1})[r.plan];
+  const source=({go:0,plus:0,oc:1,goat:0,cc:1,pro:0,max10:1,max20:1,moat:2,team:3,ok:0,klite:1,kgo:1,kpro:1,mlite:0,mstandard:0,mpro:0,mmax:0})[r.plan];
   const exact=(r.result && metric.source!=='bench')?'<p class="fineprint">'+
     link(metric.link,metric.title)+' tested '+esc(r.result.model)+(r.result.low!=null?' · interval '+
       number(r.result.low)+'–'+number(r.result.high):'')+'.</p>':'';
@@ -153,7 +174,7 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
     tiedRates+'<h3>Compare every route</h3><div class="break-table"><table><thead><tr><th>Route</th><th>Fee/mo</th><th>Usage/mo</th><th>×</th><th>'+
       (state.quantity?'Bill/mo':state.unit==='task'?'$/task':'$/1M')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<p class="fineprint">Select a row to check its calculation. All routes are shown, including plans outside your filter.</p>'+
-    allowance+threshold+(r.vendor?'':rateTable(r)+'<p class="fineprint">Standard text rates. '+limitations.join(' ')+'</p>')+
+    allowance+threshold+(r.vendor || r.credits?'':rateTable(r)+'<p class="fineprint">Standard text rates. '+limitations.join(' ')+'</p>')+
     (rawFirst?'':raw)+scoreSummary(data,catalog,r,state)+'<p class="fineprint">'+
     (r.vendor?link(src.page,r.vendor+' API pricing'):link(src.sources[source],PLANS[r.plan].title+' pricing'))+
     (r.fee?' · '+providerLink(PLANS[r.plan].source):'')+
@@ -175,6 +196,7 @@ export function methodology(data, catalog, state) {
     '<p>3D uses all three metrics at once. A model can earn a spot through speed even if another model scores higher for less. Follow the arrows toward better values. Select a highlight to trace one model to the axes. Return to a two-axis tab for an exact comparison.</p>'+
     '<p>Use Compare models or + in the price table to keep a model on screen. Rings show selected choices at their original prices. Only selected recalculates the frontier within your list. A missing score or speed never becomes a zero.</p>'+
     '<h3>What a subscription buys</h3><p>Divide the model’s published monthly allowance by the plan fee to get its usage multiplier. Divide the metered price by that multiplier to estimate the effective unit price when you use the whole allowance on that model.</p>'+math+
+    '<p>Xiaomi MiMo uses credits per token. Divide the monthly credits by the credits needed for one workload unit, then divide the monthly fee by that capacity. Its multiplier compares this effective rate with Xiaomi’s direct API for the same mix. We exclude plans whose quota cannot cover the requested volume.</p>'+
     '<p>Using half of one model’s allowance generally leaves half for the others. Command Code Max distinguishes standard and premium limits. Five-hour and weekly caps apply. Prices use standard monthly USD fees before tax and processing charges.</p>'+
     '<p>Best PAYG is the lowest matching metered rate from the model developer, OpenCode, Command Code or OpenKodo. It is the reference for savings, even when an API filter is off. Only the same provider’s reseller API can cover subscription overages.</p>'+
     '<p>Direct rates shows the model developer’s text prices in USD per million tokens. Each model uses the standard interactive tier for short prompts and the active rate window, including published temporary prices. The model panel lists other verified tiers. Cache writes, storage, batch pricing, priority service and region surcharges are outside the default estimate.</p>'+
@@ -187,12 +209,13 @@ export function methodology(data, catalog, state) {
     '<p>Each comparison uses native scores from one source. A small lead can fall inside the published uncertainty interval. The line uses point estimates. Unmatched versions and ambiguous scores stay unranked.</p>'+
     '<p>The task estimate starts with total LiveBench coding spend divided by tasks attempted. We scale it by the mean of the provider-to-benchmark input and output price ratios, then apply the plan multiplier. We require both ratios to agree within 0.5%. Cache behaviour, tool calls and context tiers can change actual bills. For exact published rates, choose an input or output token unit.</p>'+
     '<p>Speed estimates average coding output tokens divided by average inference seconds for the same tasks. It is a benchmark proxy. Your provider, region and workload affect throughput. If required data is missing, that route stays in All prices and is omitted from the affected chart.</p>'+
-    '<p>Current rates use UTC. Affected models cost more on weekdays from 01:00 to 04:00 and 06:00 to 10:00. OpenKodo also applies off-peak rates on Chinese public holidays. Free previews are excluded from the paid frontier.</p>'+
+    '<p>Prices follow each provider’s UTC schedule. Peak rates apply on weekdays from 01:00 to 04:00 and 06:00 to 10:00 for affected models. OpenKodo and the direct DeepSeek API use off-peak rates on Chinese public holidays. Xiaomi MiMo plans use 0.8× credits daily from 16:00 to midnight. Forced Peak and Off-peak compare each provider’s own windows. Free previews are excluded from the paid frontier.</p>'+
     '<h3>Sources &amp; freshness</h3><p>Checks run every six hours. New models can appear before comparable benchmark results. A failed check preserves the last verified source.</p><ul>'+
     '<li>'+link(data.opencode.sources[2],'OpenCode Go & Go Plus')+' · '+link(data.opencode.sources[0],'Go feed')+' · '+link(data.opencode.sources[1],'API feed')+'<br>'+when(data.opencode.checked)+'</li>'+
     '<li>'+link(data.command.sources[0],'GOAT eligibility')+' · '+link(data.command.sources[1],'Rates & calculator')+' · '+link(data.command.sources[2],'Limits')+'<br>'+when(data.command.checked)+'</li>'+
     '<li>'+link(data.commandPlans.sources[0],'Command Code Pro')+' · '+link(data.commandPlans.sources[1],'Max')+' · '+link(data.commandPlans.sources[2],'MOAT')+' · '+link(data.commandPlans.sources[3],'Team Pro')+'<br>'+when(data.commandPlans.checked)+'</li>'+
     '<li>'+link(data.openkodo.sources[1],'OpenKodo billing')+' · '+link(data.openkodo.sources[0],'Plan & wallet rates')+'<br>'+when(data.openkodo.checked)+'</li>'+
+    '<li>'+link(data.mimo.sources[0],'Xiaomi MiMo credit plans')+'<br>'+when(data.mimo.checked)+'</li>'+
     directSources(data).map(([,s])=>'<li>'+link(s.page,s.vendor+' direct API')+'<br>'+when(s.checked)+'</li>').join('')+
     '<li>'+link(scorePath+'table.csv','LiveBench scores')+' · '+link(scorePath+'cost.csv','Task costs')+
     (Object.values(release.scores).some(r=>r.seconds)?' · '+link(scorePath+'llm_time.csv','Inference time'):'')+

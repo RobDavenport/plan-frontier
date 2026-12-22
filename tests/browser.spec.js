@@ -36,8 +36,8 @@ test('shows actual, labelled frontier choices before any interaction',async ({pa
 });
 
 test('plans recompute the line and keep filter state through reload',async ({page})=>{
-  const providers=await page.locator('#plans [data-plan]').evaluateAll(nodes=>nodes.slice(1,4).map(n=>n.dataset.plan));
-  expect(providers).toEqual(['command','opencode','openkodo']);
+  const providers=await page.locator('#plans [data-plan]').evaluateAll(nodes=>nodes.slice(1,5).map(n=>n.dataset.plan));
+  expect(providers).toEqual(['command','opencode','openkodo','mimo']);
   await page.locator('[data-plan=opencode]').click();
   await selected(page,'[data-plan=opencode]');
   await expect(page.locator('.main-dot:not(.go,.plus)')).toHaveCount(0);
@@ -353,6 +353,28 @@ test('direct rates expose official prices, tier details and missing versions ind
   }
 });
 
+test('MiMo plans use credits with their own cap, source and separate direct rates',async({page})=>{
+  await page.locator('[data-plan=mimo]').click();
+  await selected(page,'[data-plan=mimo]');
+  await page.locator('[data-table=catalog]').click();
+  const row=page.locator('#prices tbody tr').first();
+  await expect(row.locator('[data-col=capacity]')).toContainText('B cr/mo');
+  await row.locator('.model-name').click();
+  await expect(page.locator('.explainer')).toContainText('Credits per token');
+  await expect(page.locator('.explainer')).toContainText('service stops');
+  await expect(page.locator('#model-body a[href*="/price/token-plan"]').first()).toBeVisible();
+  await expect(page.locator('#model-body a[href*="/price/pay-as-you-go"]').first()).toBeVisible();
+  await expect(page.locator('#model-body')).not.toContainText(/NaN|undefined/);
+  await page.keyboard.press('Escape');
+  await page.goto('./#plans=mlite&quantity=100000&table=catalog');
+  await expect(page.locator('#prices tbody tr').first()).toContainText('Over quota');
+  await expect(page.locator('#empty')).toContainText('Monthly quota exceeded');
+  await page.locator('#reset-empty').click();
+  await expect(page.locator('[name=amount]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#drawing .marker')).toHaveCount(0);
+});
+
 test('direct and reseller APIs can be compared together or separately',async({page})=>{
   for(const group of ['direct','api']) {
     await page.locator('[data-plan=all]').click();
@@ -385,7 +407,7 @@ test('light/dark, share state and download work without client API requests',asy
 });
 
 test('narrow and wide layouts have no horizontal overflow or overlapping captions',async ({page})=>{
-  for (const width of [320,360,390,412,620,650,768,820,950,1024,1366,1920]) {
+  for (const width of [320,360,390,412,620,650,768,820,950,956,1024,1151,1201,1366,1920]) {
     await page.setViewportSize({width,height:844});
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
     const metrics=await page.evaluate(()=>{
@@ -394,6 +416,10 @@ test('narrow and wide layouts have no horizontal overflow or overlapping caption
       return {wide:document.documentElement.scrollWidth>innerWidth, cross,
         cropped:['.chart-top','.table-box','.plans'].filter(s=>{const e=document.querySelector(s);return e.scrollWidth>e.clientWidth+1;})};
     });
+    const buttons=await page.locator('#plans .plan').evaluateAll(items=>items.map(b=>[b.clientWidth,b.scrollWidth]));
+    expect(buttons.every(([w,s])=>s<=w+1),'plan controls at '+width).toBe(true);
+    const widths=buttons.slice(1,5).map(([w])=>w);
+    expect(Math.max(...widths)-Math.min(...widths),'provider widths at '+width).toBeLessThanOrEqual(1);
     expect(metrics,'width '+width).toEqual({wide:false,cross:false,cropped:[]});
     await page.locator('[data-table=catalog]').click();
     expect(await page.locator('.table-box').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'all prices width '+width).toBe(true);

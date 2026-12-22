@@ -11,6 +11,10 @@ export const PLANS = {
   klite: { title: 'OpenKodo Lite', short: 'Kodo Lite', source: 'openkodo', api: 'ok', group: 'klite' },
   kgo: { title: 'OpenKodo Go', short: 'Kodo Go', source: 'openkodo', api: 'ok', group: 'kgo' },
   kpro: { title: 'OpenKodo Pro', short: 'Kodo Pro', source: 'openkodo', api: 'ok', group: 'kpro' },
+  mlite: {title:'Xiaomi MiMo Lite', short:'MiMo Lite', source:'mimo', group:'mlite'},
+  mstandard: {title:'Xiaomi MiMo Standard', short:'MiMo Standard', source:'mimo', group:'mstandard'},
+  mpro: {title:'Xiaomi MiMo Pro', short:'MiMo Pro', source:'mimo', group:'mpro'},
+  mmax: {title:'Xiaomi MiMo Max', short:'MiMo Max', source:'mimo', group:'mmax'},
   ok: { title: 'OpenKodo Wallet', short: 'Kodo Wallet', source: 'openkodo', group: 'api' },
   oc:   { title: 'OpenCode API', short: 'OpenCode API', source: 'opencode', group: 'api' },
   cc:   { title: 'Command Code API', short: 'Command Code API', source: 'command', group: 'api' },
@@ -73,6 +77,19 @@ export function mixedRate(offer, {input=75,cached=0}) {
   return prompt*share + offer.output*(1-share);
 }
 
+// MiMo grants credits, measured here in millions. Each token type draws
+// different credits. A USD multiplier is only meaningful for a chosen mix.
+function creditPrice(offer, bench, fee, state, factor) {
+  const weights=offer.creditRates;
+  const base=state.unit==='task'?adjustedTask(weights,bench):
+    state.unit==='mix'?mixedRate(weights,state):weights[state.unit];
+  const creditRate=base>0?base*factor:null;
+  const capacity=creditRate?offer.credits/creditRate:null;
+  return {factor, fee, creditRate, capacity, effective:capacity?fee/capacity:null};
+}
+
+export const mimoOffPeak = (date=new Date()) => date.getUTCHours()>=16;
+
 export function offerPrice(offer, bench, fee, unit, peak, mix={}) {
   const factor = peak && offer.peak ? offer.peak : 1;
   const multiplier = fee ? (offer.allowance ? offer.allowance / fee : null) : 1;
@@ -87,6 +104,7 @@ export function offerPrice(offer, bench, fee, unit, peak, mix={}) {
 export function monthly(row, quantity, apiRate) {
   if (row.membership) return row.rate ? row.fee + row.rate * quantity : null;
   if (!row.effective) return null;
+  if (row.credits) return quantity<=row.capacity ? row.fee : null;
   if (!row.fee) return quantity * row.rate;
   // If the requested workload exceeds the cap, assume top-ups only through
   // this provider, at its separately published PAYG rate for the very same model.
@@ -137,7 +155,8 @@ export function priceCatalog(data, state, now = new Date()) {
   const peak = state.period === 'auto' ? isPeak(now) : state.period === 'peak';
   const release = data.bench.releases.find(r => r.release === state.release) || data.bench.releases[0];
   const all = [], byKey = new Map();
-  const providers=[data.opencode, data.command, data.commandPlans, data.openkodo].filter(Boolean);
+  const providers=[data.opencode, data.command, data.commandPlans, data.openkodo,data.mimo].filter(Boolean);
+  const night=state.period==='auto'?mimoOffPeak(now):!peak;
   const direct=directCatalog(data,providers,state,peak,now);
   for (const catalog of [...providers,direct]) {
     const dayOff = state.period==='auto' && catalog.holidays?.includes(now.toISOString().slice(0,10));
@@ -145,12 +164,15 @@ export function priceCatalog(data, state, now = new Date()) {
       const holiday=offer.holiday || dayOff;
       const bench = release.scores[offer.key];
       const result = assessment(data, release, offer.key, state.metric);
-      const rate = offerPrice(offer, bench, catalog.fees[offer.plan] ?? 0, state.unit, peak && !holiday, state);
+      const fee=catalog.fees[offer.plan] ?? 0;
+      const rate = offer.credits ? creditPrice(offer,bench,fee,state,night?catalog.offPeakFactor:1) :
+        offerPrice(offer, bench, fee, state.unit, peak && !holiday, state);
       const divisor = offer.membership ? 1 : rate.multiplier;
+      const net = key => offer.credits ? offer.creditRates[key]*rate.factor*fee/offer.credits :
+        offer.free ? 0 : divisor ? offer[key]*rate.factor/divisor : null;
       const row = { ...offer, ...rate, bench, holiday, group: PLANS[offer.plan].group,
         uid: offer.plan + '/' + offer.id, result, score: result?.score ?? null,
-        netInput: offer.free?0:divisor ? offer.input * rate.factor / divisor : null,
-        netOutput: offer.free?0:divisor ? offer.output * rate.factor / divisor : null,
+        netInput: net('input'), netOutput: net('output'),
         speed: bench?.seconds && bench.tokens ? bench.tokens / bench.seconds : null };
       if (!byKey.has(row.key)) byKey.set(row.key, []);
       byKey.get(row.key).push(row);
@@ -159,8 +181,10 @@ export function priceCatalog(data, state, now = new Date()) {
   }
   for (const rows of byKey.values()) {
     const best = cheapestApi(rows);
+    const directRate = rows.find(r=>r.plan==='direct')?.rate;
     for (const row of rows) {
-      const route = cheapestApi(rows, PLANS[row.plan].api);
+      if (row.credits) row.multiplier = directRate && row.effective ? directRate / row.effective : null;
+      const route = PLANS[row.plan].api && cheapestApi(rows, PLANS[row.plan].api);
       row.topup = route?.rate ?? null;
       row.api = best?.rate ?? null;
       row.apiPlan = best?.plan;
@@ -171,11 +195,11 @@ export function priceCatalog(data, state, now = new Date()) {
       row.saving = row.cost && row.apiCost ? 1 - row.cost / row.apiCost : null;
     }
   }
-  return { all, byKey, peak, release, nextChange:direct.nextChange, compared:compareModels(byKey,state) };
+  return { all, byKey, peak, night, release, nextChange:direct.nextChange, compared:compareModels(byKey,state) };
 }
 
 export const offerOrder = (a,b) => (a.cost ?? Infinity)-(b.cost ?? Infinity) ||
-  a.fee-b.fee || (b.allowance || 0)-(a.allowance || 0) ||
+  a.fee-b.fee || (b.allowance || 0)-(a.allowance || 0) || (b.credits || 0)-(a.credits || 0) ||
   PLANS[a.plan].title.localeCompare(PLANS[b.plan].title) || a.uid.localeCompare(b.uid);
 
 export function compareModels(byKey, state) {
@@ -237,7 +261,7 @@ export function selectOffers(catalog, state) {
   const rows = catalog.all.filter(r => state.plans.includes(r.group) && (!only || pinned.has(r.key)));
   const groups = new Map();
   for (const r of rows) {
-    if (r.free || (r.fee && !r.allowance && !(r.membership && state.quantity)) ||
+    if (r.free || (r.fee && !r.allowance && !r.credits && !(r.membership && state.quantity)) ||
         !axes.every(a => Number.isFinite(r[a]))) continue;
     const k = axes.map(a => quantize(r[a])).join('|');
     if (!groups.has(k)) groups.set(k, []);

@@ -36,6 +36,28 @@ def next_page(**payload):
 
 
 class Providers(unittest.TestCase):
+    def test_mimo_monthly_dollars_credit_quota_and_high_speed_access(self):
+        doc = """All plans support mimo-v2.6-pro and mimo-v2.6-flash.
+Pro and Max also support mimo-v2.6-pro-ultraspeed. The system will suspend the service.
+UTC 16:00–24:00, the consumption coefficient is 0.8x.
+<table><tr><th></th><th>Lite</th><th>Standard</th><th>Pro</th><th>Max</th></tr>
+<tr><td>Pricing</td><td>$6/month, ¥39/month</td><td>$16/month</td><td>$50/month</td><td>$100/month</td></tr>
+<tr><td>Monthly Quota</td><td>4.1 billion Credits</td><td>11 billion Credits</td>
+<td>38 billion Credits</td><td>82 billion Credits</td></tr></table>
+<table><tr><th>model</th><th>Input (cache hit) Token</th><th>Input (cache miss) Token</th><th>Output Token</th></tr>"""
+        for variant in ("flash","pro","pro-ultraspeed"):
+            doc += f"<tr><td>mimo-v2.6-{variant}</td><td>2.5 Credits</td><td>300 Credits</td><td>600 Credits</td></tr>"
+        doc += "</table>"
+        snapshot = more.mimo(lambda _:doc,T)
+        refresh.check_catalog("mimo",snapshot)
+        self.assertEqual(snapshot["fees"]["mlite"],6)
+        self.assertEqual(len(snapshot["offers"]),10)
+        self.assertEqual(snapshot["offers"][0]["credits"],4100)
+        self.assertEqual(snapshot["offers"][0]["creditRates"]["cache"],2.5)
+        self.assertEqual({r["plan"] for r in snapshot["offers"] if r["id"].endswith("ultraspeed")},{"mpro","mmax"})
+        with self.assertRaises(ValueError):
+            more.mimo(lambda _:doc.replace("16:00","17:00"),T)
+
     def test_openkodo_uses_micros_specific_eligibility_and_distinct_peak_prices(self):
         plans=[dict(code=code,currency="USD",price_cents=fee,included_credits_micros=100_000_000,
                     credits_per_5h_micros=15_000_000,credits_per_week_micros=30_000_000,
@@ -234,6 +256,7 @@ class Scores(unittest.TestCase):
                 patch("refresh.command_plans",return_value=prior["commandPlans"]), \
                 patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
+                patch("refresh.mimo",return_value=prior["mimo"]), \
                 patch("refresh.benchmarks",return_value=prior["bench"]), \
                 patch("refresh.load_direct",side_effect=lambda name, *_: prior[name]), \
                 patch("refresh.load_index",side_effect=lambda name, *_: prior[name]):
@@ -254,6 +277,7 @@ class Scores(unittest.TestCase):
                 patch("refresh.command_plans",return_value=prior["commandPlans"]), \
                 patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
+                patch("refresh.mimo",return_value=prior["mimo"]), \
                 patch("refresh.benchmarks",return_value={"releases":[{"scores":{}}]}), \
                 patch("refresh.load_direct",side_effect=lambda name, *_: prior[name]), \
                 patch("refresh.load_index",side_effect=lambda name, *_: prior[name]), patch("sys.stderr"):

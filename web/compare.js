@@ -10,6 +10,7 @@ export const quick={
   command:{label:'Command Code',narrow:'Command',groups:['goat','pro','max10','max20','moat','team']},
   opencode:{label:'OpenCode',groups:['go','plus']},
   openkodo:{label:'OpenKodo',groups:['klite','kgo','kpro']},
+  mimo:{label:'Xiaomi MiMo',narrow:'MiMo',groups:['mlite','mstandard','mpro','mmax']},
   direct:{label:'Direct API',groups:['direct']},
   api:{label:'Reseller API',narrow:'Resale API',groups:['api']}
 };
@@ -20,7 +21,7 @@ export function planButtons() {
       '" title="'+groups.map(g=>PLANS[g]?.title || label).join(', ')+'">'+dot(id)+
       '<span class="wide-label">'+label+'</span><span class="narrow-label">'+(narrow || label)+'</span></button>').join('')+
     '<button class="plan more-plans" id="more-plans" aria-haspopup="dialog" data-open="plan-picker">'+
-      '<span id="more-label">Choose plans</span>'+icon('down',14)+'</button>';
+      '<span class="wide-label" id="more-label">Choose plans</span><span class="narrow-label" id="more-short">Plans</span>'+icon('down',14)+'</button>';
 }
 
 export function moreLabel(plans) {

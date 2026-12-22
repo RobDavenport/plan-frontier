@@ -75,6 +75,37 @@ def openai(doc):
             yield price(cells[1], "Standard", *cells[2:5], writes={"30m":cells[5], "12h":cells[6]})
 
 
+def amazon(doc):
+    if "on-demand prices per 1 million tokens" not in doc or "amazon.ergo-1.0" not in doc:
+        raise ValueError("Check Bedrock model and pricing unit")
+    rows = Tables(doc).rows("inference option", "input", "output", "cache read", "cache write (ttl 30 mins)")
+    options = {r["inference option"]:r for r in rows}
+    for scope in ("Global", "US"):
+        row = options[scope+" CRIS (Standard tier)"]
+        yield price("Amazon Ergo 1.0", scope+" · Standard", row["input"], row["output"],
+                    row["cache read"], writes={"30m":row["cache write (ttl 30 mins)"]})
+
+
+def xiaomi(doc):
+    visible = " ".join(re.sub(r"<[^>]*>", " ", doc).split())
+    if "Overseas: dollar / M tokens" not in visible:
+        raise ValueError("Check MiMo USD units")
+    note = "Cache writes are temporarily free." if "Cache Write: Limited-time Free" in visible else ""
+    for table in Tables(doc).tables:
+        if not table or [v.strip().lower() for v in table[0]] != [
+                "inference type", "model name", "input (cache hit)", "input (cache miss)", "output"]:
+            continue
+        mode = None
+        for row in table[1:]:
+            if len(row)==5:
+                mode = row[0]
+            if mode != "Real-time API" or len(row) not in (4,5):
+                continue
+            name, hit, miss, output = row[-4:]
+            if name.startswith("mimo-") and miss.startswith("$"):
+                yield price(name, "Overseas · Real-time", miss, output, hit, note=note)
+
+
 def anthropic(doc):
     for header, row in markdown(doc):
         if header != ["Model","Base input tokens","5m cache writes","1h cache writes",
@@ -312,6 +343,7 @@ class Feed:
 
 FEEDS = {
     "directAlibaba": Feed("Alibaba Cloud","https://www.alibabacloud.com/help/en/model-studio/model-pricing",qwen,4),
+    "directAmazon": Feed("Amazon","https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html",amazon,1),
     "directAnthropic": Feed("Anthropic","https://platform.claude.com/docs/en/about-claude/pricing",anthropic,10,
                             "https://platform.claude.com/docs/en/about-claude/pricing.md"),
     "directDeepSeek": Feed("DeepSeek","https://api-docs.deepseek.com/quick_start/pricing/",deepseek,1),
@@ -330,6 +362,7 @@ FEEDS = {
     "directTinker": Feed("Thinking Machines","https://thinkingmachines.ai/tinker/pricing/",tinker,2),
     "directGrok": Feed("Grok","https://docs.grok.com/developers/models",grok,2,
                        "https://docs.x.ai/developers/models.md"),
+    "directXiaomi": Feed("Xiaomi","https://mimo.mi.com/docs/en-US/price/pay-as-you-go",xiaomi,2),
     "directZai": Feed("Z.ai","https://docs.z.ai/guides/overview/pricing",zai,5,
                       "https://docs.z.ai/guides/overview/pricing.md"),
 }

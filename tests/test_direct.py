@@ -17,6 +17,32 @@ class DirectRates(unittest.TestCase):
             with self.assertRaises(ValueError):
                 direct.dollars(text)
 
+    def test_mimo_uses_overseas_interactive_usd_and_correct_cache_column(self):
+        doc = """Overseas: dollar / M tokens
+<table><tr><th>Inference Type</th><th>Model Name</th><th>Input (Cache Hit)</th>
+<th>Input (Cache Miss)</th><th>Output</th></tr>
+<tr><td>Real-time API</td><td>mimo-a</td><td>¥1</td><td>¥4</td><td>¥8</td></tr>
+<tr><td>Real-time API</td><td>mimo-a</td><td>$0.02</td><td>$1</td><td>$2</td></tr>
+<tr><td>mimo-b</td><td>$0.04</td><td>$2</td><td>$4</td></tr>
+<tr><td>Batch API</td><td>mimo-a</td><td>$0.01</td><td>$0.5</td><td>$1</td></tr>
+<tr><td>mimo-b</td><td>$0.02</td><td>$1</td><td>$2</td></tr></table>"""
+        (a, first), (b, second) = direct.xiaomi(doc)
+        self.assertEqual((a,b),("mimo-a","mimo-b"))
+        self.assertEqual((first["input"],first["cache"],second["output"]),(1,.02,4))
+        with self.assertRaises(ValueError):
+            list(direct.xiaomi(doc.replace("M tokens","K tokens")))
+
+    def test_bedrock_global_standard_first_with_separate_us_cache_writes(self):
+        doc = """amazon.ergo-1.0 on-demand prices per 1 million tokens
+<table><tr><th>Inference option</th><th>Input</th><th>Output</th><th>Cache read</th>
+<th>Cache write (TTL 30 mins)</th></tr>
+<tr><td>US CRIS (Standard tier)</td><td>$1.1</td><td>$3.3</td><td>$0.033</td><td>$1.375</td></tr>
+<tr><td>Global CRIS (Standard tier)</td><td>$1</td><td>$3</td><td>$0.03</td><td>$1.25</td></tr></table>"""
+        (_, base), (_, us) = direct.amazon(doc)
+        self.assertEqual(base["input"],1)
+        self.assertEqual(base["cache"],.03)
+        self.assertEqual(us["write"],{"30m":1.375})
+
     def test_cache_writes_and_context_bands(self):
         doc = """| Model | Base input tokens | 5m cache writes | 1h cache writes | Cache hits and refreshes | Output tokens |
 | --- | --- | --- | --- | --- | --- |
