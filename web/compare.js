@@ -1,5 +1,5 @@
 import { PLANS, GROUPS, METRICS, formatMoney as money } from './model.js';
-import { dot, icon, legend, escape as esc } from './ui.js';
+import { dot, icon, legend, routeGroup, escape as esc } from './ui.js';
 import { whyMissing } from './details.js';
 
 export const normalize=txt=>txt.toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -10,6 +10,7 @@ export const quick={
   command:{label:'Command Code',narrow:'Command',groups:['goat','pro','max10','max20','moat','team']},
   opencode:{label:'OpenCode',groups:['go','plus']},
   openkodo:{label:'OpenKodo',groups:['klite','kgo','kpro']},
+  direct:{label:'Direct API',groups:['direct']},
   api:{label:'Reseller API',narrow:'Resale API',groups:['api']}
 };
 
@@ -65,7 +66,7 @@ export function modelList(catalog, state, query) {
     const {key,row,available}=model;
     const selected=state.pins.includes(key);
     const score=row.score==null?'No score':METRICS[state.metric].short+' '+row.score.toFixed(1);
-    const plan=available?PLANS[row.plan].short+' · ':'';
+    const plan=available?legend({...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))},true)+' · ':'';
     return '<button class="model-option" aria-pressed="'+selected+'" data-pick="'+esc(key)+'">'+
       '<span class="tick">'+icon(selected?'check':'plus',15)+'</span>'+
       '<span class="model-option-name">'+esc(row.name)+'<small>'+esc(plan+score)+'</small></span>'+
@@ -83,11 +84,12 @@ export function pinRows(catalog, state) {
   const max=Math.max(0,...models.map(m=>m.best?.cost || 0));
   return models.map(model=>{
     const {key,row,best,available,free}=model;
-    const title=row.fee ? legend({...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))}) : PLANS[row.plan].short;
+    const choice={...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))};
+    const title=legend(choice,true);
     const score=row.score==null?'No score':METRICS[state.metric].short+' '+row.score.toFixed(1);
-    const plan=available?dot(row.group)+esc(title):'No matching plan';
+    const plan=available?dot(routeGroup(choice))+esc(title):'No matching plan';
     const bar=best&&max?'<span class="cost-bar" style="width:'+Math.max(.7,best.cost/max*100)+'%"></span>':'';
-    return '<div class="compare-row '+row.group+'"><button data-inspect="'+esc(row.uid)+'" title="Compare routes for '+esc(row.name)+'">'+
+    return '<div class="compare-row '+routeGroup(choice)+'"><button data-inspect="'+esc(row.uid)+'" title="Compare routes for '+esc(row.name)+'">'+
       '<span class="pin-model">'+esc(row.name)+'</span><span class="pin-plan">'+plan+(free&&best?' · free option':'')+'</span>'+
       '<span class="pin-score">'+esc(score)+'</span><span class="bar-track">'+bar+'</span>'+
       '<b class="pin-cost">'+esc(modelPrice(model,state))+'</b></button>'+

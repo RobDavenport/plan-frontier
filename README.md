@@ -1,6 +1,6 @@
 # Plan Frontier
 
-[Open Plan Frontier](https://robdavenport.github.io/plan-frontier/) · [Try Text Arena](https://robdavenport.github.io/plan-frontier/#metric=text) · [Download the latest snapshot](https://robdavenport.github.io/plan-frontier/data.json) · [Check refresh runs](https://github.com/RobDavenport/plan-frontier/actions/workflows/pages.yml)
+[Open Plan Frontier](https://robdavenport.github.io/plan-frontier/) · [Direct API list prices](https://robdavenport.github.io/plan-frontier/#table=direct) · [Try Text Arena](https://robdavenport.github.io/plan-frontier/#metric=text) · [Download the latest snapshot](https://robdavenport.github.io/plan-frontier/data.json) · [Check refresh runs](https://github.com/RobDavenport/plan-frontier/actions/workflows/pages.yml)
 
 Which model buys the most capability on **OpenCode**, **Command Code**, **OpenKodo** or **pay as you go**? Plan Frontier compares the price you can achieve with a subscription against metered prices for the same models. The page runs locally in the browser. No sign-in, keys, analytics or live requests to inference providers.
 
@@ -31,7 +31,7 @@ Let **F** be the monthly fee, **A** the model-specific monthly usage allowance i
 | Effective unit price at full usage | R × F ÷ A |
 | Bill for N units | F + max(0, N − A ÷ R) × same-provider PAYG rate |
 | MOAT membership | Membership fee + N × member rate |
-| PAYG comparison | Lowest matching API or wallet rate among the three providers × N |
+| PAYG comparison | Lowest matching direct, reseller or wallet rate × N |
 
 **Worked example** using published rates on 22 December 2026. For GLM-5.3 on OpenCode Go, a $10 plan buys a $200 allowance, or 20×. With 750,000 uncached input and 250,000 output tokens, the metered price is 0.75 × $1.40 + 0.25 × $4.40 = $2.15. Using all the credits brings that to **$0.1075 per million tokens**. The corresponding OpenCode API rate is $0.86, so the effective saving against PAYG is 87.5%. Below about 11.6 million tokens a month the API costs less than the $10 fee. Compare the [plan rates](https://opencode.ai/inference/go/v1/models) and [metered API](https://opencode.ai/inference/v1/models) for current prices.
 
@@ -41,6 +41,30 @@ Let **F** be the monthly fee, **A** the model-specific monthly usage allowance i
 - Prices are standard interactive text rates in USD before taxes or processing fees. Account eligibility, regional availability, cache writes, long contexts, tools, promotions and routing can change the bill. Model details flag known conditions. Peak/off-peak applies the chosen window to the whole workload. Current rates use the visitor's UTC clock.
 - **Coding task** starts with LiveBench's aggregate coding cost divided by attempted tasks. Reprice by the mean of provider-to-benchmark input and output rate ratios when they agree within 0.5%, then apply the plan multiplier. If they disagree, token-level information is insufficient for the estimate.
 - **Speed** estimates average coding output tokens divided by average inference seconds on matching task counts from the selected LiveBench release. It is a benchmark proxy shared across routes for that model. Provider-specific production throughput can differ.
+
+## Direct API rates
+
+[Direct rates](https://robdavenport.github.io/plan-frontier/#table=direct) shows what each model developer quotes in USD per million text tokens. Check input, cache read and output separately. Select a row for the official source, cache writes, prompt length bands and available service tiers. [Try the three-model example](https://robdavenport.github.io/plan-frontier/#table=direct&pins=minimax-m-4,subq-savant-1-5,kimi-k-3-1-pro&only=1). Changing your token mix or monthly volume leaves these raw rates alone.
+
+- **Direct API** compares the developer’s standard interactive short-prompt tier at the selected time. **Reseller API** compares OpenCode, Command Code and OpenKodo Wallet. The chart calculates mixed prices from the chosen workload. An exact price tie carries no commercial preference. For display, the lower commitment and then larger allowance break a tie when terms differ. All routes remain in the breakdown.
+- A rate is matched only to the corresponding catalog version. Unverified models are marked unknown. Variant names, legacy access, promotions, US hosting and regional pricing can change availability. Long context, priority, batch, tools, taxes, storage and cache writes are outside the default estimate. The direct DeepSeek schedule uses the Chinese holiday calendar. The Google year-end change uses midnight UTC where no time zone is published.
+- Each first-party source is parsed and validated separately in [direct.py](scripts/direct.py). If a page changes format, the last successful snapshot retains its timestamp. The model and source panels link to the original pricing documents.
+
+| Developer | Pricing source |
+| --- | --- |
+| Alibaba Cloud | [Model Studio international rates](https://www.alibabacloud.com/help/en/model-studio/model-pricing) |
+| Anthropic | [Claude](https://platform.claude.com/docs/en/about-claude/pricing) |
+| DeepSeek | [Models and pricing](https://api-docs.deepseek.com/quick_start/pricing/) |
+| Google | [Gemini Developer API](https://aistudio.google.com/docs/pricing) |
+| Grok | [Text API rates](https://docs.grok.com/developers/models) |
+| Meta | [Muse models](https://dev.meta.ai/docs/pricing-rate-limits) |
+| MiniMax | [Official models](https://platform.minimax.io/docs/pricing/overview) |
+| Mistral | [Model prices](https://docs.mistral.ai/inference/pricing) |
+| Moonshot AI | [Kimi](https://platform.kimi.ai/docs/pricing/chat) |
+| OpenAI | [Text and cache rates](https://developers.openai.com/api/docs/pricing) |
+| SubQ | [Savant](https://docs.subq.ai/using-the-api/models) |
+| Thinking Machines | [Inkling serving](https://thinkingmachines.ai/tinker/pricing/) |
+| Z.ai | [GLM](https://docs.z.ai/guides/overview/pricing) |
 
 ## Benchmark sources
 
@@ -68,9 +92,15 @@ A point is on the Pareto frontier when no other eligible choice matches or beats
 - [Command Code Pro](https://commandcode.ai/docs/plans/pro) provides its own eligibility list. [Max](https://commandcode.ai/docs/plans/max) publishes both tiers' limits by model and [MOAT](https://commandcode.ai/docs/moat) publishes metered member rates. The $1 plan and custom enterprise pools are excluded.
 - [OpenKodo's live public catalog](https://openkodo.ai/api/public/plans) reports monthly fees in cents, rates and per-model allowances in millionths of a dollar, free promotions and Wallet-only models. [Billing details](https://openkodo.ai/docs/billing) describe time windows. Current rates use the [holidays](https://pypi.org/project/holidays/) library for the Chinese public holiday exception.
 - Request-based subscriptions such as [BytePlus ModelArk](https://docs.byteplus.com/en/docs/modelark/coding-plan-personal-plan-overview) do not give a fixed token allowance. They are excluded from the unit-price comparison.
-- Results are adapted from [LiveBench](https://livebench.ai/) ([reuse terms](https://github.com/LiveBench/LiveBench#license)), [Arena's Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) and [Epoch AI, Epoch Capabilities Index](https://epoch.ai/eci), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We select and match models, round results and calculate prices, throughput and frontiers. The [Geist typeface](web/geist-LICENSE.txt) is bundled under the SIL Open Font License. Independent project with no provider affiliation.
+- Results are adapted from [LiveBench](https://livebench.ai/) ([reuse terms](https://github.com/LiveBench/LiveBench#license)), [Arena's Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) and [Epoch AI, Epoch Capabilities Index](https://epoch.ai/eci), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We select and match models, round results and calculate prices, throughput and frontiers. The [Geist typeface](web/geist-LICENSE.txt) is bundled under the SIL Open Font License. Independent comparison. Rankings do not use referral data.
 
 Each source is validated independently. Failed checks keep that source's last verified values and timestamp, flag the page and report the failure in Actions. A snapshot older than 24 hours also shows a warning. The build embeds the snapshot in `site/index.html`, publishes `site/data.json` and commits a fallback snapshot only when the data changes. Pull requests run offline data tests without deployment or write permissions.
+
+## Optional referral links
+
+All links are ordinary links by default. To enable a referral, put your public invitation URL in the matching field of [web/referrals.json](web/referrals.json) and publish a build. Use only links the program allows you to share publicly. Never put keys, account details or private invitation tokens in this public file.
+
+[OpenKodo](https://openkodo.ai/docs/billing) lists an invite link under Console → Invite. Availability and terms vary. A configured HTTPS link must belong to the provider’s domain. The model panel labels referral links and the potential benefit alongside the ordinary link. Price citations, sorting, tie handling and the frontier are independent of this file.
 
 ## Run locally
 

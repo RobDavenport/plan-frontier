@@ -1,6 +1,6 @@
 import { formatMoney, formatMultiplier, UNITS, METRICS } from './model.js';
 import { clamp, neutral, scale, ticks, limitPan, zoomAt, boundsFor, project3d, placeLabels } from './geometry.js';
-import { escape as esc, shortName, legend, pointCaption, badge } from './ui.js';
+import { escape as esc, shortName, legend, routeGroup, pointCaption, badge } from './ui.js';
 
 const pt = n => Math.round(n * 10) / 10;
 const attr = p => pt(p.x) + ',' + pt(p.y);
@@ -105,7 +105,7 @@ function spatial(selection, state, c, b) {
     const pos = project(a,v,d), bottom = project(a,0,d);
     if (p.front || p.pinned) {
       edges.push([pos,bottom]);
-      area+='<g class="'+p.group+'">'+line(pos,bottom,'stem')+
+      area+='<g class="'+routeGroup(p)+'">'+line(pos,bottom,'stem')+
         '<ellipse class="foot" rx="3.5" ry="2.2" cx="'+pt(bottom.x)+'" cy="'+pt(bottom.y)+'"/></g>';
     }
     const cost=axisLine[0](a), score=axisLine[1](v), speed=axisLine[2](d);
@@ -150,7 +150,7 @@ function limitCaptions(marks, small, space, winners) {
 function dotMarkup(mark, metric) {
   const {i,x,y,front,p} = mark;
   const colour = front || p.pinned ? 'var(--route-color)' : 'var(--ghost)';
-  return '<g transform="translate(' + pt(x) + ' ' + pt(y) + ')" class="marker ' + p.group +
+  return '<g transform="translate(' + pt(x) + ' ' + pt(y) + ')" class="marker ' + p.group+(routeGroup(p)==='tied'?' tied':'') +
     (front?' main-dot':' secondary-dot')+(p.pinned?' pinned-dot':'')+'" role="button" tabindex="0" data-index="' + i +
     '" aria-label="' + esc(pointCaption(p,metric)) + '">' +
     '<circle class="halo" r="' + (front ? 12 : 9) + '" fill="' + colour + '"/>' +

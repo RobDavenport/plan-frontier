@@ -13,6 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from benchmarks import load_release, release_ids
+from direct import FEEDS, load_direct
 from indices import SERIES, load_index, validate
 from other_plans import command_plans, openkodo
 from providers import command_code, number, opencode
@@ -110,6 +111,8 @@ def assemble(prior, timestamp, read=fetch):
         previous = prior.get(name)
         if name == "bench":
             part = benchmarks(read, today, previous)
+        elif name in FEEDS:
+            part = load_direct(name, read, previous)
         elif name in SERIES:
             part = load_index(name, read, today)
         else:
@@ -119,7 +122,7 @@ def assemble(prior, timestamp, read=fetch):
         return {**part, "checked": timestamp}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        futures = {name: pool.submit(source, name) for name in (*MIN_OFFERS, "bench", *SERIES)}
+        futures = {name: pool.submit(source, name) for name in (*MIN_OFFERS, "bench", *SERIES, *FEEDS)}
         for name, future in futures.items():
             try:
                 output[name] = future.result()
@@ -138,6 +141,8 @@ def assemble(prior, timestamp, read=fetch):
                 output["stale"].append(name)
     rows = [r for k in MIN_OFFERS for r in output[k]["offers"]]
     matched = subscription_matches(output)
+    direct = set().union(*(output[n]["rates"] for n in FEEDS))
+    print(f"{len(direct.intersection(r['key'] for r in rows))} models matched to direct API prices")
     print(f"{len(rows)} offers, {len(matched)} subscription models on the latest benchmark")
     for name in SERIES:
         print(f"{name}: {len(output[name]['scores'])} models matched")

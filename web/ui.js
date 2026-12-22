@@ -32,13 +32,17 @@ export function icon(name, size = 16) {
   return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + paths[name] + '"/></svg>';
 }
 export const dot = group => '<span class="dot ' + group + '"></span>';
-export const planName = r => PLANS[r.plan].short;
+export const planName = r => r.vendor ? r.vendor+' direct' : PLANS[r.plan].short;
 export function names(p) {
   // Equal coordinates do not imply equal fees, usage caps, or even equal
   // costs on the speed/score projection. Label one consistent offer.
   return [...new Set((p.alternatives || [p]).filter(r => r.key === p.key &&
     r.cost === p.cost && r.fee === p.fee && r.allowance === p.allowance).map(r =>
-    r.group === 'api' ? 'PAYG' : planName(r)))];
+    planName(r)))].sort((a,b)=>a.localeCompare(b,'en'));
+}
+
+export function routeGroup(p) {
+  return p.alternatives && names(p).length>1 ? 'tied' : p.group;
 }
 
 export function shortName(r) {
@@ -47,13 +51,13 @@ export function shortName(r) {
 
 export function legend(p, compact = false) {
   const groups = names(p);
-  const labels = compact && groups.length > 2 ? groups[0] + ' +' + (groups.length - 1) : groups.join(' / ');
+  const labels = compact && groups.length > 2 ? groups.length+' tied rates' : groups.join(' / ');
   return labels;
 }
 
 export function badge(p, compact = false) {
   const tag = p.alternatives ? legend(p, compact) : planName(p);
-  return '<span class="route">' + dot(p.group) + escape(tag) + '</span>';
+  return '<span class="route">' + dot(routeGroup(p)) + escape(tag) + '</span>';
 }
 
 export function pointCaption(p, metric) {

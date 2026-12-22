@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked": "2026-12-22T10:06:32Z",
+  "checked": "2026-12-22T10:46:20Z",
   "stale": [],
   "opencode": {
     "fees": {
@@ -1669,7 +1669,7 @@
       "https://opencode.ai/inference/v1/models",
       "https://opencode.ai/docs/console/go/"
     ],
-    "checked": "2026-12-22T10:06:32Z"
+    "checked": "2026-12-22T10:46:20Z"
   },
   "command": {
     "fees": {
@@ -3673,7 +3673,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-22T10:06:32Z"
+    "checked": "2026-12-22T10:46:20Z"
   },
   "commandPlans": {
     "fees": {
@@ -9727,7 +9727,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-22T10:06:32Z"
+    "checked": "2026-12-22T10:46:20Z"
   },
   "openkodo": {
     "fees": {
@@ -10572,7 +10572,7 @@
       "https://openkodo.ai/docs/billing",
       "https://openkodo.ai/pricing"
     ],
-    "checked": "2026-12-22T10:06:32Z"
+    "checked": "2026-12-22T10:46:20Z"
   },
   "bench": {
     "releases": [
@@ -12396,7 +12396,7 @@
       }
     ],
     "credit": "LiveBench, LiveBench 2.0 (CC BY 4.0)",
-    "checked": "2026-12-22T10:06:32Z"
+    "checked": "2026-12-22T10:46:20Z"
   },
   "agent": {
     "scores": {
@@ -12759,7 +12759,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/agent_capability",
     "category": "code",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T10:06:32Z"
+    "checked": "2026-12-22T10:46:20Z"
   },
   "webdev": {
     "scores": {
@@ -13278,7 +13278,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/webdev",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T10:06:32Z"
+    "checked": "2026-12-22T10:46:20Z"
   },
   "text": {
     "scores": {
@@ -13743,7 +13743,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/text_style_control",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T10:06:32Z"
+    "checked": "2026-12-22T10:46:20Z"
   },
   "epoch": {
     "scores": {
@@ -14276,6 +14276,1873 @@
     },
     "source": "https://epoch.ai/data/eci_scores.csv",
     "credit": "Epoch AI, Epoch Capabilities Index (CC BY)",
-    "checked": "2026-12-22T10:06:32Z"
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directAlibaba": {
+    "vendor": "Alibaba Cloud",
+    "page": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+    "rates": {
+      "qwen-3-5-flash": {
+        "model": "qwen3.5-flash",
+        "tiers": [
+          {
+            "tier": "International · ≤1M",
+            "input": 0.1,
+            "output": 0.4,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      },
+      "qwen-3-5-plus": {
+        "model": "qwen3.5-plus",
+        "tiers": [
+          {
+            "tier": "International · ≤256K",
+            "input": 0.4,
+            "output": 2.4,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          },
+          {
+            "tier": "International · 256K–1M",
+            "input": 0.5,
+            "output": 3.0,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      },
+      "qwen-3-6-flash": {
+        "model": "qwen3.6-flash",
+        "tiers": [
+          {
+            "tier": "International · ≤256K",
+            "input": 0.25,
+            "output": 1.5,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          },
+          {
+            "tier": "International · 256K–1M",
+            "input": 1.0,
+            "output": 4.0,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      },
+      "qwen-3-6-plus": {
+        "model": "qwen3.6-plus",
+        "tiers": [
+          {
+            "tier": "International · ≤256K",
+            "input": 0.5,
+            "output": 3.0,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          },
+          {
+            "tier": "International · 256K–1M",
+            "input": 2.0,
+            "output": 6.0,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      },
+      "qwen-3-7-flash": {
+        "model": "qwen3.7-flash",
+        "tiers": [
+          {
+            "tier": "International · ≤32K",
+            "input": 0.03,
+            "output": 0.13,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          },
+          {
+            "tier": "International · 32K–256K",
+            "input": 0.1,
+            "output": 0.4,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          },
+          {
+            "tier": "International · 256K–1M",
+            "input": 0.2,
+            "output": 0.8,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      },
+      "qwen-3-7-max": {
+        "model": "qwen3.7-max",
+        "tiers": [
+          {
+            "tier": "International · ≤1M",
+            "input": 2.5,
+            "output": 7.5,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      },
+      "qwen-3-8-flash": {
+        "model": "qwen3.8-flash",
+        "tiers": [
+          {
+            "tier": "International · ≤1M",
+            "input": 0.15,
+            "output": 0.47,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      },
+      "qwen-3-8-max": {
+        "model": "qwen3.8-max",
+        "tiers": [
+          {
+            "tier": "International · ≤1M",
+            "input": 2.0,
+            "output": 6.0,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      },
+      "qwen-3-8-max-0902": {
+        "model": "qwen3.8-max-0902",
+        "tiers": [
+          {
+            "tier": "International · ≤1M",
+            "input": 2.0,
+            "output": 6.0,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      },
+      "qwen-3-8-omni-flash": {
+        "model": "qwen3.8-omni-flash",
+        "tiers": [
+          {
+            "tier": "International",
+            "input": 0.15,
+            "output": 0.47,
+            "cache": 0.016
+          }
+        ]
+      },
+      "qwen-4-max": {
+        "model": "qwen4-max",
+        "tiers": [
+          {
+            "tier": "International · ≤1M",
+            "input": 1.5,
+            "output": 4.5,
+            "cache": null,
+            "note": "Cache discounts vary by cache type. No exact rate verified."
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directAnthropic": {
+    "vendor": "Anthropic",
+    "page": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "rates": {
+      "claude-fable-5": {
+        "model": "Claude Fable 5",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 10.0,
+            "output": 50.0,
+            "cache": 1.0,
+            "write": {
+              "5m": 12.5,
+              "1h": 20.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-fable-5-1": {
+        "model": "Claude Fable 5.1",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 10.0,
+            "output": 50.0,
+            "cache": 0.25,
+            "write": {
+              "5m": 12.5,
+              "1h": 20.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-fable-5-2": {
+        "model": "Claude Fable 5.2",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 8.0,
+            "output": 40.0,
+            "cache": 0.2,
+            "write": {
+              "5m": 10.0,
+              "1h": 16.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-haiku-4-5": {
+        "model": "Claude Haiku 4.5",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.0,
+            "output": 5.0,
+            "cache": 0.1,
+            "write": {
+              "5m": 1.25,
+              "1h": 2.0
+            }
+          }
+        ]
+      },
+      "claude-haiku-5-5": {
+        "model": "Claude Haiku 5.5",
+        "tiers": [
+          {
+            "tier": "≤100K input",
+            "input": 0.1,
+            "output": 0.5,
+            "cache": 0.01,
+            "write": {
+              "5m": 0.125,
+              "1h": 0.2
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          },
+          {
+            "tier": ">100K input",
+            "input": 0.5,
+            "output": 2.5,
+            "cache": 0.05,
+            "write": {
+              "5m": 0.625,
+              "1h": 1.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-opus-4-5": {
+        "model": "Claude Opus 4.5",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 5.0,
+            "output": 25.0,
+            "cache": 0.5,
+            "write": {
+              "5m": 6.25,
+              "1h": 10.0
+            }
+          }
+        ]
+      },
+      "claude-opus-4-6": {
+        "model": "Claude Opus 4.6",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 5.0,
+            "output": 25.0,
+            "cache": 0.5,
+            "write": {
+              "5m": 6.25,
+              "1h": 10.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-opus-4-7": {
+        "model": "Claude Opus 4.7",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 5.0,
+            "output": 25.0,
+            "cache": 0.5,
+            "write": {
+              "5m": 6.25,
+              "1h": 10.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-opus-4-8": {
+        "model": "Claude Opus 4.8",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 5.0,
+            "output": 25.0,
+            "cache": 0.5,
+            "write": {
+              "5m": 6.25,
+              "1h": 10.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-opus-5": {
+        "model": "Claude Opus 5",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 5.0,
+            "output": 25.0,
+            "cache": 0.5,
+            "write": {
+              "5m": 6.25,
+              "1h": 10.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-opus-5-5": {
+        "model": "Claude Opus 5.5",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 4.0,
+            "output": 20.0,
+            "cache": 0.2,
+            "write": {
+              "5m": 5.0,
+              "1h": 8.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-opus-5-6": {
+        "model": "Claude Opus 5.6",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 4.0,
+            "output": 20.0,
+            "cache": 0.2,
+            "write": {
+              "5m": 5.0,
+              "1h": 8.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-sonnet-4-6": {
+        "model": "Claude Sonnet 4.6",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 3.0,
+            "output": 15.0,
+            "cache": 0.3,
+            "write": {
+              "5m": 3.75,
+              "1h": 6.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-sonnet-5": {
+        "model": "Claude Sonnet 5",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 2.0,
+            "output": 10.0,
+            "cache": 0.2,
+            "write": {
+              "5m": 2.5,
+              "1h": 4.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-sonnet-5-5": {
+        "model": "Claude Sonnet 5.5",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 2.0,
+            "output": 10.0,
+            "cache": 0.1,
+            "write": {
+              "5m": 2.5,
+              "1h": 4.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      },
+      "claude-sonnet-5-6": {
+        "model": "Claude Sonnet 5.6",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 2.0,
+            "output": 10.0,
+            "cache": 0.1,
+            "write": {
+              "5m": 2.5,
+              "1h": 4.0
+            },
+            "note": "Global rate. US-only inference adds 10% where available."
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directDeepSeek": {
+    "vendor": "DeepSeek",
+    "page": "https://api-docs.deepseek.com/quick_start/pricing/",
+    "rates": {
+      "deepseek-v-4-1-flash-1214": {
+        "model": "DeepSeek-V4.1-Flash-1214",
+        "tiers": [
+          {
+            "tier": "Off-peak",
+            "input": 0.15,
+            "output": 0.6,
+            "cache": 0.003,
+            "peakOnly": false,
+            "note": "Peak hours use UTC weekdays, excluding Chinese public holidays."
+          },
+          {
+            "tier": "Peak",
+            "input": 0.3,
+            "output": 1.2,
+            "cache": 0.006,
+            "peakOnly": true,
+            "note": "Peak hours use UTC weekdays, excluding Chinese public holidays."
+          }
+        ]
+      },
+      "deepseek-v-4-pro-0813": {
+        "model": "DeepSeek-V4-Pro-0813",
+        "tiers": [
+          {
+            "tier": "Off-peak",
+            "input": 0.66,
+            "output": 1.98,
+            "cache": 0.022,
+            "peakOnly": false,
+            "note": "Peak hours use UTC weekdays, excluding Chinese public holidays."
+          },
+          {
+            "tier": "Peak",
+            "input": 1.32,
+            "output": 3.96,
+            "cache": 0.044,
+            "peakOnly": true,
+            "note": "Peak hours use UTC weekdays, excluding Chinese public holidays."
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directGoogle": {
+    "vendor": "Google",
+    "page": "https://aistudio.google.com/docs/pricing",
+    "rates": {
+      "gemini-2-5-flash-lite": {
+        "model": "gemini-2.5-flash-lite",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.1,
+            "output": 0.4,
+            "cache": 0.01,
+            "note": "Storage $1.00 per million cached tokens per hour."
+          }
+        ]
+      },
+      "gemini-3-1-flash-lite": {
+        "model": "gemini-3.1-flash-lite",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.25,
+            "output": 1.5,
+            "cache": 0.025,
+            "note": "Storage $1.00 per million cached tokens per hour."
+          }
+        ]
+      },
+      "gemini-3-5-flash-lite": {
+        "model": "gemini-3.5-flash-lite",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.3,
+            "output": 2.5,
+            "cache": 0.03,
+            "note": "Storage $1.00 per million cached tokens per hour."
+          }
+        ]
+      },
+      "gemini-3-6-flash": {
+        "model": "gemini-3.6-flash",
+        "tiers": [
+          {
+            "tier": "Through Dec 2026",
+            "input": 0.75,
+            "output": 3.75,
+            "cache": 0.075,
+            "until": "2027-01-01T00:00:00Z",
+            "note": "Storage $0.50 per million cached tokens per hour."
+          },
+          {
+            "tier": "From Jan 2027",
+            "input": 1.5,
+            "output": 7.5,
+            "cache": 0.15,
+            "note": "Storage $1.00 per million cached tokens per hour."
+          }
+        ]
+      },
+      "gemini-3-8-flash": {
+        "model": "gemini-3.8-flash",
+        "tiers": [
+          {
+            "tier": "Through Dec 2026",
+            "input": 0.75,
+            "output": 3.75,
+            "cache": 0.075,
+            "until": "2027-01-01T00:00:00Z",
+            "note": "Storage $0.50 per million cached tokens per hour."
+          },
+          {
+            "tier": "From Jan 2027",
+            "input": 1.5,
+            "output": 7.5,
+            "cache": 0.15,
+            "note": "Storage $1.00 per million cached tokens per hour."
+          }
+        ]
+      },
+      "gemini-4-carbon": {
+        "model": "gemini-4-carbon",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 4.0,
+            "output": 20.0,
+            "cache": 0.2,
+            "note": "Implicit cache only."
+          }
+        ]
+      },
+      "gemini-4-hydrogen": {
+        "model": "gemini-4-hydrogen",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.5,
+            "output": 7.5,
+            "cache": 0.075,
+            "note": "Implicit cache only."
+          }
+        ]
+      },
+      "gemini-4-neon": {
+        "model": "gemini-4-neon",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 3.0,
+            "output": 15.0,
+            "cache": 0.15,
+            "note": "Implicit cache only."
+          }
+        ]
+      },
+      "gemini-helium": {
+        "model": "gemini-helium",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.5,
+            "output": 7.5,
+            "cache": 0.075,
+            "note": "Implicit cache only."
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directMeta": {
+    "vendor": "Meta",
+    "page": "https://dev.meta.ai/docs/pricing-rate-limits",
+    "rates": {
+      "muse-ember-1-0": {
+        "model": "muse-ember-1.0",
+        "tiers": [
+          {
+            "tier": "≤200K input",
+            "input": 0.1,
+            "output": 0.5,
+            "cache": 0.004
+          },
+          {
+            "tier": ">200K input",
+            "input": 0.3,
+            "output": 1.5,
+            "cache": 0.012
+          }
+        ]
+      },
+      "muse-ember-1-1": {
+        "model": "muse-ember-1.1",
+        "tiers": [
+          {
+            "tier": "Standard mode",
+            "input": 0.07,
+            "output": 0.35,
+            "cache": 0.002
+          }
+        ]
+      },
+      "muse-spark-1-1": {
+        "model": "muse-spark-1.1",
+        "tiers": [
+          {
+            "tier": "Standard mode",
+            "input": 1.25,
+            "output": 4.25,
+            "cache": 0.15
+          }
+        ]
+      },
+      "muse-spark-1-2": {
+        "model": "muse-spark-1.2",
+        "tiers": [
+          {
+            "tier": "Standard mode",
+            "input": 1.25,
+            "output": 4.25,
+            "cache": 0.15
+          }
+        ]
+      },
+      "muse-spark-1-3": {
+        "model": "muse-spark-1.3",
+        "tiers": [
+          {
+            "tier": "Standard mode",
+            "input": 1.25,
+            "output": 4.25,
+            "cache": 0.15
+          }
+        ]
+      },
+      "muse-wonder-1-0": {
+        "model": "muse-wonder-1.0",
+        "tiers": [
+          {
+            "tier": "Standard mode",
+            "input": 4.0,
+            "output": 20.0,
+            "cache": 0.2
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directMiniMax": {
+    "vendor": "MiniMax",
+    "page": "https://platform.minimax.io/docs/pricing/overview",
+    "rates": {
+      "minimax-m-3-1-flash": {
+        "model": "MiniMax-M3.1-Flash",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.15,
+            "output": 0.6,
+            "cache": 0.015
+          }
+        ]
+      },
+      "minimax-m-4": {
+        "model": "MiniMax-M4",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.8,
+            "output": 3.1,
+            "cache": 0.05
+          },
+          {
+            "tier": "US via partners",
+            "input": 1.2,
+            "output": 4.65,
+            "cache": 0.075
+          }
+        ]
+      },
+      "minimax-m-4-highspeed": {
+        "model": "MiniMax-M4-Highspeed",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.6,
+            "output": 6.2,
+            "cache": 0.1
+          },
+          {
+            "tier": "US via partners",
+            "input": 2.4,
+            "output": 9.3,
+            "cache": 0.15
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directMistral": {
+    "vendor": "Mistral",
+    "page": "https://docs.mistral.ai/inference/pricing",
+    "rates": {
+      "mistral-5-flash": {
+        "model": "Mistral 5 Flash",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.21,
+            "output": 0.6,
+            "cache": 0.025
+          }
+        ]
+      },
+      "mistral-5-nano": {
+        "model": "Mistral 5 Nano",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.105,
+            "output": 0.3,
+            "cache": 0.0125
+          }
+        ]
+      },
+      "mistral-large-4": {
+        "model": "Mistral Large 4",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.7,
+            "output": 2.1,
+            "cache": 0.07
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directMoonshot": {
+    "vendor": "Moonshot AI",
+    "page": "https://platform.kimi.ai/docs/pricing/chat",
+    "rates": {
+      "kimi-k-3": {
+        "model": "kimi-k3",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 3.0,
+            "output": 15.0,
+            "cache": 0.3,
+            "write": {
+              "5m": 3.0,
+              "1h": 6.0
+            },
+            "note": "Availability depends on account tier."
+          }
+        ]
+      },
+      "kimi-k-3-1-pro": {
+        "model": "kimi-k3.1-pro",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 2.0,
+            "output": 10.0,
+            "cache": 0.2,
+            "write": {
+              "5m": 2.0,
+              "1h": 4.0
+            },
+            "note": "Availability depends on account tier."
+          }
+        ]
+      },
+      "kimi-k-3-1-pro-highspeed": {
+        "model": "kimi-k3.1-pro-highspeed",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 4.0,
+            "output": 20.0,
+            "cache": 0.2,
+            "write": {
+              "5m": 4.0,
+              "1h": 8.0
+            },
+            "note": "Availability depends on account tier."
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directOpenAI": {
+    "vendor": "OpenAI",
+    "page": "https://developers.openai.com/api/docs/pricing",
+    "rates": {
+      "gpt-5-1": {
+        "model": "gpt-5.1",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.25,
+            "output": 10.0,
+            "cache": 0.125
+          },
+          {
+            "tier": "Fast",
+            "input": 2.5,
+            "output": 20.0,
+            "cache": 0.25
+          }
+        ]
+      },
+      "gpt-5-2": {
+        "model": "gpt-5.2",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.75,
+            "output": 14.0,
+            "cache": 0.175
+          },
+          {
+            "tier": "Fast",
+            "input": 3.5,
+            "output": 28.0,
+            "cache": 0.35
+          }
+        ]
+      },
+      "gpt-5-2-pro": {
+        "model": "gpt-5.2-pro",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 21.0,
+            "output": 168.0,
+            "cache": null
+          }
+        ]
+      },
+      "gpt-5-3-codex": {
+        "model": "gpt-5.3-codex",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.75,
+            "output": 14.0,
+            "cache": 0.175
+          }
+        ]
+      },
+      "gpt-5-4": {
+        "model": "gpt-5.4",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 2.5,
+            "output": 15.0,
+            "cache": 0.25
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 5.0,
+            "output": 22.5,
+            "cache": 0.5
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 5.0,
+            "output": 30.0,
+            "cache": 0.5
+          }
+        ]
+      },
+      "gpt-5-4-mini": {
+        "model": "gpt-5.4-mini",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.75,
+            "output": 4.5,
+            "cache": 0.075
+          },
+          {
+            "tier": "Fast",
+            "input": 1.5,
+            "output": 9.0,
+            "cache": 0.15
+          }
+        ]
+      },
+      "gpt-5-4-nano": {
+        "model": "gpt-5.4-nano",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.2,
+            "output": 1.25,
+            "cache": 0.02
+          }
+        ]
+      },
+      "gpt-5-4-pro": {
+        "model": "gpt-5.4-pro",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 30.0,
+            "output": 180.0,
+            "cache": null
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 60.0,
+            "output": 270.0,
+            "cache": null
+          }
+        ]
+      },
+      "gpt-5-5": {
+        "model": "gpt-5.5",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 5.0,
+            "output": 30.0,
+            "cache": 0.5
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 10.0,
+            "output": 45.0,
+            "cache": 1.0
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 12.5,
+            "output": 75.0,
+            "cache": 1.25
+          }
+        ]
+      },
+      "gpt-5-5-pro": {
+        "model": "gpt-5.5-pro",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 30.0,
+            "output": 180.0,
+            "cache": null
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 60.0,
+            "output": 270.0,
+            "cache": null
+          }
+        ]
+      },
+      "gpt-5-6-luna": {
+        "model": "gpt-5.6-luna",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 0.2,
+            "output": 1.2,
+            "cache": 0.02,
+            "write": {
+              "30m": 0.25,
+              "12h": 0.5
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 0.4,
+            "output": 1.8,
+            "cache": 0.04,
+            "write": {
+              "30m": 0.5,
+              "12h": 1.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 0.4,
+            "output": 2.4,
+            "cache": 0.04,
+            "write": {
+              "30m": 0.5,
+              "12h": 1.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 0.8,
+            "output": 3.6,
+            "cache": 0.08,
+            "write": {
+              "30m": 1.0,
+              "12h": 2.0
+            }
+          }
+        ]
+      },
+      "gpt-5-6-sol": {
+        "model": "gpt-5.6-sol",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 5.0,
+            "output": 30.0,
+            "cache": 0.5,
+            "write": {
+              "30m": 6.25,
+              "12h": 12.5
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 10.0,
+            "output": 45.0,
+            "cache": 1.0,
+            "write": {
+              "30m": 12.5,
+              "12h": 25.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 10.0,
+            "output": 60.0,
+            "cache": 1.0,
+            "write": {
+              "30m": 12.5,
+              "12h": 25.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 20.0,
+            "output": 90.0,
+            "cache": 2.0,
+            "write": {
+              "30m": 25.0,
+              "12h": 50.0
+            }
+          }
+        ]
+      },
+      "gpt-5-6-terra": {
+        "model": "gpt-5.6-terra",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 2.0,
+            "output": 12.0,
+            "cache": 0.2,
+            "write": {
+              "30m": 2.5,
+              "12h": 5.0
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 4.0,
+            "output": 18.0,
+            "cache": 0.4,
+            "write": {
+              "30m": 5.0,
+              "12h": 10.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 4.0,
+            "output": 24.0,
+            "cache": 0.4,
+            "write": {
+              "30m": 5.0,
+              "12h": 10.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 8.0,
+            "output": 36.0,
+            "cache": 0.8,
+            "write": {
+              "30m": 10.0,
+              "12h": 20.0
+            }
+          }
+        ]
+      },
+      "gpt-6-1-sol": {
+        "model": "gpt-6.1-sol",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 2.0,
+            "output": 10.0,
+            "cache": 0.1,
+            "write": {
+              "30m": 2.5,
+              "12h": 5.0
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 4.0,
+            "output": 15.0,
+            "cache": 0.2,
+            "write": {
+              "30m": 5.0,
+              "12h": 10.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 4.0,
+            "output": 20.0,
+            "cache": 0.2,
+            "write": {
+              "30m": 5.0,
+              "12h": 10.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 8.0,
+            "output": 30.0,
+            "cache": 0.4,
+            "write": {
+              "30m": 10.0,
+              "12h": 20.0
+            }
+          },
+          {
+            "tier": "Ultrafast · ≤272K",
+            "input": 12.0,
+            "output": 60.0,
+            "cache": 0.6,
+            "write": {
+              "30m": 15.0,
+              "12h": 30.0
+            }
+          },
+          {
+            "tier": "Ultrafast · >272K",
+            "input": 24.0,
+            "output": 90.0,
+            "cache": 1.2,
+            "write": {
+              "30m": 30.0,
+              "12h": 60.0
+            }
+          }
+        ]
+      },
+      "gpt-6-1-terra": {
+        "model": "gpt-6.1-terra",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 1.0,
+            "output": 5.0,
+            "cache": 0.05,
+            "write": {
+              "30m": 1.25,
+              "12h": 2.5
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 2.0,
+            "output": 7.5,
+            "cache": 0.1,
+            "write": {
+              "30m": 2.5,
+              "12h": 5.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 2.0,
+            "output": 10.0,
+            "cache": 0.1,
+            "write": {
+              "30m": 2.5,
+              "12h": 5.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 4.0,
+            "output": 15.0,
+            "cache": 0.2,
+            "write": {
+              "30m": 5.0,
+              "12h": 10.0
+            }
+          }
+        ]
+      },
+      "gpt-6-2-astra": {
+        "model": "gpt-6.2-astra",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 8.0,
+            "output": 40.0,
+            "cache": 0.4,
+            "write": {
+              "30m": 10.0,
+              "12h": 20.0
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 16.0,
+            "output": 60.0,
+            "cache": 0.8,
+            "write": {
+              "30m": 20.0,
+              "12h": 40.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 16.0,
+            "output": 80.0,
+            "cache": 0.8,
+            "write": {
+              "30m": 20.0,
+              "12h": 40.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 32.0,
+            "output": 120.0,
+            "cache": 1.6,
+            "write": {
+              "30m": 40.0,
+              "12h": 80.0
+            }
+          },
+          {
+            "tier": "Ultrafast · ≤272K",
+            "input": 24.0,
+            "output": 120.0,
+            "cache": 1.2,
+            "write": {
+              "30m": 30.0,
+              "12h": 60.0
+            },
+            "note": "Promotional Ultrafast pricing through 28 Feb 2027 Pacific time."
+          },
+          {
+            "tier": "Ultrafast · >272K",
+            "input": 48.0,
+            "output": 180.0,
+            "cache": 2.4,
+            "write": {
+              "30m": 60.0,
+              "12h": 120.0
+            },
+            "note": "Promotional Ultrafast pricing through 28 Feb 2027 Pacific time."
+          }
+        ]
+      },
+      "gpt-6-2-sol": {
+        "model": "gpt-6.2-sol",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 2.0,
+            "output": 10.0,
+            "cache": 0.1,
+            "write": {
+              "30m": 2.5,
+              "12h": 5.0
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 4.0,
+            "output": 15.0,
+            "cache": 0.2,
+            "write": {
+              "30m": 5.0,
+              "12h": 10.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 4.0,
+            "output": 20.0,
+            "cache": 0.2,
+            "write": {
+              "30m": 5.0,
+              "12h": 10.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 8.0,
+            "output": 30.0,
+            "cache": 0.4,
+            "write": {
+              "30m": 10.0,
+              "12h": 20.0
+            }
+          },
+          {
+            "tier": "Ultrafast · ≤272K",
+            "input": 6.0,
+            "output": 30.0,
+            "cache": 0.3,
+            "write": {
+              "30m": 7.5,
+              "12h": 15.0
+            },
+            "note": "Promotional Ultrafast pricing through 28 Feb 2027 Pacific time."
+          },
+          {
+            "tier": "Ultrafast · >272K",
+            "input": 12.0,
+            "output": 45.0,
+            "cache": 0.6,
+            "write": {
+              "30m": 15.0,
+              "12h": 30.0
+            },
+            "note": "Promotional Ultrafast pricing through 28 Feb 2027 Pacific time."
+          }
+        ]
+      },
+      "gpt-6-3-astra": {
+        "model": "gpt-6.3-astra",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 8.0,
+            "output": 40.0,
+            "cache": 0.4,
+            "write": {
+              "30m": 10.0,
+              "12h": 20.0
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 16.0,
+            "output": 60.0,
+            "cache": 0.8,
+            "write": {
+              "30m": 20.0,
+              "12h": 40.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 16.0,
+            "output": 80.0,
+            "cache": 0.8,
+            "write": {
+              "30m": 20.0,
+              "12h": 40.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 32.0,
+            "output": 120.0,
+            "cache": 1.6,
+            "write": {
+              "30m": 40.0,
+              "12h": 80.0
+            }
+          }
+        ]
+      },
+      "gpt-6-astra": {
+        "model": "gpt-6-astra",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 10.0,
+            "output": 50.0,
+            "cache": 1.0,
+            "write": {
+              "30m": 12.5,
+              "12h": 25.0
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 20.0,
+            "output": 75.0,
+            "cache": 2.0,
+            "write": {
+              "30m": 25.0,
+              "12h": 50.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 20.0,
+            "output": 100.0,
+            "cache": 2.0,
+            "write": {
+              "30m": 25.0,
+              "12h": 50.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 40.0,
+            "output": 150.0,
+            "cache": 4.0,
+            "write": {
+              "30m": 50.0,
+              "12h": 100.0
+            }
+          },
+          {
+            "tier": "Ultrafast · ≤272K",
+            "input": 60.0,
+            "output": 300.0,
+            "cache": 6.0,
+            "write": {
+              "30m": 75.0,
+              "12h": 150.0
+            }
+          },
+          {
+            "tier": "Ultrafast · >272K",
+            "input": 120.0,
+            "output": 450.0,
+            "cache": 12.0,
+            "write": {
+              "30m": 150.0,
+              "12h": 300.0
+            }
+          }
+        ]
+      },
+      "gpt-6-luna": {
+        "model": "gpt-6-luna",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 0.1,
+            "output": 0.5,
+            "cache": 0.01,
+            "write": {
+              "30m": 0.125,
+              "12h": 0.25
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 0.2,
+            "output": 0.75,
+            "cache": 0.02,
+            "write": {
+              "30m": 0.25,
+              "12h": 0.5
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 0.2,
+            "output": 1.0,
+            "cache": 0.02,
+            "write": {
+              "30m": 0.25,
+              "12h": 0.5
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 0.4,
+            "output": 1.5,
+            "cache": 0.04,
+            "write": {
+              "30m": 0.5,
+              "12h": 1.0
+            }
+          }
+        ]
+      },
+      "gpt-6-sol": {
+        "model": "gpt-6-sol",
+        "tiers": [
+          {
+            "tier": "Standard · ≤272K",
+            "input": 2.0,
+            "output": 10.0,
+            "cache": 0.2,
+            "write": {
+              "30m": 2.5,
+              "12h": 5.0
+            }
+          },
+          {
+            "tier": "Standard · >272K",
+            "input": 4.0,
+            "output": 15.0,
+            "cache": 0.4,
+            "write": {
+              "30m": 5.0,
+              "12h": 10.0
+            }
+          },
+          {
+            "tier": "Fast · ≤272K",
+            "input": 4.0,
+            "output": 20.0,
+            "cache": 0.4,
+            "write": {
+              "30m": 5.0,
+              "12h": 10.0
+            }
+          },
+          {
+            "tier": "Fast · >272K",
+            "input": 8.0,
+            "output": 30.0,
+            "cache": 0.8,
+            "write": {
+              "30m": 10.0,
+              "12h": 20.0
+            }
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directSubQ": {
+    "vendor": "SubQ",
+    "page": "https://docs.subq.ai/using-the-api/models",
+    "rates": {
+      "subq-savant-1-4": {
+        "model": "subq-savant-1.4",
+        "tiers": [
+          {
+            "tier": "50% promotion",
+            "input": 0.05,
+            "output": 0.25,
+            "cache": 0.005,
+            "until": "2026-12-28T08:00:00Z",
+            "note": "Until 27 Dec 2026, 11:59 pm PST. Availability depends on your account."
+          },
+          {
+            "tier": "Standard",
+            "input": 0.1,
+            "output": 0.5,
+            "cache": 0.01,
+            "note": "List rates before the published 50% discount."
+          }
+        ]
+      },
+      "subq-savant-1-5": {
+        "model": "subq-savant-1.5",
+        "tiers": [
+          {
+            "tier": "50% promotion",
+            "input": 0.05,
+            "output": 0.25,
+            "cache": 0.005,
+            "until": "2026-12-28T08:00:00Z",
+            "note": "Until 27 Dec 2026, 11:59 pm PST. Availability depends on your account."
+          },
+          {
+            "tier": "Standard",
+            "input": 0.1,
+            "output": 0.5,
+            "cache": 0.01,
+            "note": "List rates before the published 50% discount."
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directTinker": {
+    "vendor": "Thinking Machines",
+    "page": "https://thinkingmachines.ai/tinker/pricing/",
+    "rates": {
+      "inkling-2-mini": {
+        "model": "Inkling 2 Mini",
+        "tiers": [
+          {
+            "tier": "64K serving",
+            "input": 0.15,
+            "output": 0.5,
+            "cache": 0.015
+          },
+          {
+            "tier": "256K serving",
+            "input": 0.15,
+            "output": 0.5,
+            "cache": 0.015
+          }
+        ]
+      },
+      "inkling-2-small": {
+        "model": "Inkling 2 Small",
+        "tiers": [
+          {
+            "tier": "64K serving",
+            "input": 0.3,
+            "output": 1.0,
+            "cache": 0.03
+          },
+          {
+            "tier": "256K serving",
+            "input": 0.3,
+            "output": 1.0,
+            "cache": 0.03
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directGrok": {
+    "vendor": "Grok",
+    "page": "https://docs.grok.com/developers/models",
+    "rates": {
+      "grok-4-3": {
+        "model": "grok-4.3",
+        "tiers": [
+          {
+            "tier": "<200K input",
+            "input": 1.25,
+            "output": 2.5,
+            "cache": 0.2
+          },
+          {
+            "tier": "≥200K input",
+            "input": 2.5,
+            "output": 5.0,
+            "cache": 0.4
+          }
+        ]
+      },
+      "grok-4-5": {
+        "model": "grok-4.5",
+        "tiers": [
+          {
+            "tier": "<200K input",
+            "input": 2.0,
+            "output": 6.0,
+            "cache": 0.3
+          },
+          {
+            "tier": "≥200K input",
+            "input": 4.0,
+            "output": 12.0,
+            "cache": 0.6
+          }
+        ]
+      },
+      "grok-4-6": {
+        "model": "grok-4.6",
+        "tiers": [
+          {
+            "tier": "<200K input",
+            "input": 2.0,
+            "output": 6.0,
+            "cache": 0.5
+          },
+          {
+            "tier": "≥200K input",
+            "input": 4.0,
+            "output": 12.0,
+            "cache": 1.0
+          }
+        ]
+      },
+      "grok-4-7": {
+        "model": "grok-4.7",
+        "tiers": [
+          {
+            "tier": "<200K input",
+            "input": 2.0,
+            "output": 6.0,
+            "cache": 0.5
+          },
+          {
+            "tier": "≥200K input",
+            "input": 4.0,
+            "output": 12.0,
+            "cache": 1.0
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
+  },
+  "directZai": {
+    "vendor": "Z.ai",
+    "page": "https://docs.z.ai/guides/overview/pricing",
+    "rates": {
+      "glm-5": {
+        "model": "GLM-5",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.0,
+            "output": 3.2,
+            "cache": 0.2,
+            "note": "Cache storage is temporarily free."
+          }
+        ]
+      },
+      "glm-5-1": {
+        "model": "GLM-5.1",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.4,
+            "output": 4.4,
+            "cache": 0.26,
+            "note": "Cache storage is temporarily free."
+          }
+        ]
+      },
+      "glm-5-2": {
+        "model": "GLM-5.2",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.4,
+            "output": 4.4,
+            "cache": 0.26,
+            "note": "Cache storage is temporarily free."
+          }
+        ]
+      },
+      "glm-5-3": {
+        "model": "GLM-5.3",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.4,
+            "output": 4.4,
+            "cache": 0.26,
+            "note": "Cache storage is temporarily free."
+          }
+        ]
+      },
+      "glm-5-3-flash": {
+        "model": "GLM-5.3-Flash",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.15,
+            "output": 0.5,
+            "cache": 0.03,
+            "note": "Cache storage is temporarily free."
+          }
+        ]
+      },
+      "glm-5-3-flashx": {
+        "model": "GLM-5.3-FlashX",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.37,
+            "output": 1.25,
+            "cache": 0.075,
+            "note": "Cache storage is temporarily free."
+          }
+        ]
+      },
+      "glm-5-3-flashx-legal": {
+        "model": "GLM-5.3-FlashX-Legal",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 0.37,
+            "output": 1.25,
+            "cache": 0.075,
+            "note": "Cache storage is temporarily free."
+          }
+        ]
+      },
+      "glm-5-4": {
+        "model": "GLM-5.4",
+        "tiers": [
+          {
+            "tier": "Standard",
+            "input": 1.4,
+            "output": 4.4,
+            "cache": 0.26,
+            "note": "Cache storage is temporarily free."
+          }
+        ]
+      }
+    },
+    "checked": "2026-12-22T10:46:20Z"
   }
 }

@@ -13,7 +13,8 @@ export const PLANS = {
   kpro: { title: 'OpenKodo Pro', short: 'Kodo Pro', source: 'openkodo', api: 'ok', group: 'kpro' },
   ok: { title: 'OpenKodo Wallet', short: 'Kodo Wallet', source: 'openkodo', group: 'api' },
   oc:   { title: 'OpenCode API', short: 'OpenCode API', source: 'opencode', group: 'api' },
-  cc:   { title: 'Command Code API', short: 'Command Code API', source: 'command', group: 'api' }
+  cc:   { title: 'Command Code API', short: 'Command Code API', source: 'command', group: 'api' },
+  direct:{ title: 'Direct API', short: 'Direct API', group:'direct' }
 };
 export const AXES = {
   value: ['cost', 'score'], fast: ['cost', 'speed'], ability: ['speed', 'score'],
@@ -99,13 +100,49 @@ export function cheapestApi(rows, provider) {
     .sort((a,b) => a.rate - b.rate)[0];
 }
 
+// Providers publish token prices with different tier systems. Only the actual
+// default interactive tier competes on the chart. All tiers remain inspectable.
+export function directSources(data) {
+  return Object.entries(data).filter(([id,source])=>id.startsWith('direct') && source?.rates);
+}
+
+export function activeTier(tiers,peak,now) {
+  return tiers.find(t=>(t.peakOnly===undefined || t.peakOnly===!!peak) &&
+    (!t.until || Date.parse(t.until)>now.getTime()));
+}
+
+export function directCatalog(data, providers, state, peak, now) {
+  const models=new Map(), offers=[];
+  let nextChange=Infinity;
+  for (const provider of providers) {
+    for (const offer of provider.offers) if(!models.has(offer.key)) models.set(offer.key,offer.name);
+  }
+  const today=now.toISOString().slice(0,10);
+  for(const [sourceId,source] of directSources(data)) {
+    const holiday=sourceId==='directDeepSeek' && state.period==='auto' && data.openkodo?.holidays?.includes(today);
+    for (const [key,{model,tiers}] of Object.entries(source.rates)) {
+      // Keep the same model universe as the plan and reseller catalogs.
+      if(!models.has(key)) continue;
+      const tier=activeTier(tiers,peak&&!holiday,now);
+      if(!tier) continue;
+      if(tier.until) nextChange=Math.min(nextChange,Date.parse(tier.until));
+      offers.push({...tier,plan:'direct', sourceId, vendor:source.vendor, directId:model,
+        id:sourceId+'/'+key, key, name:models.get(key), tiers, holiday});
+    }
+  }
+  return {fees:{},offers,nextChange};
+}
+
 export function priceCatalog(data, state, now = new Date()) {
   const peak = state.period === 'auto' ? isPeak(now) : state.period === 'peak';
   const release = data.bench.releases.find(r => r.release === state.release) || data.bench.releases[0];
   const all = [], byKey = new Map();
-  for (const catalog of [data.opencode, data.command, data.commandPlans, data.openkodo].filter(Boolean)) {
-    const holiday = state.period==='auto' && catalog.holidays?.includes(now.toISOString().slice(0,10));
+  const providers=[data.opencode, data.command, data.commandPlans, data.openkodo].filter(Boolean);
+  const direct=directCatalog(data,providers,state,peak,now);
+  for (const catalog of [...providers,direct]) {
+    const dayOff = state.period==='auto' && catalog.holidays?.includes(now.toISOString().slice(0,10));
     for (const offer of catalog.offers) {
+      const holiday=offer.holiday || dayOff;
       const bench = release.scores[offer.key];
       const result = assessment(data, release, offer.key, state.metric);
       const rate = offerPrice(offer, bench, catalog.fees[offer.plan] ?? 0, state.unit, peak && !holiday, state);
@@ -127,12 +164,14 @@ export function priceCatalog(data, state, now = new Date()) {
       row.topup = route?.rate ?? null;
       row.api = best?.rate ?? null;
       row.apiPlan = best?.plan;
+      row.apiNames = best ? [...new Set(rows.filter(r=>!r.fee && r.rate===best.rate)
+        .map(r=>r.vendor ? r.vendor+' direct' : PLANS[r.plan].title))].sort() : [];
       row.cost = state.quantity ? monthly(row, state.quantity, row.topup) : row.effective;
       row.apiCost = row.api ? row.api * (state.quantity || 1) : null;
       row.saving = row.cost && row.apiCost ? 1 - row.cost / row.apiCost : null;
     }
   }
-  return { all, byKey, peak, release, compared:compareModels(byKey,state) };
+  return { all, byKey, peak, release, nextChange:direct.nextChange, compared:compareModels(byKey,state) };
 }
 
 export const offerOrder = (a,b) => (a.cost ?? Infinity)-(b.cost ?? Infinity) ||

@@ -235,6 +235,7 @@ class Scores(unittest.TestCase):
                 patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
                 patch("refresh.benchmarks",return_value=prior["bench"]), \
+                patch("refresh.load_direct",side_effect=lambda name, *_: prior[name]), \
                 patch("refresh.load_index",side_effect=lambda name, *_: prior[name]):
             with patch("sys.stderr"):
                 data=refresh.assemble(prior, "2030-01-07T11:10:05Z", read=lambda url: None)
@@ -254,6 +255,7 @@ class Scores(unittest.TestCase):
                 patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
                 patch("refresh.benchmarks",return_value={"releases":[{"scores":{}}]}), \
+                patch("refresh.load_direct",side_effect=lambda name, *_: prior[name]), \
                 patch("refresh.load_index",side_effect=lambda name, *_: prior[name]), patch("sys.stderr"):
             data=refresh.assemble(prior,timestamp)
         self.assertEqual(data["stale"],["bench"])

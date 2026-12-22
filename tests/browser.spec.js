@@ -238,7 +238,8 @@ test('unscored models remain searchable, table can sort and recover from empty s
   await page.locator('#search').fill(name);
   await expect(queries.first()).toBeVisible();
   await queries.first().click();
-  await expect(page.locator('#model-body')).toContainText('Token rates per million');
+  await expect(page.locator('#model-body')).toContainText('USD per 1M tokens');
+  await expect(page.locator('#model-body')).toContainText('Direct API');
   await page.keyboard.press('Escape');
   await page.locator('#search').fill('');
   const count=await queries.count();
@@ -302,6 +303,74 @@ test('select more plans individually, compare a subset and handle metered member
   await expect(page.locator('.main-dot.moat').first()).toBeVisible();
   await page.locator('.model-name').first().click();
   await expect(page.locator('#model-body .explainer')).toContainText('membership');
+});
+
+test('direct rates expose official prices, tier details and missing versions independently of user mix',async ({page})=>{
+  const data=await page.evaluate(()=>JSON.parse(document.querySelector('#snapshot').textContent));
+  const catalogs=[data.opencode,data.command,data.commandPlans,data.openkodo];
+  const all=[...new Map(catalogs.flatMap(p=>p.offers).map(r=>[r.key,r])).values()];
+  const refs=Object.values(data).filter(x=>x?.vendor && x?.rates);
+  const verified=new Set(refs.flatMap(x=>Object.keys(x.rates)));
+  const chosen=all.find(r=>data.directOpenAI.rates[r.key]?.tiers.length>1);
+  const unknown=all.find(r=>!verified.has(r.key) && !r.free);
+  await page.locator('[data-table=direct]').click();
+  await expect(page.locator('#direct-note')).toBeVisible();
+  await expect(page.locator('#nraw')).toHaveText(String(all.filter(r=>verified.has(r.key)).length));
+  await page.locator('#search').fill(chosen.name);
+  const row=page.locator('#prices tbody tr').filter({has:page.locator('[data-pin="'+chosen.key+'"]')});
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('[data-col=vendor] a')).toHaveAttribute('href',data.directOpenAI.page);
+  const raw=data.directOpenAI.rates[chosen.key].tiers[0];
+  const rate=k=>row.locator('[data-col='+k+']').textContent();
+  expect(parseFloat((await rate('input')).slice(1))).toBe(raw.input);
+  expect(parseFloat((await rate('output')).slice(1))).toBe(raw.output);
+  const snapshot=await row.innerText();
+  await page.locator('#pricing-button').click();
+  await page.locator('[name=input]').fill('33');
+  await page.locator('[name=cached]').fill('80');
+  await page.locator('#settings [type=submit]').click();
+  expect(await row.innerText()).toBe(snapshot);
+  await row.locator('.model-name').click();
+  await expect(page.locator('#model-body h3').first()).toContainText('Direct API');
+  await expect(page.locator('.official tr.applied-tier')).toHaveCount(1);
+  await expect(page.locator('.official tr:not(.rate-note)')).toHaveCount(data.directOpenAI.rates[chosen.key].tiers.length+1);
+  await page.keyboard.press('Escape');
+  if(unknown){
+    await page.locator('#search').fill(unknown.name);
+    const absent=page.locator('#prices tbody tr').filter({has:page.locator('[data-pin="'+unknown.key+'"]')});
+    await expect(absent.locator('[data-col=vendor]')).toHaveText('Unknown');
+    await expect(absent.locator('[data-col=input]')).toHaveText('—');
+    await absent.locator('.model-name').click();
+    await expect(page.locator('#model-body')).toContainText('Unknown for this exact model');
+    await page.keyboard.press('Escape');
+  }
+  await page.reload();
+  await selected(page,'[data-table=direct]');
+  for(const width of [320,375,768,905,1050,1280]){
+    await page.setViewportSize({width,height:815});
+    expect(await page.locator('.table-box').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'raw table at '+width).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page at '+width).toBe(true);
+  }
+});
+
+test('direct and reseller APIs can be compared together or separately',async({page})=>{
+  for(const group of ['direct','api']) {
+    await page.locator('[data-plan=all]').click();
+    await page.locator('[data-plan='+group+']').click();
+    await selected(page,'[data-plan='+group+']');
+    await expect(page.locator('.main-dot.'+group).first()).toBeVisible();
+    await expect(page.locator('.marker:not(.'+group+')')).toHaveCount(0);
+    await page.locator('.model-name').first().click();
+    await expect(page.locator('#breakdown .explainer')).toContainText('no subscription fee');
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('[data-plan=direct]').click();
+  await selected(page,'[data-plan=api]');
+  await selected(page,'[data-plan=direct]');
+  await page.locator('[data-filter=all]').click();
+  await expect(page.locator('.marker:not(.direct,.api)')).toHaveCount(0);
+  await expect(page.locator('.marker.direct').first()).toBeVisible();
+  await expect(page.locator('.marker.api').first()).toBeVisible();
 });
 
 test('light/dark, share state and download work without client API requests',async ({page})=>{

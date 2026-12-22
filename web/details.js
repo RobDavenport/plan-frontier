@@ -1,5 +1,7 @@
-import { PLANS, UNITS, METRICS, assessment, mixLabel, offerOrder, formatMoney as money, formatMultiplier as mult, releaseDate, adjustedTask } from './model.js';
-import { escape as esc, dot } from './ui.js';
+import { PLANS, directSources, UNITS, METRICS, assessment, mixLabel, offerOrder, formatMoney as money, formatMultiplier as mult, releaseDate, adjustedTask } from './model.js';
+import { escape as esc, dot, planName } from './ui.js';
+import { directDetail } from './direct-rates.js';
+import { providerLink } from './provider-links.js';
 
 export const number = n => n == null ? '—' : n.toLocaleString('en-US', {maximumFractionDigits:1});
 export const metricTitle = state => METRICS[state.metric].short;
@@ -60,7 +62,7 @@ function priceExplanation(r,state) {
       const delta = Math.abs(r.saving*100);
       const comparison = delta < .05 ? 'Same price as' :
         number(delta)+'% '+(r.saving>0?'less':'more')+' than';
-      math += '<p>'+comparison+' the lowest matching API price of '+money(r.apiCost,true)+' ('+PLANS[r.apiPlan].title+').</p>';
+      math += '<p>'+comparison+' the lowest matching API price of '+money(r.apiCost,true)+' ('+esc(r.apiNames.join(' / '))+').</p>';
     }
   } else {
     math = '<p>Pay only for the usage you consume. There is no subscription fee.</p>';
@@ -79,12 +81,12 @@ function priceExplanation(r,state) {
       (Math.abs(factor-1)>.00001?'This route’s token rates are '+mult(factor)+' the benchmark rates. ':'')+
       'Estimated metered cost is '+money(r.rate,true)+' per task.</p>';
   }
-  return '<strong>'+PLANS[r.plan].title+' · '+(r.cost ? money(r.cost,!state.quantity)+' '+(state.quantity?'per month':'per '+UNITS[state.unit]) : 'Top-up rate missing')+'</strong>'+math;
+  return '<strong>'+esc(r.vendor?r.vendor+' direct':PLANS[r.plan].title)+' · '+(r.cost ? money(r.cost,!state.quantity)+' '+(state.quantity?'per month':'per '+UNITS[state.unit]) : 'Top-up rate missing')+'</strong>'+math;
 }
 
 function rateTable(r) {
   const items = [['Input','input'],['Output','output'],['Cached input','cache'],['Cache write','write']];
-  return '<h3>Token rates per million</h3><div class="break-table"><table><thead><tr><th>Token type</th><th>Metered</th>'+
+  return '<h3>'+esc(planName(r))+' · USD per 1M tokens</h3><div class="break-table"><table><thead><tr><th>Token type</th><th>Metered</th>'+
     (r.fee && !r.membership && !r.free ? '<th>Full usage</th>' : '')+'</tr></thead><tbody>'+
     items.filter(([,field])=>r[field]!=null).map(([name,field]) =>
       '<tr><td>'+name+'</td><td>'+fmtRate(r[field],r.factor)+'</td>'+
@@ -107,8 +109,8 @@ function scoreSummary(data, catalog, r, state) {
 
 export function priceDetail(data, catalog, r, state, tied=[]) {
   const routes = [...catalog.byKey.get(r.key)].sort(offerOrder);
-  const src = data[PLANS[r.plan].source];
-  const [five,week] = src.planWindows?.[r.plan] || src.windows;
+  const src = data[r.sourceId || PLANS[r.plan].source];
+  const [five,week] = src.planWindows?.[r.plan] || src.windows || [];
   const metric=METRICS[state.metric];
   const earlier = data.bench.releases.filter(d=>d.scores[r.key]?.[metric.source==='bench'?state.metric:'coding']!=null && d.release!==catalog.release.release);
   const score = r.score!=null?r.score.toFixed(1)+(metric.source==='bench'?'/100':''):'No match';
@@ -118,9 +120,12 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
   const options = !r.bench && earlier.length ? '<p class="fineprint">Tested on LiveBench '+earlier.slice(0,2).map(d=>
     '<button class="inline" data-release="'+d.release+'">'+releaseDate(d.release)+'</button>').join(' and ')+'. Select a release to switch the entire chart.</p>':'';
   const rows=routes.map(p=>'<tr data-route="'+esc(p.uid)+'" class="'+(r.uid===p.uid?'current':'')+'">'+
-    '<td><button class="route" aria-pressed="'+(p.uid===r.uid)+'">'+dot(p.group)+esc(PLANS[p.plan].short)+'</button></td>'+
+    '<td><button class="route" aria-pressed="'+(p.uid===r.uid)+'">'+dot(p.group)+esc(planName(p))+'</button></td>'+
     '<td>'+(p.fee?compact(p.fee):'—')+'</td><td>'+cap(p)+'</td>'+
     '<td>'+(p.fee?mult(p.multiplier):'—')+'</td><td><strong>'+(p.free?'Free':p.membership&&!state.quantity?'Fee + use':money(p.cost,!state.quantity))+'</strong></td></tr>').join('');
+  const equal=routes.filter(p=>p.cost!=null && r.cost!=null && Math.abs(p.cost-r.cost)<1e-10 && p.uid!==r.uid);
+  const tiedRates=equal.length?'<p class="fineprint">Same price at this workload · '+
+    equal.map(p=>'<button class="inline" data-route="'+esc(p.uid)+'">'+esc(planName(p))+'</button>').join(', ')+'</p>':'';
   const limitations=[];
   if (r.peak) limitations.push((r.factor>1?'Peak':'Off-peak')+' prices apply. The peak rate is '+mult(r.peak)+' the base rate.');
   if (r.holiday && r.peak) limitations.push('Chinese public holiday pricing applies.');
@@ -142,12 +147,16 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
       number(r.result.low)+'–'+number(r.result.high):'')+'.</p>':'';
   const samePoint=tied.length?'<p class="fineprint">Same chart position · '+tied.map(other=>
     '<button class="inline" data-route="'+esc(other.uid)+'">'+esc(other.name)+'</button>').join(', ')+'</p>':'';
-  return facts+exact+options+samePoint+'<div class="explainer">'+priceExplanation(r,state)+'</div>'+
-    '<h3>Compare every route</h3><div class="break-table"><table><thead><tr><th>Route</th><th>Fee/mo</th><th>Usage/mo</th><th>×</th><th>'+
+  const rawFirst=state.table==='direct'||r.vendor;
+  const raw=directDetail(data,routes);
+  return (rawFirst?raw:'')+facts+exact+options+samePoint+'<div class="explainer">'+priceExplanation(r,state)+'</div>'+
+    tiedRates+'<h3>Compare every route</h3><div class="break-table"><table><thead><tr><th>Route</th><th>Fee/mo</th><th>Usage/mo</th><th>×</th><th>'+
       (state.quantity?'Bill/mo':state.unit==='task'?'$/task':'$/1M')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<p class="fineprint">Select a row to check its calculation. All routes are shown, including plans outside your filter.</p>'+
-    allowance+threshold+rateTable(r)+'<p class="fineprint">Standard text rates. '+limitations.join(' ')+'</p>'+
-    scoreSummary(data,catalog,r,state)+'<p class="fineprint">'+link(src.sources[source],PLANS[r.plan].title+' pricing')+
+    allowance+threshold+(r.vendor?'':rateTable(r)+'<p class="fineprint">Standard text rates. '+limitations.join(' ')+'</p>')+
+    (rawFirst?'':raw)+scoreSummary(data,catalog,r,state)+'<p class="fineprint">'+
+    (r.vendor?link(src.page,r.vendor+' API pricing'):link(src.sources[source],PLANS[r.plan].title+' pricing'))+
+    (r.fee?' · '+providerLink(PLANS[r.plan].source):'')+
     (r.bench?' · '+link('https://livebench.ai/','LiveBench 2.0')+' · '+releaseDate(catalog.release.release):'')+'</p>';
 }
 
@@ -167,7 +176,8 @@ export function methodology(data, catalog, state) {
     '<p>Use Compare models or + in the price table to keep a model on screen. Rings show selected choices at their original prices. Only selected recalculates the frontier within your list. A missing score or speed never becomes a zero.</p>'+
     '<h3>What a subscription buys</h3><p>Divide the model’s published monthly allowance by the plan fee to get its usage multiplier. Divide the metered price by that multiplier to estimate the effective unit price when you use the whole allowance on that model.</p>'+math+
     '<p>Using half of one model’s allowance generally leaves half for the others. Command Code Max distinguishes standard and premium limits. Five-hour and weekly caps apply. Prices use standard monthly USD fees before tax and processing charges.</p>'+
-    '<p>PAYG is the cheapest matching pay-as-you-go rate listed by OpenCode, Command Code or OpenKodo. It can differ from a plan’s metered price. The savings column compares against that API price, even when the API filter is off.</p>'+
+    '<p>Best PAYG is the lowest matching metered rate from the model developer, OpenCode, Command Code or OpenKodo. It is the reference for savings, even when an API filter is off. Only the same provider’s reseller API can cover subscription overages.</p>'+
+    '<p>Direct rates shows the model developer’s text prices in USD per million tokens. Each model uses the standard interactive tier for short prompts and the active rate window, including published temporary prices. The model panel lists other verified tiers. Cache writes, storage, batch pricing, priority service and region surcharges are outside the default estimate.</p>'+
     '<p>MOAT has a fee and metered usage. It joins the comparison when you enter a monthly workload. We use the monthly price in the plans table and show its separate annual offer in the details. Team Pro is per seat.</p>'+
     '<p>The default million tokens contain 750,000 uncached input and 250,000 output tokens. This is an example workload. Set your input share and the share of input served from cache in Pricing. The weighted price is the sum of each token fraction times its rate. A missing required rate excludes that route.</p>'+
     '<p>My usage compares a fixed monthly volume. A subscription costs its full fee plus any excess at the same provider’s matching PAYG rate. It assumes top-ups are enabled and use is spread out. Unknown overage prices are left out. One coding task can take many prompts.</p>'+
@@ -183,10 +193,11 @@ export function methodology(data, catalog, state) {
     '<li>'+link(data.command.sources[0],'GOAT eligibility')+' · '+link(data.command.sources[1],'Rates & calculator')+' · '+link(data.command.sources[2],'Limits')+'<br>'+when(data.command.checked)+'</li>'+
     '<li>'+link(data.commandPlans.sources[0],'Command Code Pro')+' · '+link(data.commandPlans.sources[1],'Max')+' · '+link(data.commandPlans.sources[2],'MOAT')+' · '+link(data.commandPlans.sources[3],'Team Pro')+'<br>'+when(data.commandPlans.checked)+'</li>'+
     '<li>'+link(data.openkodo.sources[1],'OpenKodo billing')+' · '+link(data.openkodo.sources[0],'Plan & wallet rates')+'<br>'+when(data.openkodo.checked)+'</li>'+
+    directSources(data).map(([,s])=>'<li>'+link(s.page,s.vendor+' direct API')+'<br>'+when(s.checked)+'</li>').join('')+
     '<li>'+link(scorePath+'table.csv','LiveBench scores')+' · '+link(scorePath+'cost.csv','Task costs')+
     (Object.values(release.scores).some(r=>r.seconds)?' · '+link(scorePath+'llm_time.csv','Inference time'):'')+
     '<br>'+when(data.bench.checked)+'</li>'+
     ['agent','webdev','text','epoch'].map(id=>'<li>'+link(data[id].source,METRICS[id].title)+
       (data[id].published?' · published '+esc(data[id].published):'')+'<br>'+when(data[id].checked)+'</li>').join('')+'</ul>'+
-    '<p>Scores adapted from '+link('https://livebench.ai/','LiveBench')+', the '+link('https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset','Arena Leaderboard Dataset')+' and '+link(METRICS.epoch.link,'Epoch AI, Epoch Capabilities Index')+' under '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'. We match model names and calculate prices, speed and frontiers here. Independent project, unaffiliated with the providers.</p>';
+    '<p>Scores adapted from '+link('https://livebench.ai/','LiveBench')+', the '+link('https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset','Arena Leaderboard Dataset')+' and '+link(METRICS.epoch.link,'Epoch AI, Epoch Capabilities Index')+' under '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'. We match model names and calculate prices, speed and frontiers here. Providers have equal standing. Referral links, if present, are labeled and never affect prices, scores or sorting.</p>';
 }

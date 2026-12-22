@@ -104,10 +104,12 @@
         <div class="tabs" role="group" aria-label="Price table">
           <button data-table="picks">Frontier picks <span class="counter" id="npicks"></span></button>
           <button data-table="catalog">All prices <span class="counter" id="nrates"></span></button>
+          <button data-table="direct">Direct rates <span class="counter" id="nraw"></span></button>
         </div>
         <label class="search"><span data-icon="search"></span><input id="search" type="search" autocomplete="off" aria-label="Search models" placeholder="Search all models"><kbd>/</kbd></label>
       </div>
-      <p class="fineprint" id="catalog-note" hidden>Use + to compare a model. Token prices assume full use. MOAT rates exclude its monthly fee until you enter a volume.</p>
+      <p class="fineprint" id="catalog-note" hidden>Use + to compare. Input and output are effective rates at full use. MOAT excludes its membership fee until you enter a monthly volume.</p>
+      <p class="fineprint" id="direct-note" hidden>Provider list prices in USD per 1M text tokens, before blending or subscription discounts. Select a model for all tracked tiers and cache writes. Unknown means no verified direct rate.</p>
       <div class="panel table-box">
         <table id="prices">
           <caption class="sr">Model costs and performance. Select a model for its price breakdown.</caption>
