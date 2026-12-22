@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 
 from benchmarks import load_release, release_ids
 from indices import SERIES, load_index, validate
+from other_plans import command_plans, openkodo
 from providers import command_code, number, opencode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +22,9 @@ FILE = ROOT / "data" / "catalog.json"
 SCHEMA = 1
 LIMIT = 8 * 1024 * 1024
 MIN_OFFERS = {"opencode": {"go": 10, "plus": 10, "oc": 25},
-              "command": {"goat": 25, "cc": 30}}
+              "command": {"goat": 25, "cc": 30},
+              "commandPlans": {"pro":40, "max10":50, "max20":50, "moat":50, "team":50},
+              "openkodo": {"klite":4, "kgo":6, "kpro":8, "ok":10}}
 
 
 def fetch(url, *, binary=False):
@@ -50,10 +53,15 @@ def check_catalog(name, catalog, prior=None):
     for plan, minimum in MIN_OFFERS[name].items():
         if counts[plan] < max(minimum, old[plan] * .65):
             raise ValueError(f"{plan} catalog unexpectedly small")
-        if plan in ("oc", "cc"):
+        if plan in ("oc", "cc", "ok"):
             continue
         number(fees[plan], positive=True)
-        priced = sum(1 for o in offers if o["plan"] == plan and (o.get("allowance") or o.get("free")))
+        if plan in catalog.get("planWindows", {}):
+            five, week = catalog["planWindows"][plan]
+            if not 0 < five <= week <= 1:
+                raise ValueError("Invalid plan window")
+        priced = sum(1 for o in offers if o["plan"] == plan and (
+            o.get("allowance") or o.get("free") or (plan=="moat" and o.get("membership"))))
         if priced < counts[plan] * .9:
             raise ValueError(f"{plan} lost allowance data")
     ids = [(o["plan"], o["id"]) for o in offers]
@@ -90,7 +98,7 @@ def benchmarks(fetch, today, prior):
 
 def subscription_matches(snapshot):
     current = snapshot["bench"]["releases"][0]["scores"]
-    return {o["key"] for k in ("opencode", "command") for o in snapshot[k]["offers"]
+    return {o["key"] for k in MIN_OFFERS for o in snapshot[k]["offers"]
             if o["key"] in current and o.get("allowance")}
 
 
@@ -105,19 +113,20 @@ def assemble(prior, timestamp, read=fetch):
         elif name in SERIES:
             part = load_index(name, read, today)
         else:
-            part = (opencode if name == "opencode" else command_code)(read, today)
+            loaders = {"opencode":opencode, "command":command_code, "commandPlans":command_plans, "openkodo":openkodo}
+            part = loaders[name](read, today)
             check_catalog(name, part, previous)
         return {**part, "checked": timestamp}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        futures = {name: pool.submit(source, name) for name in ("opencode", "command", "bench", *SERIES)}
+        futures = {name: pool.submit(source, name) for name in (*MIN_OFFERS, "bench", *SERIES)}
         for name, future in futures.items():
             try:
                 output[name] = future.result()
                 if name == "bench" and len(subscription_matches(output)) < 4:
                     raise ValueError("Insufficient subscription / LiveBench matches")
                 if name in SERIES:
-                    keys = {r["key"] for k in ("opencode", "command") for r in output[k]["offers"]}
+                    keys = {r["key"] for k in MIN_OFFERS for r in output[k]["offers"]}
                     validate(output[name], keys, prior.get(name))
             except Exception as exc:
                 # If only one upstream source fails, keep its last verified values
@@ -127,7 +136,7 @@ def assemble(prior, timestamp, read=fetch):
                 print(f"WARNING {name} kept previous data ({type(exc).__name__}: {exc})", file=sys.stderr)
                 output[name] = prior[name]
                 output["stale"].append(name)
-    rows = output["opencode"]["offers"] + output["command"]["offers"]
+    rows = [r for k in MIN_OFFERS for r in output[k]["offers"]]
     matched = subscription_matches(output)
     print(f"{len(rows)} offers, {len(matched)} subscription models on the latest benchmark")
     for name in SERIES:

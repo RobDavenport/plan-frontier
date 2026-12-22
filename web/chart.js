@@ -106,29 +106,32 @@ function spatial(selection, state, c, b) {
 
 function dotMarkup(mark, metric) {
   const {i,x,y,front,p} = mark;
-  const colour = front ? 'var(--route-color)' : 'var(--ghost)';
+  const colour = front || p.pinned ? 'var(--route-color)' : 'var(--ghost)';
   return '<g transform="translate(' + pt(x) + ' ' + pt(y) + ')" class="marker ' + p.group +
-    (front?' main-dot':' secondary-dot')+'" role="button" tabindex="0" data-index="' + i +
+    (front?' main-dot':' secondary-dot')+(p.pinned?' pinned-dot':'')+'" role="button" tabindex="0" data-index="' + i +
     '" aria-label="' + esc(pointCaption(p,metric)) + '">' +
     '<circle class="halo" r="' + (front ? 12 : 9) + '" fill="' + colour + '"/>' +
-    '<circle class="bead" r="' + (front?7:4.6) + '" stroke="var(--paper)" stroke-width="2.2" fill="'+colour+'"/>' +
+    (p.pinned?'<circle r="10" fill="var(--paper)" stroke="'+colour+'" stroke-width="2"/>':'')+
+    '<circle class="bead" r="' + (front||p.pinned?7:4.6) + '" stroke="var(--paper)" stroke-width="2.2" fill="'+colour+'"/>' +
     '<circle r="' + (front?11:7) + '" fill="transparent"/></g>';
 }
 
-function caption(mark, measure, narrow, width, space) {
+function caption(mark, measure, narrow, width, space, nearby) {
   const p = mark.p;
   const line1 = shortName(p);
+  const dim=nearby && !p.front && !p.pinned;
   const price = p.cost != null ? ' · ' + formatMoney(p.cost) : '';
-  const line2 = space ? '' : legend(p,true) + (p.fee ? ' ' + formatMultiplier(p.multiplier) : '') + price;
+  const line2 = space || dim ? '' : legend(p,true) + (p.fee && p.multiplier ? ' ' + formatMultiplier(p.multiplier) : '') + price;
   measure.font = '600 '+(narrow ? 11.5 : width<=940 ? 12 : 13)+'px Geist, sans-serif';
   const w1 = measure.measureText(line1).width;
   measure.font = '480 '+(narrow ? 10.5 : 11.5)+'px Geist, sans-serif';
-  return {...mark,line1,line2,width:Math.max(w1,measure.measureText(line2).width)+2,height:space?16:narrow?28:32};
+  return {...mark,line1,line2,dim,pinned:p.pinned,label:p.pinned||p.front||dim,
+    width:Math.max(w1,measure.measureText(line2).width)+2,height:space||dim?16:narrow?28:32};
 }
 
 function labelMarkup(label, small) {
   const { box, point, anchor, leader } = label;
-  return '<g class="caption" data-index="'+point.i+'" aria-hidden="true">'+
+  return '<g class="caption'+(point.dim?' dim':'')+(point.pinned?' chosen':'')+'" data-index="'+point.i+'" aria-hidden="true">'+
     '<rect x="'+box.x+'" y="'+box.y+'" width="'+box.w+'" height="'+box.h+'" fill="transparent" cursor="pointer"/>'+
     text(box.x+2,box.y+(small?11:12),point.line1,'dot-label','start')+
     (point.line2 ? text(box.x+2,box.y+(small?25:28),point.line2,'dot-price','start') : '')+'</g>';
@@ -172,14 +175,14 @@ export function createChart(plot, onPick, onSnap) {
     const {left,top,w,h} = bounds;
     const scene = space ? spatial(selection,state,camera,bounds) : flat(selection,state,camera,bounds,width,height);
     marks = scene.points.filter(m=>m.x>=left && m.x<=left+w && m.y>=top && m.y<=top+h)
-      .map(m=>caption(m,measure,small,width,space));
+      .map(m=>caption(m,measure,small,width,space,state.filter==='near' && !small && !space));
     const labels = placeLabels(marks,bounds,scene.edges,small,scene.reserved);
     const defs = '<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">'+
       '<stop stop-color="var(--blue)" stop-opacity=".10"/><stop offset="1" stop-color="var(--blue)" stop-opacity=".008"/>'+
       '</linearGradient><clipPath id="frame"><rect x="'+left+'" y="'+top+'" width="'+w+'" height="'+h+'"/></clipPath></defs>';
     const leaders=labels.filter(l=>l.leader).map(l=>line(l.point,l.anchor,'connector')).join('');
     const html = defs + scene.grid + '<g clip-path="url(#frame)">'+scene.area+'</g>'+leaders+
-      marks.sort((a,b)=>Number(a.front)-Number(b.front)).map(m=>dotMarkup(m,METRICS[state.metric].title)).join('')+
+      marks.sort((a,b)=>Number(a.pinned)-Number(b.pinned)||Number(a.front)-Number(b.front)).map(m=>dotMarkup(m,METRICS[state.metric].title)).join('')+
       labels.map(l=>labelMarkup(l,small)).join('');
     svg.innerHTML=html;
     // A resize or a webfont becoming ready must not steal keyboard focus.
@@ -227,7 +230,7 @@ export function createChart(plot, onPick, onSnap) {
     const entry=(k,v)=>'<div><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
     tooltip.innerHTML='<strong>'+esc(p.name)+'</strong>'+badge(p)+'<div class="tip-data">'+
       entry(state.quantity?'Monthly bill':'Per '+UNITS[state.unit],formatMoney(p.cost))+
-      (p.fee ? entry('Best PAYG',formatMoney(p.apiCost))+entry('Plan allowance',formatMultiplier(p.multiplier)) : '')+
+      (p.fee ? entry('Best PAYG',formatMoney(p.apiCost))+entry(p.membership?'Membership':'Plan allowance',p.membership?formatMoney(p.fee):formatMultiplier(p.multiplier)) : '')+
       entry(METRICS[state.metric].title,p.score?.toFixed(1)??'—')+
       entry('Est. output speed',p.speed?Math.round(p.speed)+' tok/s':'—')+'</div>';
     tooltip.hidden=false;

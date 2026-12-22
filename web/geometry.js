@@ -109,8 +109,9 @@ export function placeLabels(marks, bounds, edges, small, reserved=[]) {
   const dots = marks.map(p => ({x:p.x-8, y:p.y-8, w:16, h:16, mark:p}));
   const occupied = [...reserved, ...dots];
   const nearest = p => Math.min(...marks.filter(q => q !== p).map(q => Math.hypot(p.x-q.x, p.y-q.y)));
-  const priority = marks.filter(p => p.front).map(p => ({ p, distance: nearest(p) }));
-  priority.sort((a,b) => a.distance-b.distance || a.p.x-b.p.x);
+  const priority = marks.filter(p => p.front || p.label).map(p => ({ p, distance: nearest(p) }));
+  const rank=p=>p.pinned ? 0 : p.front ? 1 : 2;
+  priority.sort((a,b) => rank(a.p)-rank(b.p) || a.distance-b.distance || a.p.x-b.p.x);
   const labels = [];
   for (const { p } of priority) {
     const w = p.width + 4, h = p.height;
@@ -145,7 +146,7 @@ export function placeLabels(marks, bounds, edges, small, reserved=[]) {
       }
       if (bestCost < span+8) break;
     }
-    if (!best) {
+    if (!best && !p.dim) {
       // Search the gaps left between existing captions. The nearest free
       // rectangle is often offset by a few pixels on a narrow screen.
       for (let y=Math.max(minY,p.y-h-88); y<=Math.min(maxY,p.y+88); y+=4) {

@@ -42,8 +42,7 @@ export function names(p) {
 }
 
 export function shortName(r) {
-  return r.name.replace('DeepSeek V4.1 Flash 1214', 'DeepSeek V4.1 Flash')
-    .replace(/^GLM-([0-9.]+)-Flash$/, 'GLM-$1 Flash');
+  return r.name.replace(/^GLM-([0-9.]+)-Flash$/, 'GLM-$1 Flash');
 }
 
 export function legend(p, compact = false) {
@@ -58,7 +57,7 @@ export function badge(p, compact = false) {
 }
 
 export function pointCaption(p, metric) {
-  return [p.name, legend(p), formatMoney(p.cost), p.fee && formatMultiplier(p.multiplier) + ' allowance',
+  return [p.name, legend(p), formatMoney(p.cost), p.fee && p.multiplier && formatMultiplier(p.multiplier) + ' allowance',
     p.score != null && metric + ' ' + p.score.toFixed(1), p.speed && Math.round(p.speed) + ' tokens per second']
     .filter(Boolean).join(', ');
 }

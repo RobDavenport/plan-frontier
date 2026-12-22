@@ -14,11 +14,13 @@ test.beforeEach(async ({page}) => {
 test.afterEach(()=>expect(errors).toEqual([]));
 
 test('shows actual, labelled frontier choices before any interaction',async ({page})=>{
-  await selected(page,'[data-filter=front]');
+  await selected(page,'[data-filter=near]');
   await selected(page,'[data-metric=coding]');
   const n=Number(await page.locator('#npicks').textContent());
   expect(n).toBeGreaterThan(1);
   await expect(page.locator('.main-dot')).toHaveCount(n);
+  expect(await page.locator('.secondary-dot').count()).toBeLessThanOrEqual(5);
+  await page.locator('[data-filter=front]').click();
   await expect(page.locator('.secondary-dot')).toHaveCount(0);
   await expect(page.locator('#prices tbody tr')).toHaveCount(n);
   await expect(page.locator('#drawing .caption').first()).toBeVisible();
@@ -200,8 +202,7 @@ test('custom mix and cached input survive sharing a view',async ({page})=>{
 });
 
 test('unscored models remain searchable, table can sort and recover from empty search',async ({page})=>{
-  await page.keyboard.press('/');
-  await expect(page.locator('#search')).toBeFocused();
+  await page.locator('#search').focus();
   await page.locator('#search').fill('No Model Like 129843');
   await expect(page.locator('#noresults')).toBeVisible();
   await page.locator('#all-offers').click();
@@ -219,6 +220,64 @@ test('unscored models remain searchable, table can sort and recover from empty s
   const count=await queries.count();
   await page.locator('#more').click();
   expect(await queries.count()).toBeGreaterThan(count);
+});
+
+test('pick several models, compare prices without inventing scores and share only the picks',async ({page})=>{
+  const data=await page.evaluate(()=>JSON.parse(document.querySelector('#snapshot').textContent));
+  const offers=[...data.opencode.offers,...data.command.offers,...data.openkodo.offers];
+  const scored=offers.filter(o=>data.bench.releases[0].scores[o.key]?.coding!=null && o.output>0);
+  const pending=offers.filter(o=>!data.bench.releases[0].scores[o.key]?.coding && o.output>0);
+  const a=scored.find(o=>o.key==='minimax-m-4')||scored[0];
+  const b=scored.find(o=>o.key==='kimi-k-3-1-pro')||scored.find(o=>o.key!==a.key);
+  const c=pending.find(o=>o.key==='subq-savant-1-5')||pending[0];
+  const old=await page.locator('#npicks').textContent();
+  await page.keyboard.press('/');
+  await expect(page.locator('#find-model')).toBeFocused();
+  for (const m of [a,b,c]) {
+    await page.locator('#find-model').fill(m.name);
+    await page.locator('#model-list [data-pick="'+m.key+'"]').click();
+    await expect(page.locator('#find-model')).toHaveValue('');
+  }
+  await page.locator('#finish-picks').click();
+  await expect(page.locator('.compare-row')).toHaveCount(3);
+  await expect(page.locator('.compare-row').last()).toContainText('No score');
+  await expect(page.locator('.compare-row .pin-cost').last()).toContainText('/1M');
+  await expect(page.locator('.pinned-dot')).toHaveCount(2);
+  await expect(page.locator('#npicks')).toHaveText(old);
+  await page.locator('#only-pinned').check();
+  await expect(page.locator('.marker')).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator('#only-pinned')).toBeChecked();
+  await expect(page.locator('#pin-rows .compare-row')).toHaveCount(3);
+  await page.locator('.compare-row [data-inspect]').last().click();
+  await expect(page.locator('#model-title')).toContainText('' + c.name);
+  await page.keyboard.press('Escape');
+  await page.locator('#clear-pins').click();
+  await expect(page.locator('#pinned')).toBeHidden();
+  await page.locator('#search').fill(a.name);
+  await page.locator('[data-pin="'+a.key+'"]').first().click();
+  await expect(page.locator('.compare-row')).toHaveCount(1);
+  await expect(page.locator('#breakdown')).toBeHidden();
+});
+
+test('select more plans individually, compare a subset and handle metered membership',async ({page})=>{
+  await page.locator('#more-plans').click();
+  await page.locator('[data-only-plan=pro]').click();
+  await expect(page.locator('.main-dot.pro').first()).toBeVisible();
+  await page.locator('#more-plans').click();
+  await page.locator('#select-none').click();
+  await expect(page.locator('#apply-plans')).toBeDisabled();
+  for (const id of ['max10','max20','kpro','klite']) await page.locator('#plan-list input[value='+id+']').check();
+  await page.locator('#apply-plans').click();
+  await expect(page.locator('.main-dot:not(.max10,.max20,.kpro,.klite)')).toHaveCount(0);
+  await page.locator('#more-plans').click();
+  await page.locator('[data-only-plan=moat]').click();
+  await expect(page.locator('#empty')).toContainText('MOAT');
+  await page.locator('#reset-empty').click();
+  await page.locator('#settings [type=submit]').click();
+  await expect(page.locator('.main-dot.moat').first()).toBeVisible();
+  await page.locator('.model-name').first().click();
+  await expect(page.locator('#model-body .explainer')).toContainText('membership');
 });
 
 test('light/dark, share state and download work without client API requests',async ({page})=>{

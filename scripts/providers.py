@@ -37,6 +37,8 @@ def key(name):
         "tencent hy4": "hy4",
         "tencent hy4 flash": "hy4 flash",
         "tencent hy4 preview": "hy4 preview",
+        "hunyuan 4": "hy4",
+        "hunyuan 4 flash": "hy4 flash",
     }.get(raw, raw)
     return "-".join(re.findall(r"[a-z]+|[0-9]+", raw.replace("+", " plus ")))
 

@@ -1,4 +1,4 @@
-import { PLANS, UNITS, METRICS, assessment, mixLabel, formatMoney as money, formatMultiplier as mult, releaseDate, adjustedTask } from './model.js';
+import { PLANS, UNITS, METRICS, assessment, mixLabel, offerOrder, formatMoney as money, formatMultiplier as mult, releaseDate, adjustedTask } from './model.js';
 import { escape as esc, dot } from './ui.js';
 
 export const number = n => n == null ? '—' : n.toLocaleString('en-US', {maximumFractionDigits:1});
@@ -6,16 +6,14 @@ export const metricTitle = state => METRICS[state.metric].short;
 export const quantityLabel = state => state.unit === 'task' ? 'coding tasks' : 'million ' +
   ({mix:'tokens',input:'input tokens',output:'output tokens',cache:'cached input tokens'})[state.unit];
 export const billLabel = state => state.quantity ? 'Monthly bill' : 'Cost per ' + UNITS[state.unit];
-export const offerOrder = (a,b) => (a.cost ?? Infinity)-(b.cost ?? Infinity) || a.fee-b.fee ||
-  (b.multiplier || 0)-(a.multiplier || 0) || a.uid.localeCompare(b.uid);
-export const sourceName = id => ({opencode:'OpenCode',command:'Command Code',bench:'LiveBench'})[id] || METRICS[id]?.title;
+export const sourceName = id => ({opencode:'OpenCode',command:'Command Code',commandPlans:'Command Code plans',openkodo:'OpenKodo',bench:'LiveBench'})[id] || METRICS[id]?.title;
 export const when = date => new Date(date).toLocaleString('en-GB', {
   day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'
 }) + ' UTC';
 const link = (url, name) => '<a target="_blank" rel="noopener" href="'+esc(url)+'">'+esc(name)+'</a>';
 const fact = (name,value) => '<div class="fact"><span>'+esc(name)+'</span><b>'+esc(value)+'</b></div>';
 const compact = n => n ? '$'+Number(n.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4}) : '—';
-const cap = (r, fraction=1) => r.allowance ? compact(r.allowance*fraction) : r.fee ? '—' : 'Metered';
+const cap = (r, fraction=1) => r.allowance ? compact(r.allowance*fraction) : r.fee && !r.membership ? '—' : 'Metered';
 const fmtRate = (value, factor) => {
   if (value == null) return '—';
   if (typeof value === 'object') return Object.entries(value).map(([k,v])=>esc(k)+' '+money(v*factor,true)).join(' · ');
@@ -24,6 +22,8 @@ const fmtRate = (value, factor) => {
 
 export function whyMissing(p, state) {
   if (p.free) return 'Free or limited access';
+  if (p.membership && !state.quantity) return 'Set monthly usage';
+  if (p.membership && !p.rate) return 'Rate unavailable';
   if (p.fee && !p.allowance) return 'Allowance pending';
   if (state.unit==='task' && !p.bench?.task) return 'Awaiting task data';
   if (state.unit==='task' && !p.rate) return 'Token mix unknown';
@@ -33,7 +33,13 @@ export function whyMissing(p, state) {
 }
 
 function priceExplanation(r,state) {
-  if (r.free) return '<strong>Limited free access</strong><p>Free previews and restricted routes can change or end. They are listed separately from the paid frontier.</p>';
+  if (r.free) return '<strong>Limited free access</strong><p>'+(r.freeUntil?'Promotion listed until '+esc(r.freeUntil)+'. The table shows regular prices. ':'')+'Free previews and restricted routes can change or end. They are excluded from the paid frontier.</p>';
+  if (r.membership) {
+    const estimate=r.cost?money(r.fee)+' membership + '+number(state.quantity)+' × '+money(r.rate,true)+' = <b>'+money(r.cost)+'/mo</b>.':
+      state.quantity?'No price for this unit. Try a token price.':'Enter a volume in Pricing → My usage to include the fee in your comparison.';
+    return '<strong>Command Code MOAT · '+money(r.fee)+'/month plus usage</strong><p>'+estimate+'</p>'+
+      '<p>Metered at member prices with no included allowance. This assumes an individual membership, without stacking it on another plan.</p>';
+  }
   if (r.fee && !r.allowance) return '<strong>Waiting for an allowance</strong><p>There is no verified cap for this plan and model yet.</p>';
   if (!r.effective) {
     const why = r.bench?.task ? 'Input and output rates changed by different proportions. A task cost would require a token breakdown the benchmark does not provide.' :
@@ -79,10 +85,10 @@ function priceExplanation(r,state) {
 function rateTable(r) {
   const items = [['Input','input'],['Output','output'],['Cached input','cache'],['Cache write','write']];
   return '<h3>Token rates per million</h3><div class="break-table"><table><thead><tr><th>Token type</th><th>Metered</th>'+
-    (r.fee ? '<th>Full usage</th>' : '')+'</tr></thead><tbody>'+
+    (r.fee && !r.membership && !r.free ? '<th>Full usage</th>' : '')+'</tr></thead><tbody>'+
     items.filter(([,field])=>r[field]!=null).map(([name,field]) =>
       '<tr><td>'+name+'</td><td>'+fmtRate(r[field],r.factor)+'</td>'+
-      (r.fee?'<td>'+(r.multiplier?fmtRate(r[field],r.factor/r.multiplier):'—')+'</td>':'')+'</tr>'
+      (r.fee && !r.membership && !r.free?'<td>'+(r.multiplier?fmtRate(r[field],r.factor/r.multiplier):'—')+'</td>':'')+'</tr>'
     ).join('')+'</tbody></table></div>';
 }
 
@@ -102,7 +108,7 @@ function scoreSummary(data, catalog, r, state) {
 export function priceDetail(data, catalog, r, state, tied=[]) {
   const routes = [...catalog.byKey.get(r.key)].sort(offerOrder);
   const src = data[PLANS[r.plan].source];
-  const [five,week] = src.windows;
+  const [five,week] = src.planWindows?.[r.plan] || src.windows;
   const metric=METRICS[state.metric];
   const earlier = data.bench.releases.filter(d=>d.scores[r.key]?.[metric.source==='bench'?state.metric:'coding']!=null && d.release!==catalog.release.release);
   const score = r.score!=null?r.score.toFixed(1)+(metric.source==='bench'?'/100':''):'No match';
@@ -114,17 +120,23 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
   const rows=routes.map(p=>'<tr data-route="'+esc(p.uid)+'" class="'+(r.uid===p.uid?'current':'')+'">'+
     '<td><button class="route" aria-pressed="'+(p.uid===r.uid)+'">'+dot(p.group)+esc(PLANS[p.plan].short)+'</button></td>'+
     '<td>'+(p.fee?compact(p.fee):'—')+'</td><td>'+cap(p)+'</td>'+
-    '<td>'+(p.fee?mult(p.multiplier):'—')+'</td><td><strong>'+(p.free?'Free':money(p.cost,!state.quantity))+'</strong></td></tr>').join('');
+    '<td>'+(p.fee?mult(p.multiplier):'—')+'</td><td><strong>'+(p.free?'Free':p.membership&&!state.quantity?'Fee + use':money(p.cost,!state.quantity))+'</strong></td></tr>').join('');
   const limitations=[];
-  if (r.peak) limitations.push((catalog.peak?'Peak':'Off-peak')+' prices apply. The peak rate is '+mult(r.peak)+' the base rate.');
+  if (r.peak) limitations.push((r.factor>1?'Peak':'Off-peak')+' prices apply. The peak rate is '+mult(r.peak)+' the base rate.');
+  if (r.holiday && r.peak) limitations.push('Chinese public holiday pricing applies.');
+  if (r.plan==='team') limitations.push('Team Pro shows one seat.');
+  if (r.plan==='moat' && src.annualMoat) limitations.push('MOAT also advertises '+money(src.annualMoat)+'/month paid yearly.');
   if (r.tiered) limitations.push('Longer contexts may cost more.');
   if (r.training) limitations.push('This route may train on submitted data.');
   if (r.restricted || r.key==='muse-ember-1-1') limitations.push('Regional restrictions may apply.');
-  const allowance=r.allowance ? '<p class="fineprint">Shared allowance if this is your only model. Up to '+cap(r,five)+
-    ' per 5 hours, '+cap(r,week)+' per week and '+cap(r)+' per month. Switching models draws from the same pool.</p>':'';
+  const max=src.maxCaps?.[r.plan];
+  const allowance=r.allowance ? '<p class="fineprint">If you only use this model, you get up to '+
+    (max?compact(max[0]):cap(r,five))+' per 5 hours, '+
+    (max?compact(max[1]):cap(r,week))+' per week and '+cap(r)+' per month. '+
+    (max?'Max has separate standard and premium limits.':'Switching models draws from the same pool.')+'</p>':'';
   const threshold = r.api && r.effective && r.fee && r.effective<r.api ?
     '<p class="fineprint">Below about <b>'+number(r.fee/r.api)+' '+quantityLabel(state)+'</b> per month the lowest listed API costs less than the subscription fee.</p>':'';
-  const source=({go:0,plus:0,oc:1,goat:0,cc:1})[r.plan];
+  const source=({go:0,plus:0,oc:1,goat:0,cc:1,pro:0,max10:1,max20:1,moat:2,team:3,ok:0,klite:1,kgo:1,kpro:1})[r.plan];
   const exact=(r.result && metric.source!=='bench')?'<p class="fineprint">'+
     link(metric.link,metric.title)+' tested '+esc(r.result.model)+(r.result.low!=null?' · interval '+
       number(r.result.low)+'–'+number(r.result.high):'')+'.</p>':'';
@@ -150,10 +162,12 @@ export function methodology(data, catalog, state) {
   return '<h3>How to read the line</h3>'+
     '<p>Each dot is a model at a specific price. On the cost and score chart, move right to see the next score you can buy. A point makes the frontier if no other choice matches or beats every visible metric and improves at least one.</p>'+
     '<p>Cost is better when lower. Score and speed are better when higher. Switch plans or views to recalculate. Identical points share a marker. The lowest fee breaks price ties. The line connects available choices, with no intermediate prices implied.</p>'+
-    '<p>Nearby adds close alternatives in grey. It checks whether the cheapest route could reach the line with a 20% price cut, 15% more speed and '+METRICS[state.metric].gap+' more points on '+METRICS[state.metric].title+'. Only visible metrics count. Actual plotted values stay unchanged. All adds every comparable route.</p>'+
+    '<p>Nearby adds up to five close alternatives in grey. It ranks a model’s cheapest route by the smallest improvement needed to reach the line, using a 20% price cut, 15% more speed and '+METRICS[state.metric].gap+' more points on '+METRICS[state.metric].title+' as one step. The closest three can be up to two steps away. Only visible metrics count. All adds every comparable route.</p>'+
+    '<p>Use Compare models or + in the price table to keep a model on screen. Rings show selected choices at their original prices. Only selected recalculates the frontier within your list. A missing score or speed never becomes a zero.</p>'+
     '<h3>What a subscription buys</h3><p>Divide the model’s published monthly allowance by the plan fee to get its usage multiplier. Divide the metered price by that multiplier to estimate the effective unit price when you use the whole allowance on that model.</p>'+math+
-    '<p>The allowance is shared across models. For example, using half of one model’s allowance leaves half of any other model’s allowance. Five-hour and weekly caps still apply. The site uses standard monthly USD fees before taxes and processing charges.</p>'+
-    '<p>PAYG is the cheapest matching pay-as-you-go rate listed by OpenCode or Command Code. It can differ from a plan’s metered price. The savings column compares against that API price, even when the API filter is off.</p>'+
+    '<p>Using half of one model’s allowance generally leaves half for the others. Command Code Max distinguishes standard and premium limits. Five-hour and weekly caps apply. Prices use standard monthly USD fees before tax and processing charges.</p>'+
+    '<p>PAYG is the cheapest matching pay-as-you-go rate listed by OpenCode, Command Code or OpenKodo. It can differ from a plan’s metered price. The savings column compares against that API price, even when the API filter is off.</p>'+
+    '<p>MOAT has a fee and metered usage. It joins the comparison when you enter a monthly workload. We use the monthly price in the plans table and show its separate annual offer in the details. Team Pro is per seat.</p>'+
     '<p>The default million tokens contain 750,000 uncached input and 250,000 output tokens. This is an example workload. Set your input share and the share of input served from cache in Pricing. The weighted price is the sum of each token fraction times its rate. A missing required rate excludes that route.</p>'+
     '<p>My usage compares a fixed monthly volume. A subscription costs its full fee plus any excess at the same provider’s matching PAYG rate. It assumes top-ups are enabled and use is spread out. Unknown overage prices are left out. One coding task can take many prompts.</p>'+
     '<h3>Scores, costs and speed</h3>'+
@@ -162,10 +176,12 @@ export function methodology(data, catalog, state) {
     '<p>Each comparison uses native scores from one source. A small lead can fall inside the published uncertainty interval. The line uses point estimates. Unmatched versions and ambiguous scores stay unranked.</p>'+
     '<p>The task estimate starts with total LiveBench coding spend divided by tasks attempted. We scale it by the mean of the provider-to-benchmark input and output price ratios, then apply the plan multiplier. We require both ratios to agree within 0.5%. Cache behaviour, tool calls and context tiers can change actual bills. For exact published rates, choose an input or output token unit.</p>'+
     '<p>Speed estimates average coding output tokens divided by average inference seconds for the same tasks. It is a benchmark proxy. Your provider, region and workload affect throughput. If required data is missing, that route stays in All prices and is omitted from the affected chart.</p>'+
-    '<p>Current rates use UTC. Affected models cost more on weekdays from 01:00 to 04:00 and 06:00 to 10:00. Free previews are listed separately and excluded from the paid frontier.</p>'+
+    '<p>Current rates use UTC. Affected models cost more on weekdays from 01:00 to 04:00 and 06:00 to 10:00. OpenKodo also applies off-peak rates on Chinese public holidays. Free previews are excluded from the paid frontier.</p>'+
     '<h3>Sources &amp; freshness</h3><p>Checks run every six hours. New models can appear before comparable benchmark results. A failed check preserves the last verified source.</p><ul>'+
     '<li>'+link(data.opencode.sources[2],'OpenCode Go & Go Plus')+' · '+link(data.opencode.sources[0],'Go feed')+' · '+link(data.opencode.sources[1],'API feed')+'<br>'+when(data.opencode.checked)+'</li>'+
     '<li>'+link(data.command.sources[0],'GOAT eligibility')+' · '+link(data.command.sources[1],'Rates & calculator')+' · '+link(data.command.sources[2],'Limits')+'<br>'+when(data.command.checked)+'</li>'+
+    '<li>'+link(data.commandPlans.sources[0],'Command Code Pro')+' · '+link(data.commandPlans.sources[1],'Max')+' · '+link(data.commandPlans.sources[2],'MOAT')+' · '+link(data.commandPlans.sources[3],'Team Pro')+'<br>'+when(data.commandPlans.checked)+'</li>'+
+    '<li>'+link(data.openkodo.sources[1],'OpenKodo billing')+' · '+link(data.openkodo.sources[0],'Plan & wallet rates')+'<br>'+when(data.openkodo.checked)+'</li>'+
     '<li>'+link(scorePath+'table.csv','LiveBench scores')+' · '+link(scorePath+'cost.csv','Task costs')+
     (Object.values(release.scores).some(r=>r.seconds)?' · '+link(scorePath+'llm_time.csv','Inference time'):'')+
     '<br>'+when(data.bench.checked)+'</li>'+

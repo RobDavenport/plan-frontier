@@ -1,14 +1,18 @@
 import { PLANS, GROUPS, AXES, UNITS, METRICS, assessment, mixLabel, priceCatalog, selectOffers, isPeak, formatMoney as money, formatMultiplier as mult, releaseDate } from './model.js';
 import { icon, escape as esc, badge, legend, dot } from './ui.js';
 import { createChart } from './chart.js';
+import { planButtons, planList, moreLabel, pinButton, pinRows, pinTags, modelList, normalize, quick } from './compare.js';
 import { priceDetail, methodology, metricTitle, number, quantityLabel, whyMissing, when, sourceName } from './details.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const data = JSON.parse($('#snapshot').textContent);
 const latest = data.bench.releases[0].release;
-const defaults = {metric:'coding', view:'value', unit:'mix', input:75, cached:0, filter:'front', period:'auto',
-  plans:GROUPS, quantity:null, release:latest};
+const providers=[data.opencode,data.command,data.commandPlans,data.openkodo];
+const fees=Object.assign({},...providers.map(c=>c.fees));
+const availableKeys=new Set(providers.flatMap(c=>c.offers.map(r=>r.key)));
+const defaults = {metric:'coding', view:'value', unit:'mix', input:75, cached:0, filter:'near', period:'auto',
+  plans:GROUPS, quantity:null, release:latest, pins:[], only:'0'};
 const state = readHash();
 const table = {mode:'picks', sort:'cost', dir:1, limit:35};
 const settings = $('#settings').elements;
@@ -26,6 +30,8 @@ function readHash() {
   }
   const plans=GROUPS.filter(k=>h.get('plans')?.split(',').includes(k));
   if (plans.length) state.plans=plans;
+  state.pins=[...new Set((h.get('pins')||'').split(',').filter(k=>availableKeys.has(k)))];
+  if (state.pins.length && h.get('only')==='1') state.only='1';
   const qty=Number(h.get('quantity'));
   if (qty>=.01 && qty<=1000000 && (state.unit!=='task' || Number.isInteger(qty))) state.quantity=qty;
   for (const [key,min,max] of [['input',1,99],['cached',0,100]]) {
@@ -107,7 +113,7 @@ function settingHelp() {
 }
 
 function showBenchmarks() {
-  const eligible=selection.rows.filter(r=>!r.free && (!r.fee || r.allowance) &&
+  const eligible=selection.rows.filter(r=>!r.free && (!r.fee || r.allowance || (r.membership && state.quantity)) &&
     (!selection.axes.includes('cost') || r.cost!=null) && (!selection.axes.includes('speed') || r.speed!=null));
   const keys=[...new Set(eligible.map(r=>r.key))];
   for (const [id,metric] of Object.entries(METRICS)) {
@@ -128,6 +134,14 @@ function openDialog(id) {
   const elem=$('#'+id);
   if (id==='pricing') showSettings(state);
   if (id==='benchmarks') showBenchmarks();
+  if (id==='model-picker') {
+    $('#find-model').value='';
+    refreshPicker();
+  }
+  if (id==='plan-picker') {
+    $('#plan-list').innerHTML=planList(fees,state.plans);
+    planCount();
+  }
   if (id==='method') $('#method-body').innerHTML=methodology(data,catalog,state);
   if (!elem.open) elem.showModal();
   elem.scrollTop=0;
@@ -150,7 +164,7 @@ function setExpanded(expand) {
   $('#expand').title=label;
   $('#expand').innerHTML=icon(expand?'shrink':'full',17);
   $('#expand').focus({preventScroll:true});
-  for (const k of ['.masthead','.intro','#plans','.meta','#choices','footer']) $(k).inert=expand;
+  for (const k of ['.masthead','.intro','#plans','#pinned','.meta','#choices','footer']) $(k).inert=expand;
 }
 
 function changeView(view) {
@@ -158,13 +172,7 @@ function changeView(view) {
   update();
 }
 function drawPlans() {
-  const labels={go:'OpenCode Go',plus:'OpenCode Go Plus',goat:'Command Code GOAT',api:'Pay as you go'};
-  const mobile={go:'OpenCode Go',plus:'Go Plus',goat:'GOAT',api:'Pay as you go'};
-  const fees={...data.opencode.fees,...data.command.fees};
-  $('#plans').innerHTML='<button class="plan" data-plan="all">'+icon('grid',14)+'All<span class="wide-label">plans</span></button>'+
-    GROUPS.map(g=>'<button class="plan" data-plan="'+g+'" aria-label="'+labels[g]+(fees[g]?', $'+fees[g]+' per month':'')+'">'+dot(g)+
-     '<span class="wide-label">'+labels[g]+'</span><span class="narrow-label">'+mobile[g]+'</span>'+
-     (fees[g]?'<span class="fee">$'+fees[g]+'/mo</span>':'')+'</button>').join('');
+  $('#plans').innerHTML=planButtons(fees);
 }
 function selectPlan(plan) {
   if (plan==='all') state.plans=GROUPS;
@@ -176,13 +184,58 @@ function selectPlan(plan) {
   update();
 }
 
+function checkedPlans() {
+  return $$('#plan-list input:checked').map(el=>el.value);
+}
+function planCount() {
+  const count=checkedPlans().length;
+  $('#apply-plans').disabled=!count;
+  $('#plan-count').textContent=count+' selected';
+}
+function refreshPicker() {
+  $('#model-list').innerHTML=modelList(catalog,state,$('#find-model').value);
+  $('#model-list').scrollTop=0;
+  $('#pin-tags').innerHTML=pinTags(catalog,state.pins);
+  $('#picker-count').textContent=state.pins.length+' selected';
+}
+function togglePin(key) {
+  state.pins=state.pins.includes(key)?state.pins.filter(k=>k!==key):[...state.pins,key];
+  if (!state.pins.length) state.only='0';
+  update();
+}
+function renderPins() {
+  $('#pinned').hidden=!state.pins.length;
+  $('#only-pinned').checked=state.only==='1';
+  $('#pin-count').textContent=state.pins.length;
+  $('#pin-rows').innerHTML=pinRows(catalog,state);
+  const keys=new Set(selection.visible.flatMap(p=>p.alternatives.map(a=>a.key)));
+  const missing=state.pins.filter(k=>!keys.has(k));
+  const note=$('#pin-note');
+  note.hidden=!missing.length;
+  if (missing.length) {
+    const model=catalog.compared.get(missing[0]);
+    const {row}=model;
+    const reason=!model.available?'is outside the selected plans':
+      selection.axes.includes('score') && row.score==null?'has no '+METRICS[state.metric].title+' score':
+      selection.axes.includes('speed') && row.speed==null?'has no matching speed data':
+      'has no comparable paid price for this workload';
+    note.textContent=missing.length===1?row.name+' '+reason+' and stays off the chart.':
+      missing.length+' models are missing a price or measurement for this view. Available prices are shown above.';
+  }
+  for (const b of $$('[data-filter]')) b.disabled=state.only==='1';
+}
+
 function update(preserve=false) {
   catalog=priceCatalog(data,state);
   selection=selectOffers(catalog,state);
+  renderPins();
   pressed('metric',state.metric);
   pressed('view',state.view);
   pressed('filter',state.filter);
   const all=state.plans.length===GROUPS.length;
+  $('#more-label').textContent=moreLabel(state.plans);
+  $('#more-plans').setAttribute('aria-pressed',String(!all && state.plans.some(k=>!quick.includes(k))));
+  $('#more-plans').setAttribute('aria-label','Choose plans, '+state.plans.length+' selected');
   for (const b of $$('[data-plan]')) {
     const plan=b.dataset.plan;
     b.setAttribute('aria-pressed',String(all?plan==='all':state.plans.includes(plan)));
@@ -197,8 +250,9 @@ function update(preserve=false) {
   const n=selection.frontier.length;
   const distinct=new Set(selection.points.flatMap(p=>p.alternatives.map(r=>r.key))).size;
   $('#count').innerHTML=icon('chart')+n+' on frontier';
-  const nearby=selection.visible.length-n;
-  const extra=state.filter==='near'?nearby+' nearby':state.filter==='all'?selection.points.length+' points':distinct+' models';
+  const nearby=selection.visible.filter(p=>!p.front && !p.pinned).length;
+  const extra=state.only==='1'?distinct+' plotted':state.filter==='near'?nearby+' nearby':
+    state.filter==='all'?selection.points.length+' points':distinct+' models';
   $('#details-link').innerHTML=esc(extra)+icon('info',14);
   $('#gesture').textContent=state.view==='space'?'Drag to rotate · Shift-drag to pan':'Select a model for pricing · Scroll to zoom';
   $('#rate-info').innerHTML=icon('filter',14)+' '+esc(state.quantity?number(state.quantity)+' '+quantityLabel(state)+'/mo':'Full allowance')+
@@ -211,10 +265,17 @@ function update(preserve=false) {
   const empty=$('#empty');
   if (!selection.visible.length) {
     const noTime=state.view!=='value' && !selection.rows.some(r=>r.speed);
-    empty.innerHTML='<b>'+(noTime?'No speed data for this selection':'No comparable results')+'</b><span>'+
+    const membership=state.plans.length===1 && state.plans[0]==='moat' && !state.quantity;
+    empty.innerHTML=membership?'<b>MOAT has a fixed fee plus usage</b><span>Set a monthly volume to include the membership in your bill.</span>'+
+       '<button class="button" id="reset-empty">Set monthly usage</button>':
+       '<b>'+(noTime?'No speed data for this selection':'No comparable results')+'</b><span>'+
        (noTime?'This release or plan has no matching timing results.':'Try a different unit, plan or benchmark release.')+
        '</span><button class="button" id="reset-empty">Show default comparison</button>';
-    $('#reset-empty').onclick=()=>{Object.assign(state,defaults);update();};
+    $('#reset-empty').onclick=()=>{
+      if (membership) {openDialog('pricing');settings.usage.value='monthly';settingHelp();settings.amount.focus();}
+      else if (state.pins.length) {state.only='0';state.view='value';state.plans=GROUPS;state.unit='mix';update();}
+      else {Object.assign(state,defaults);update();}
+    };
   }
   chart.update(selection,{...state},preserve);
   table.limit=35;
@@ -242,8 +303,8 @@ function tableRow(r,picks,index) {
   const subline = !r.cost && !r.free ? '<small>'+esc(whyMissing(r,state))+'</small>':
     ties ? '<small>+'+ties+' tied model'+(ties>1?'s':'')+'</small>' : '';
   return '<tr data-row="'+index+'">'+
-    '<td data-col="name"><button class="model-name" aria-label="Compare '+name+' on '+esc(tag)+'">'+name+'</button>'+
-    '<span class="mobile-plan">'+dot(r.group)+esc(tag)+(r.fee && !r.free?' · '+rate:'')+'</span>'+subline+'</td>'+
+    '<td data-col="name"><span class="model-cell">'+pinButton(r,state.pins)+'<button class="model-name" aria-label="Compare '+name+' on '+esc(tag)+'">'+name+'</button></span>'+
+    '<span class="mobile-plan">'+dot(r.group)+esc(tag)+(r.fee && r.multiplier && !r.free?' · '+rate:'')+'</span>'+subline+'</td>'+
     '<td data-col="plan">'+badge(r)+'</td>'+
     '<td data-col="capacity">'+(r.allowance?'$'+number(r.allowance)+'/mo':'—')+'</td>'+
     '<td data-col="multiplier"><span class="'+(r.multiplier>1?'mult':'muted')+'">'+rate+'</span></td>'+
@@ -255,7 +316,6 @@ function tableRow(r,picks,index) {
     '<td>'+icon('chevron',15)+'</td></tr>';
 }
 
-const normalize=txt=>txt.toLowerCase().replace(/[^a-z0-9]/g,'');
 function renderTable() {
   const search=normalize($('#search').value);
   const picks=table.mode==='picks'&&!search;
@@ -294,6 +354,43 @@ function renderTable() {
 }
 
 function bindUi() {
+  $('#plan-list').onchange=planCount;
+  $('#plan-list').onclick=e=>{
+    const only=e.target.closest('[data-only-plan]');
+    if (only) {state.plans=[only.dataset.onlyPlan];$('#plan-picker').close();update();}
+  };
+  for (const action of ['all','none']) $('#select-'+action).onclick=()=>{
+    for(const input of $$('#plan-list input')) input.checked=action==='all';
+    planCount();
+  };
+  $('#apply-plans').onclick=()=>{state.plans=checkedPlans();$('#plan-picker').close();update();};
+  $('#find-model').oninput=refreshPicker;
+  $('#find-model').onkeydown=e=>{
+    if (e.key==='Enter' || e.key==='ArrowDown') {
+      e.preventDefault();
+      const first=$('#model-list [data-pick]');
+      if (e.key==='Enter') first?.click();
+      else first?.focus();
+    }
+  };
+  const pick=e=>{
+    const control=e.target.closest('[data-pick]');
+    if(!control)return;
+    togglePin(control.dataset.pick);
+    $('#find-model').value='';
+    refreshPicker();
+    $('#find-model').focus({preventScroll:true});
+  };
+  $('#model-list').onclick=pick;
+  $('#pin-tags').onclick=pick;
+  $('#finish-picks').onclick=()=>$('#model-picker').close();
+  $('#only-pinned').onchange=e=>{state.only=e.target.checked?'1':'0';update();};
+  $('#clear-pins').onclick=()=>{state.pins=[];state.only='0';update();};
+  $('#pin-rows').onclick=e=>{
+    const remove=e.target.closest('[data-remove]'), info=e.target.closest('[data-inspect]');
+    if(remove) togglePin(remove.dataset.remove);
+    if(info) showModel(catalog.all.find(r=>r.uid===info.dataset.inspect));
+  };
   $('.skip').onclick=e=>{e.preventDefault();$('#choices').focus();};
   $('#benchmark-list').innerHTML=Object.entries(METRICS).map(([id,metric])=>
     (id==='coding'?'<h3>Coding</h3>':id==='overall'?'<h3>General</h3>':'')+
@@ -372,6 +469,14 @@ function bindUi() {
     }
   };
   $('#prices').onclick=e=>{
+    const pin=e.target.closest('[data-pin]');
+    if (pin) {
+      const key=pin.dataset.pin;
+      togglePin(key);
+      toast(state.pins.includes(key)?'Added to comparison above the chart':'Removed from comparison');
+      if (!e.detail) $('#prices [data-pin="'+key+'"]')?.focus({preventScroll:true});
+      return;
+    }
     const head=e.target.closest('[data-sort]'), row=e.target.closest('[data-row]');
     if (head) {
       const key=head.dataset.sort;
@@ -393,7 +498,7 @@ function bindUi() {
     if ($('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key==='Escape'&&$('#graph').classList.contains('expanded')) setExpanded(false);
     if (e.key==='/' && document.activeElement!==$('#search') && !$('#graph').classList.contains('expanded')) {
-      e.preventDefault();$('#search').focus();
+      e.preventDefault();openDialog('model-picker');
     }
   });
   $('#download').onclick=()=>{

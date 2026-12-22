@@ -81,6 +81,45 @@ test('monthly bill includes the full fee, then only same-provider overflow',()=>
   assert.equal(planFor(1000),'plus');
 });
 
+test('a membership with no allowance is charged once and only appears at a known volume',()=>{
+  const membership={...go,plan:'moat',membership:true,allowance:null};
+  const data={...fake,commandPlans:{fees:{moat:10},offers:[membership]}};
+  const s={...settings,unit:'input',plans:['moat']};
+  const cat=priceCatalog(data,s);
+  assert.equal(selectOffers(cat,s).points.length,0);
+  const monthly=priceCatalog(data,{...s,quantity:250});
+  close(selectOffers(monthly,{...s,quantity:250}).frontier[0].cost,47.5);
+  assert.equal(monthly.byKey.get('m').find(r=>r.plan==='moat').multiplier,null);
+});
+
+test('holiday off-peak applies to OpenKodo alone and can be overridden',()=>{
+  const k={...go,plan:'kgo'},now=new Date('2026-10-01T07:00Z');
+  const data={...fake,openkodo:{fees:{kgo:9.90},offers:[k],holidays:['2026-10-01']}};
+  const s={...settings,unit:'input',period:'auto'};
+  const cat=priceCatalog(data,s,now);
+  assert.equal(cat.all[0].factor,2);
+  assert.equal(cat.all.at(-1).factor,1);
+  assert.equal(priceCatalog(data,{...s,period:'peak'},now).all.at(-1).factor,2);
+});
+
+test('pinning shows the cheapest matching route, leaves the line intact and keeps unscored prices',()=>{
+  const rival={...go,key:'rival',id:'rival',name:'Rival',input:.3};
+  const pending={...go,key:'awaiting',id:'awaiting',name:'Awaiting'};
+  const data={...fake,opencode:{...fake.opencode,offers:[go,plus,api,rival,pending]},
+    bench:{releases:[{release:'01',scores:{m:bench,rival:{coding:30}}}]}};
+  const s={...settings,unit:'input',pins:['rival','awaiting']};
+  const cat=priceCatalog(data,s);
+  const normal=selectOffers(cat,s);
+  assert.deepEqual(normal.frontier.map(p=>p.key),['m']);
+  assert.deepEqual(normal.visible.filter(p=>p.pinned).map(p=>p.key),['rival']);
+  assert.equal(cat.compared.get('awaiting').best.cost,.015);
+  assert.equal(cat.compared.get('awaiting').row.score,null);
+  assert.deepEqual(selectOffers(cat,{...s,only:'1'}).frontier.map(p=>p.key),['rival']);
+  const selected=priceCatalog(data,{...s,plans:['api']});
+  assert.equal(selected.compared.get('rival').available,false);
+  assert.equal(selected.compared.get('rival').best,undefined);
+});
+
 test('boundaries are UTC, half-open, weekdays only',()=>{
   for (const [time,exp] of [['00:59',false],['01:00',true],['03:59',true],['04:00',false],
     ['05:59',false],['06:00',true],['09:59',true],['10:00',false]]) {
@@ -156,7 +195,7 @@ test('outputs escape provider labels, preserve sub-cent values and missing data'
 
 test('every bundled projection has a valid frontier for its available metrics',()=>{
   const data=JSON.parse(readFileSync(new URL('../data/catalog.json',import.meta.url)));
-  const all=priceCatalog(data,settings).all;
+  const all=priceCatalog(data,{...settings,unit:'mix',quantity:100}).all;
   assert.ok(all.length>100);
   for(const plan of GROUPS) assert.ok(all.some(p=>p.group===plan && p.cost>0));
   for (const unit of Object.keys(UNITS)) for(const metric of Object.keys(METRICS)) {

@@ -3,6 +3,15 @@ export const PLANS = {
   go:   { title: 'OpenCode Go', short: 'Go', source: 'opencode', api: 'oc', group: 'go' },
   plus: { title: 'OpenCode Go Plus', short: 'Go Plus', source: 'opencode', api: 'oc', group: 'plus' },
   goat: { title: 'Command Code GOAT', short: 'GOAT', source: 'command', api: 'cc', group: 'goat' },
+  pro: { title: 'Command Code Pro', short: 'CC Pro', source: 'commandPlans', api: 'cc', group: 'pro' },
+  max10: { title: 'Command Code Max 10×', short: 'Max 10×', source: 'commandPlans', api: 'cc', group: 'max10' },
+  max20: { title: 'Command Code Max 20×', short: 'Max 20×', source: 'commandPlans', api: 'cc', group: 'max20' },
+  team: { title: 'Command Code Team Pro', short: 'Team Pro', source: 'commandPlans', api: 'cc', group: 'team' },
+  moat: { title: 'Command Code MOAT', short: 'MOAT', source: 'commandPlans', api: 'cc', group: 'moat' },
+  klite: { title: 'OpenKodo Lite', short: 'Kodo Lite', source: 'openkodo', api: 'ok', group: 'klite' },
+  kgo: { title: 'OpenKodo Go', short: 'Kodo Go', source: 'openkodo', api: 'ok', group: 'kgo' },
+  kpro: { title: 'OpenKodo Pro', short: 'Kodo Pro', source: 'openkodo', api: 'ok', group: 'kpro' },
+  ok: { title: 'OpenKodo Wallet', short: 'Kodo Wallet', source: 'openkodo', group: 'api' },
   oc:   { title: 'OpenCode API', short: 'OpenCode API', source: 'opencode', group: 'api' },
   cc:   { title: 'Command Code API', short: 'Command Code API', source: 'command', group: 'api' }
 };
@@ -13,7 +22,7 @@ export const AXES = {
 export const UNITS = {
   mix: '1M tokens', task: 'coding task', input: '1M input tokens', output: '1M output tokens', cache: '1M cache reads'
 };
-export const GROUPS = ['go', 'plus', 'goat', 'api'];
+export const GROUPS = [...new Set(Object.values(PLANS).map(plan=>plan.group))];
 // Higher is better. Scores and "nearby" distances are in each source's own units.
 export const METRICS = {
   coding: { title:'LiveBench · Coding', short:'Coding', axis:'Coding score', source:'bench', gap:2,
@@ -68,13 +77,14 @@ export function offerPrice(offer, bench, fee, unit, peak, mix={}) {
   const multiplier = fee ? (offer.allowance ? offer.allowance / fee : null) : 1;
   const base = unit === 'task' ? adjustedTask(offer, bench) :
     unit === 'mix' ? mixedRate(offer, mix) : offer[unit];
-  const rate = base > 0 ? base * factor : null;
+  const rate = base > 0 && !offer.free ? base * factor : null;
   const capacity = rate && offer.allowance ? offer.allowance / rate : null;
   const effective = rate && multiplier ? rate / multiplier : null;
   return { factor, fee, multiplier, rate, capacity, effective };
 }
 
 export function monthly(row, quantity, apiRate) {
+  if (row.membership) return row.rate ? row.fee + row.rate * quantity : null;
   if (!row.effective) return null;
   if (!row.fee) return quantity * row.rate;
   // If the requested workload exceeds the cap, assume top-ups only through
@@ -93,15 +103,17 @@ export function priceCatalog(data, state, now = new Date()) {
   const peak = state.period === 'auto' ? isPeak(now) : state.period === 'peak';
   const release = data.bench.releases.find(r => r.release === state.release) || data.bench.releases[0];
   const all = [], byKey = new Map();
-  for (const catalog of [data.opencode, data.command]) {
+  for (const catalog of [data.opencode, data.command, data.commandPlans, data.openkodo].filter(Boolean)) {
+    const holiday = state.period==='auto' && catalog.holidays?.includes(now.toISOString().slice(0,10));
     for (const offer of catalog.offers) {
       const bench = release.scores[offer.key];
       const result = assessment(data, release, offer.key, state.metric);
-      const rate = offerPrice(offer, bench, catalog.fees[offer.plan] ?? 0, state.unit, peak, state);
-      const row = { ...offer, ...rate, bench, group: PLANS[offer.plan].group,
+      const rate = offerPrice(offer, bench, catalog.fees[offer.plan] ?? 0, state.unit, peak && !holiday, state);
+      const divisor = offer.membership ? 1 : rate.multiplier;
+      const row = { ...offer, ...rate, bench, holiday, group: PLANS[offer.plan].group,
         uid: offer.plan + '/' + offer.id, result, score: result?.score ?? null,
-        netInput: rate.multiplier ? offer.input * rate.factor / rate.multiplier : null,
-        netOutput: rate.multiplier ? offer.output * rate.factor / rate.multiplier : null,
+        netInput: offer.free?0:divisor ? offer.input * rate.factor / divisor : null,
+        netOutput: offer.free?0:divisor ? offer.output * rate.factor / divisor : null,
         speed: bench?.seconds && bench.tokens ? bench.tokens / bench.seconds : null };
       if (!byKey.has(row.key)) byKey.set(row.key, []);
       byKey.get(row.key).push(row);
@@ -120,7 +132,21 @@ export function priceCatalog(data, state, now = new Date()) {
       row.saving = row.cost && row.apiCost ? 1 - row.cost / row.apiCost : null;
     }
   }
-  return { all, byKey, peak, release };
+  return { all, byKey, peak, release, compared:compareModels(byKey,state) };
+}
+
+export const offerOrder = (a,b) => (a.cost ?? Infinity)-(b.cost ?? Infinity) ||
+  a.fee-b.fee || (b.allowance || 0)-(a.allowance || 0) || a.uid.localeCompare(b.uid);
+
+export function compareModels(byKey, state) {
+  const models=new Map();
+  for (const [key,offers] of byKey) {
+    const rows=offers.filter(r=>state.plans.includes(r.group)).sort(offerOrder);
+    const best=rows.find(r=>!r.free && r.cost!=null);
+    const row=best || rows.find(r=>!r.free) || rows[0] || offers[0];
+    models.set(key,{key,row,best,available:rows.length>0,free:rows.find(r=>r.free)});
+  }
+  return models;
 }
 
 // Compare the metrics that are actually visible. Ties survive. Deduplicate only
@@ -143,30 +169,51 @@ export function isNearby(p, frontier, axes, gap=2) {
   return !frontier.some(q => dominates(q, test, axes));
 }
 
+// How much of the nearby tolerance would let this point escape every
+// dominating option? Use the closest candidates so dense leaderboards stay legible.
+function distanceToLine(p, frontier, axes, gap) {
+  const delta={cost:p.cost*.2,speed:p.speed*.15,score:gap};
+  return Math.max(0,...frontier.map(q=>Math.min(...axes.map(axis=>{
+    const difference=axis==='cost'?p.cost-q.cost:q[axis]-p[axis];
+    return difference/(delta[axis] || 1);
+  }))));
+}
+
 export function selectOffers(catalog, state) {
   const axes = AXES[state.view];
-  const rows = catalog.all.filter(r => state.plans.includes(r.group));
+  const pinned=new Set(state.pins || []);
+  const only=state.only==='1' && pinned.size;
+  const rows = catalog.all.filter(r => state.plans.includes(r.group) && (!only || pinned.has(r.key)));
   const groups = new Map();
   for (const r of rows) {
-    if (r.free || (r.fee && !r.allowance) || !axes.every(a => Number.isFinite(r[a]))) continue;
+    if (r.free || (r.fee && !r.allowance && !(r.membership && state.quantity)) ||
+        !axes.every(a => Number.isFinite(r[a]))) continue;
     const k = axes.map(a => quantize(r[a])).join('|');
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(r);
   }
   const points = Array.from(groups.values(), alternatives => {
     // For an exact tie prefer the least commitment, then the larger allowance.
-    alternatives.sort((a,b) => (a.cost ?? Infinity) - (b.cost ?? Infinity) ||
-      a.fee - b.fee || (b.allowance || 0) - (a.allowance || 0) || a.uid.localeCompare(b.uid));
-    return { ...alternatives[0], alternatives };
+    alternatives.sort(offerOrder);
+    const pin=alternatives.find(r=>pinned.has(r.key) && catalog.compared?.get(r.key)?.row.uid===r.uid);
+    return { ...(pin || alternatives[0]), alternatives, pinned:!!pin };
   });
   points.sort((a,b) => a[axes[0]] - b[axes[0]] || b[axes[1]] - a[axes[1]]);
   const frontier = points.filter(p => !points.some(q => dominates(q, p, axes)));
+  const gap=METRICS[state.metric].gap;
+  const nearby=[];
   for (const p of points) {
     p.front = frontier.includes(p);
-    p.near = !p.front && isNearby(p, frontier, axes, METRICS[state.metric].gap) &&
-      !points.some(q => p.key === q.key && q.cost < p.cost);
+    p.near=false;
+    if (p.front || p.pinned || points.some(q=>p.key===q.key && q.cost!=null && q.cost<p.cost)) continue;
+    nearby.push({p,d:distanceToLine(p,frontier,axes,gap)});
   }
-  const visible = points.filter(p => p.front || state.filter === 'all' || (state.filter === 'near' && p.near));
+  nearby.sort((a,b)=>a.d-b.d);
+  for (const [i,{p,d}] of nearby.slice(0,5).entries()) {
+    p.near=isNearby(p,frontier,axes,gap) || (i<3 && d<=2);
+  }
+  const visible = points.filter(p => p.front || p.pinned || (!only && (state.filter === 'all' ||
+    (state.filter === 'near' && p.near))));
   return { visible, frontier, points, rows, axes };
 }
 

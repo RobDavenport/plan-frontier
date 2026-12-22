@@ -9,6 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import benchmarks as bench
 import indices as ix
+import other_plans as more
 import providers as p
 import refresh
 
@@ -35,6 +36,55 @@ def next_page(**payload):
 
 
 class Providers(unittest.TestCase):
+    def test_openkodo_uses_micros_specific_eligibility_and_distinct_peak_prices(self):
+        plans=[dict(code=code,currency="USD",price_cents=fee,included_credits_micros=100_000_000,
+                    credits_per_5h_micros=15_000_000,credits_per_week_micros=30_000_000,
+                    is_active=True,coming_soon=False) for code,fee in [("lite",499),("go",990),("pro",1990)]]
+        model=dict(code="m",name="M",kind="chat",is_active=True,coming_soon=False,
+                   wallet_only=False,high_rate_threshold_tokens=0,input_price_micros_per_mtok=300000,
+                   output_price_micros_per_mtok=1200000,cached_input_price_micros_per_mtok=6000,
+                   offpeak_input_price_micros_per_mtok=150000,offpeak_output_price_micros_per_mtok=600000,
+                   offpeak_cached_input_price_micros_per_mtok=3000)
+        source=dict(allowances_enforced=True,plans=plans,model_allowances={
+            "lite":{},"go":{"m":40_000_000},"pro":{"m":80_000_000,"restricted":10_000_000}},
+            models=[model,{**model,"code":"restricted","wallet_only":True},
+                    {**model,"code":"promo","free_until":"2027-02-01T00:00:00Z"}])
+        catalog=more.parse_kodo(source,T,[])
+        offers={(r["plan"],r["id"]):r for r in catalog["offers"]}
+        self.assertEqual(catalog["fees"]["kgo"],9.9)
+        self.assertEqual(offers["kgo","m"]["allowance"],40)
+        self.assertEqual(offers["ok","m"]["input"],.15)
+        self.assertEqual(offers["ok","m"]["peak"],2)
+        self.assertNotIn(("klite","m"),offers)
+        self.assertNotIn(("kpro","restricted"),offers)
+        self.assertTrue(offers["klite","promo"]["free"])
+        self.assertEqual(catalog["planWindows"]["kpro"],[.15,.30])
+        with self.assertRaisesRegex(ValueError,"Inconsistent"):
+            more.kodo_rates({**model,"offpeak_input_price_micros_per_mtok":120000})
+
+    def test_max_premium_limits_and_pro_membership_come_from_model_tables(self):
+        def model(name):
+            return dict(id=name,name=name,caps={"text":True},minPlanName="Max",inputCost=1,outputCost=5,
+                        planAllowanceUsd={"pro":70})
+        models=[model("Standard"),model("Premium")]
+        maxes='<table><tr><th>Model</th><th>Max 10× credits</th><th>Max 20× credits</th></tr>'+\
+            '<tr><td>Standard</td><td>$150</td><td>$300</td></tr><tr><td>Premium</td><td>$100</td><td>$200</td></tr></table>'
+        limits=LIMITS.split('<tr><td>GOAT')[0]+''.join(
+            f'<tr><td>{plan}</td><td>${fee}</td><td>${cap}</td><td>$10</td><td>$20</td></tr>' for plan,fee,cap in
+            [('Pro',20,110),('Max 10×',100,150),('Max 20×',200,300),('Team Pro',40,40)])+'</table>'
+        pages={more.PRO:next_page(models=models,planScope={"label":"Pro plan","modelIds":["Standard"]}),
+               more.MAX:maxes, more.CC_LIMITS:limits,more.MOAT:next_page(models=models),
+               more.CC_PRICES:next_page(models=models)+'<table><tr><th>Plan</th><th>Price/mo</th></tr>'+
+               '<tr><td>MOAT</td><td>$10</td></tr></table>'}
+        data=more.command_plans(pages.__getitem__,T)
+        offers={(r["plan"],r["id"]):r for r in data["offers"]}
+        self.assertNotIn(("pro","Premium"),offers)
+        self.assertEqual(offers["pro","Standard"]["allowance"],70)
+        self.assertEqual(offers["max10","Standard"]["allowance"],150)
+        self.assertEqual(offers["max20","Premium"]["allowance"],200)
+        self.assertTrue(offers["moat","Premium"]["membership"])
+        self.assertNotIn("allowance", offers["moat","Premium"])
+
     def test_provider_prices_and_windows(self):
         tables = {p.GO_DOC: DOC, p.GO: json.dumps({"data": [MODEL, {"type": "embedding"}]}),
                   p.OC_API: json.dumps({"data": [{**MODEL, "cost": {"text": {
@@ -134,7 +184,7 @@ class Scores(unittest.TestCase):
 
     def test_every_new_source_has_plausible_matched_data(self):
         data=json.loads(refresh.FILE.read_text(encoding="utf8"))
-        keys={r["key"] for k in ("opencode","command") for r in data[k]["offers"]}
+        keys={r["key"] for k in refresh.MIN_OFFERS for r in data[k]["offers"]}
         for k in ix.SERIES:
             ix.validate(data[k], keys, data[k])
             self.assertIn("CC BY",data[k]["credit"])
@@ -178,9 +228,11 @@ class Scores(unittest.TestCase):
 
     def test_bad_source_preserves_its_own_freshness_only(self):
         prior=json.loads(refresh.FILE.read_text(encoding="utf8"))
-        for source in ("opencode","command"):
+        for source in refresh.MIN_OFFERS:
             refresh.check_catalog(source,prior[source])
         with patch("refresh.opencode",side_effect=ValueError("intentional test error")), \
+                patch("refresh.command_plans",return_value=prior["commandPlans"]), \
+                patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
                 patch("refresh.benchmarks",return_value=prior["bench"]), \
                 patch("refresh.load_index",side_effect=lambda name, *_: prior[name]):
@@ -198,6 +250,8 @@ class Scores(unittest.TestCase):
         changed={**prior["opencode"],"fees":{"go":12,"plus":40}}
         timestamp="2030-01-07T11:10:05Z"
         with patch("refresh.opencode",return_value=changed), \
+                patch("refresh.command_plans",return_value=prior["commandPlans"]), \
+                patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
                 patch("refresh.benchmarks",return_value={"releases":[{"scores":{}}]}), \
                 patch("refresh.load_index",side_effect=lambda name, *_: prior[name]), patch("sys.stderr"):
