@@ -19,7 +19,8 @@ test('shows actual, labelled frontier choices before any interaction',async ({pa
   const n=Number(await page.locator('#npicks').textContent());
   expect(n).toBeGreaterThan(1);
   await expect(page.locator('.main-dot')).toHaveCount(n);
-  expect(await page.locator('.secondary-dot').count()).toBeLessThanOrEqual(5);
+  const nearby=await page.locator('.secondary-dot').count();
+  expect(await page.locator('.caption.dim').count()).toBeLessThanOrEqual(5);
   await page.locator('[data-filter=front]').click();
   await expect(page.locator('.secondary-dot')).toHaveCount(0);
   await expect(page.locator('#prices tbody tr')).toHaveCount(n);
@@ -31,20 +32,23 @@ test('shows actual, labelled frontier choices before any interaction',async ({pa
   await page.locator('[data-filter=all]').click();
   await expect(page.locator('.secondary-dot').first()).toBeVisible();
   await expect(page.locator('.main-dot')).toHaveCount(n);
+  expect(await page.locator('.secondary-dot').count()).toBeGreaterThanOrEqual(nearby);
 });
 
 test('plans recompute the line and keep filter state through reload',async ({page})=>{
-  await page.locator('[data-plan=go]').click();
-  await selected(page,'[data-plan=go]');
-  await expect(page.locator('.main-dot:not(.go)')).toHaveCount(0);
-  await page.locator('[data-plan=goat]').click();
-  await selected(page,'[data-plan=goat]');
-  await selected(page,'[data-plan=go]');
+  const providers=await page.locator('#plans [data-plan]').evaluateAll(nodes=>nodes.slice(1,4).map(n=>n.dataset.plan));
+  expect(providers).toEqual(['command','opencode','openkodo']);
+  await page.locator('[data-plan=opencode]').click();
+  await selected(page,'[data-plan=opencode]');
+  await expect(page.locator('.main-dot:not(.go,.plus)')).toHaveCount(0);
+  await page.locator('[data-plan=command]').click();
+  await selected(page,'[data-plan=command]');
+  await selected(page,'[data-plan=opencode]');
   await page.locator('#benchmark-button').click();
   await page.locator('[data-metric=overall]').click();
   await page.reload();
   await selected(page,'[data-metric=overall]');
-  await selected(page,'[data-plan=goat]');
+  await selected(page,'[data-plan=command]');
   await expect(page.locator('#drawing .axis').first()).toContainText('Overall');
   await page.locator('[data-plan=all]').click();
   await selected(page,'[data-plan=all]');
@@ -93,6 +97,24 @@ test('3D rotation and each locked view work',async ({page})=>{
   await expect(page.locator('#drawing polygon')).toHaveCount(1);
   const b=await rect(page,'#plot');
   const before=await page.locator('#drawing polygon').getAttribute('points');
+  await expect(page.locator('#best button')).toHaveCount(3);
+  await expect(page.locator('#drawing .arrow')).toHaveCount(3);
+  for (const name of ['cost','score','speed']) {
+    const target=page.locator('#best .guide-'+name);
+    await target.click();
+    await selected(page,'#best .guide-'+name);
+    await expect(page.locator('.trace.traced')).toHaveCount(1);
+    await expect(page.locator('.marker.traced')).toHaveCount(1);
+    await expect(page.locator('#readout .trace-values')).toContainText('tok/s');
+    await expect(page.locator('#readout .trace-link')).toContainText((await target.locator('small').textContent()).split(' +')[0]);
+    await page.locator('#readout .trace-clear').click();
+  }
+  await page.locator('#best button').last().click();
+  await page.locator('.trace-link').click();
+  await expect(page.locator('#breakdown')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('#reset').click();
+  await expect(page.locator('.trace.traced')).toHaveCount(0);
   await page.mouse.move(b.x+200,b.y+100);await page.mouse.down();
   await page.mouse.move(b.x+310,b.y+125,{steps:6});await page.mouse.up();
   await expect(page.locator('#drawing polygon')).not.toHaveAttribute('points',before);
@@ -100,6 +122,7 @@ test('3D rotation and each locked view work',async ({page})=>{
     await page.locator('[data-view='+view+']').click();
     await selected(page,'[data-view='+view+']');
     await expect(page.locator('#drawing polygon')).toHaveCount(0);
+    await expect(page.locator('#space-tools')).toBeHidden();
     await expect(page.locator('#drawing .axis')).toHaveCount(2);
     await expect(page.locator('.main-dot').first()).toBeVisible();
   }
@@ -125,7 +148,8 @@ test('inspect a plan, switch routes and use accessible keyboard controls',async 
   await expect(page.locator('#model-title')).not.toBeEmpty();
   await expect(page.locator('#model-body .explainer')).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.locator('[data-plan=go]').click();
+  await page.locator('#more-plans').click();
+  await page.locator('[data-only-plan=go]').click();
   await page.locator('.model-name').first().click();
   const active=page.locator('.break-table tr.current');
   await expect(active).toHaveCount(1);
@@ -311,7 +335,8 @@ test('narrow and wide layouts have no horizontal overflow or overlapping caption
 test('phone controls work by touch',async ({browser,baseURL})=>{
   const mobile=await browser.newPage({baseURL,viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await mobile.goto('./');
-  await mobile.locator('[data-plan=plus]').tap();
+  await mobile.locator('#more-plans').tap();
+  await mobile.locator('[data-only-plan=plus]').tap();
   await expect(mobile.locator('.main-dot').first()).toBeVisible();
   await mobile.locator('#in').tap();
   await expect(mobile.locator('#plot')).toHaveAttribute('data-zoom','1.50');
@@ -322,6 +347,17 @@ test('phone controls work by touch',async ({browser,baseURL})=>{
   await mobile.locator('#breakdown .close').tap();
   await mobile.locator('[data-view=space]').tap();
   await expect(mobile.locator('#drawing polygon, #empty:not([hidden])')).toBeVisible();
+  if(await mobile.locator('#best').isVisible()){
+    await mobile.locator('#best button').first().tap();
+    await expect(mobile.locator('.trace.traced')).toHaveCount(1);
+    expect(await mobile.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+    await mobile.locator('#reset').tap();
+    await mobile.locator('.caption').first().tap();
+    await expect(mobile.locator('.trace-link')).toBeVisible();
+    await mobile.locator('.trace-link').tap();
+    await expect(mobile.locator('#breakdown')).toBeVisible();
+    await mobile.locator('#breakdown .close').tap();
+  }
   await mobile.locator('[data-view=value]').tap();
   await mobile.locator('#benchmark-button').tap();
   await mobile.locator('[data-metric=agent]').tap();

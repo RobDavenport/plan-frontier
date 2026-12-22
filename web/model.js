@@ -25,17 +25,17 @@ export const UNITS = {
 export const GROUPS = [...new Set(Object.values(PLANS).map(plan=>plan.group))];
 // Higher is better. Scores and "nearby" distances are in each source's own units.
 export const METRICS = {
-  coding: { title:'LiveBench · Coding', short:'Coding', axis:'Coding score', source:'bench', gap:2,
+  coding: { title:'LiveBench · Coding', short:'Coding', axis:'Coding score', source:'bench', gap:5,
     description:'Code fixes evaluated with hidden tests', link:'https://livebench.ai/' },
-  agent: { title:'Agent Arena · Code', short:'Agent', axis:'Agent Arena coding index', source:'agent', gap:20,
+  agent: { title:'Agent Arena · Code', short:'Agent', axis:'Agent Arena coding index', source:'agent', gap:50,
     description:'How agents handle real coding sessions', link:'https://arena.ai/leaderboard/agent/code' },
-  webdev: { title:'WebDev Arena', short:'WebDev', axis:'WebDev Arena rating', source:'webdev', gap:20,
+  webdev: { title:'WebDev Arena', short:'WebDev', axis:'WebDev Arena rating', source:'webdev', gap:50,
     description:'Human preferences for generated websites', link:'https://arena.ai/leaderboard/code' },
-  overall: { title:'LiveBench · Overall', short:'Overall', axis:'Overall score', source:'bench', gap:2,
+  overall: { title:'LiveBench · Overall', short:'Overall', axis:'Overall score', source:'bench', gap:5,
     description:'Weighted results across LiveBench tests', link:'https://livebench.ai/' },
-  epoch: { title:'Epoch AI · ECI', short:'ECI', axis:'Epoch Capabilities Index', source:'epoch', gap:2,
+  epoch: { title:'Epoch AI · ECI', short:'ECI', axis:'Epoch Capabilities Index', source:'epoch', gap:5,
     description:'General capability across multiple benchmarks', link:'https://epoch.ai/eci' },
-  text: { title:'Text Arena', short:'Text', axis:'Text Arena rating', source:'text', gap:20,
+  text: { title:'Text Arena', short:'Text', axis:'Text Arena rating', source:'text', gap:50,
     description:'Human preferences adjusted for writing style', link:'https://arena.ai/leaderboard/text' }
 };
 
@@ -136,7 +136,8 @@ export function priceCatalog(data, state, now = new Date()) {
 }
 
 export const offerOrder = (a,b) => (a.cost ?? Infinity)-(b.cost ?? Infinity) ||
-  a.fee-b.fee || (b.allowance || 0)-(a.allowance || 0) || a.uid.localeCompare(b.uid);
+  a.fee-b.fee || (b.allowance || 0)-(a.allowance || 0) ||
+  PLANS[a.plan].title.localeCompare(PLANS[b.plan].title) || a.uid.localeCompare(b.uid);
 
 export function compareModels(byKey, state) {
   const models=new Map();
@@ -162,21 +163,32 @@ export function dominates(a, b, axes) {
   return strict;
 }
 
-export function isNearby(p, frontier, axes, gap=2) {
-  // Measure distance to the boundary, including gaps between frontier points.
-  // These tolerances classify the original point, never change its coordinates.
-  const test = { cost: p.cost * .8, speed: p.speed * 1.15, score: p.score + gap };
-  return !frontier.some(q => dominates(q, test, axes));
+// Measure proximity to the displayed segments, not just the winners at their
+// endpoints. One radius corresponds to a 25% price ratio, 15% speed or the
+// benchmark's own score tolerance. Hidden axes cannot affect the result.
+function frontierDistance(p, frontier, axes, gap, log) {
+  const offset = q => axes.map(axis => {
+    if (axis === 'cost' && log) return Math.log(q.cost / p.cost) / Math.log(1.25);
+    const step = axis === 'score' ? gap : Math.abs(p[axis]) * (axis === 'speed' ? .15 : .2);
+    return (q[axis] - p[axis]) / (step || 1);
+  });
+  let previous, distance = Infinity;
+  for (const q of frontier) {
+    const v = offset(q);
+    distance = Math.min(distance, Math.hypot(...v));
+    // In 3D the frontier is a set of offers. There is no line between them.
+    if (axes.length === 2 && previous) {
+      const [x,y] = previous, dx = v[0]-x, dy = v[1]-y;
+      const t = Math.max(0,Math.min(1,-(x*dx+y*dy)/(dx*dx+dy*dy || 1)));
+      distance = Math.min(distance, Math.hypot(x+t*dx,y+t*dy));
+    }
+    previous = v;
+  }
+  return distance;
 }
 
-// How much of the nearby tolerance would let this point escape every
-// dominating option? Use the closest candidates so dense leaderboards stay legible.
-function distanceToLine(p, frontier, axes, gap) {
-  const delta={cost:p.cost*.2,speed:p.speed*.15,score:gap};
-  return Math.max(0,...frontier.map(q=>Math.min(...axes.map(axis=>{
-    const difference=axis==='cost'?p.cost-q.cost:q[axis]-p[axis];
-    return difference/(delta[axis] || 1);
-  }))));
+export function isNearby(p, frontier, axes, gap=5, log=false) {
+  return frontierDistance(p,frontier,axes,gap,log) <= 1 + 1e-9;
 }
 
 export function selectOffers(catalog, state) {
@@ -201,20 +213,16 @@ export function selectOffers(catalog, state) {
   points.sort((a,b) => a[axes[0]] - b[axes[0]] || b[axes[1]] - a[axes[1]]);
   const frontier = points.filter(p => !points.some(q => dominates(q, p, axes)));
   const gap=METRICS[state.metric].gap;
-  const nearby=[];
+  // Keep the price transform identical across Frontier, Nearby and All.
+  const prices=axes.includes('cost') ? points.map(p=>p.cost) : [];
+  const logCost=prices.length>0 && Math.min(...prices)>0 && Math.max(...prices)/Math.min(...prices)>=6;
   for (const p of points) {
     p.front = frontier.includes(p);
-    p.near=false;
-    if (p.front || p.pinned || points.some(q=>p.key===q.key && q.cost!=null && q.cost<p.cost)) continue;
-    nearby.push({p,d:distanceToLine(p,frontier,axes,gap)});
-  }
-  nearby.sort((a,b)=>a.d-b.d);
-  for (const [i,{p,d}] of nearby.slice(0,5).entries()) {
-    p.near=isNearby(p,frontier,axes,gap) || (i<3 && d<=2);
+    p.near = !p.front && isNearby(p,frontier,axes,gap,logCost);
   }
   const visible = points.filter(p => p.front || p.pinned || (!only && (state.filter === 'all' ||
     (state.filter === 'near' && p.near))));
-  return { visible, frontier, points, rows, axes };
+  return { visible, frontier, points, rows, axes, logCost };
 }
 
 export function formatMoney(value, precise = false) {

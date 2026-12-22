@@ -3,9 +3,9 @@
 export const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 export const neutral = () => ({ zoom: 1, dx: 0, dy: 0, yaw: -.59, pitch: .41 });
 
-export function scale(values, axis, padding) {
+export function scale(values, axis, padding, logCost) {
   const min = Math.min(...values), max = Math.max(...values);
-  const log = axis === 'cost' && min > 0 && max / min >= 6;
+  const log = axis === 'cost' && min > 0 && (logCost ?? max / min >= 6);
   const f = log ? Math.log10 : x => x;
   const inv = log ? x => 10 ** x : x => x;
   const gap = f(max) - f(min) || (axis === 'score' ? 8 : Math.abs(min) * .3 || 10);
@@ -68,11 +68,13 @@ export function boundsFor(width, height) {
 export function project3d(camera, bounds) {
   const cos = Math.cos(camera.yaw), sin = Math.sin(camera.yaw);
   const elev = Math.sin(camera.pitch), tilt = Math.cos(camera.pitch);
-  const w = Math.min(bounds.w * .65, bounds.h * 1.83);
-  const scale = Math.min(w, bounds.w * .7) * camera.zoom;
-  const vertical = bounds.h * .604 * camera.zoom;
+  // X is price, Y is height, and faster models recede into the scene. At
+  // home, moving toward a better value on any axis takes you up the screen.
+  const footprint = Math.abs(sin) + Math.abs(cos);
+  const scale = Math.min(bounds.w * .91 / footprint, bounds.h * 2.24) * camera.zoom;
+  const vertical = bounds.h * .91 / (Math.abs(tilt) + footprint*Math.abs(elev)) * camera.zoom;
   return (x, y, z) => {
-    const a = x - .5, b = y - .5, d = z - .5;
+    const a = x - .5, b = y - .5, d = .5 - z;
     const depth = d * cos - a * sin;
     return {
       x: bounds.cx + camera.dx + (a * cos + d * sin) * scale,
@@ -109,7 +111,7 @@ export function placeLabels(marks, bounds, edges, small, reserved=[]) {
   const dots = marks.map(p => ({x:p.x-8, y:p.y-8, w:16, h:16, mark:p}));
   const occupied = [...reserved, ...dots];
   const nearest = p => Math.min(...marks.filter(q => q !== p).map(q => Math.hypot(p.x-q.x, p.y-q.y)));
-  const priority = marks.filter(p => p.front || p.label).map(p => ({ p, distance: nearest(p) }));
+  const priority = marks.filter(p => p.label ?? p.front).map(p => ({ p, distance: nearest(p) }));
   const rank=p=>p.pinned ? 0 : p.front ? 1 : 2;
   priority.sort((a,b) => rank(a.p)-rank(b.p) || a.distance-b.distance || a.p.x-b.p.x);
   const labels = [];

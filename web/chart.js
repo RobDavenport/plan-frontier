@@ -17,7 +17,7 @@ const axisTitle = (axis, state) => {
 
 function flat(selection, state, c, b, width, height) {
   const [xAxis,yAxis] = selection.axes;
-  const xs = scale(selection.visible.map(p => p[xAxis]),xAxis,.066);
+  const xs = scale(selection.visible.map(p => p[xAxis]),xAxis,.066,selection.logCost);
   const ys = scale(selection.visible.map(p => p[yAxis]),yAxis,width<780?.22:.17);
   const x = n => b.cx+c.dx+(xs.position(n)-.5)*b.w*c.zoom;
   const y = n => b.cy+c.dy-(ys.position(n)-.5)*b.h*c.zoom;
@@ -47,61 +47,104 @@ function flat(selection, state, c, b, width, height) {
 
 function spatial(selection, state, c, b) {
   const axes = selection.axes, small = b.w < 555;
-  const sides = axes.map(a => scale(selection.visible.map(p=>p[a]),a,.065));
+  const sides = axes.map(a => scale(selection.visible.map(p=>p[a]),a,.065,selection.logCost));
   const project = project3d(c,b);
-  // Put graduated axes on the visible edges, leaving the centre for models.
-  const frontZ = Math.cos(c.yaw) >= 0 ? 1 : 0;
+  const frontZ = Math.cos(c.yaw) >= 0 ? 0 : 1;
   const frontX = Math.sin(c.yaw) <= 0 ? 1 : 0;
-  const leftX = Math.cos(c.yaw) >= 0 ? 0 : 1, leftZ = Math.sin(c.yaw)>=0 ? 0 : 1;
-  const axisLine = [
-    t => project(t,0,frontZ),
-    t => project(leftX,t,leftZ),
-    t => project(frontX,0,t)
-  ];
-  const plane = corners => '<polygon fill="var(--blue)" fill-opacity=".036" points="'+corners.map(attr).join(' ')+'"/>';
-  const reserved=[];
-  let grid = plane([project(0,0,0),project(1,0,0),project(1,0,1),project(0,0,1)]), area = '';
+  const leftX = frontZ, leftZ = Math.sin(c.yaw)>=0 ? 1 : 0;
+  const axisLine = [t => project(t,0,frontZ),t => project(leftX,t,leftZ),t => project(frontX,0,t)];
+  const plane = [project(0,0,0),project(1,0,0),project(1,0,1),project(0,0,1)];
+  let grid='<polygon fill="var(--blue)" fill-opacity=".045" points="'+plane.map(attr).join(' ')+'"/>';
+  const reserved=[], edges=[];
   const note=(x,y,name,cls)=>{
-    const w = name.length*(small?5.9:6.9)+4;
-    x=clamp(x,b.left-w*.15+w/2,b.right-w/2+9);
-    y=clamp(y,15,b.bottom+34);
-    const box={x:x-w/2,y:y-12,w,h:16};
-    if (reserved.some(o=>box.x<o.x+o.w && o.x<box.x+w && Math.abs(box.y-o.y)<17)) return;
+    const w = name.length*(small?6.1:7.2)+6;
+    x=clamp(x,w/2+3,b.right-w/2+12);
+    y=clamp(y,15,b.bottom+43);
+    const box={x:x-w/2,y:y-13,w,h:17};
+    if (reserved.some(o=>box.x<o.x+o.w && o.x<box.x+w && Math.abs(box.y-o.y)<18)) return;
     reserved.push(box);
     grid+=text(x,y,name,cls);
   };
-  for (let i=0; i<=5; i++) {
-    const v = i/5;
-    grid += line(project(v,0,0),project(v,0,1),'gridline') +
-      line(project(0,0,v),project(1,0,v),'gridline') +
-      line(project(1-frontX,v,0),project(1-frontX,v,1),'gridline vertical') +
-      line(project(0,v,1-frontZ),project(1,v,1-frontZ),'gridline vertical');
-  }
   const costUnit=state.quantity?'$/mo':state.unit==='task'?'$/task':'$/1M';
-  const titles=['Cost ('+costUnit+(sides[0].log?', log':'')+')',axisTitle('score',state),'Speed (tok/s)'];
-  for (const [i,fn] of axisLine.entries()) {
-    grid += line(fn(0),fn(1),'connector');
-    const a = fn(i===1 ? 1 : .49);
-    note(a.x,a.y+(i===1?-18:36),titles[i],'axis');
-  }
-  for (const [i,axis] of axes.entries()) {
-    const fn=axisLine[i];
-    if (Math.hypot(fn(1).x-fn(0).x,fn(1).y-fn(0).y)<80) continue;
-    for (const v of ticks(sides[i],0,1,small?125:255,56,axis,METRICS[state.metric].source==='bench'?100:Infinity)) {
-      const t=sides[i].position(v), p=fn(t);
-      if (t<.03 || t>.97 || p.x<b.left-8 || p.x>b.right+9 || p.y<b.top || p.y>b.bottom) continue;
-      note(p.x+(i===1?-17:0),p.y+(i===1?3:15),tick(v,axis),'gridtext');
+  const titles=['Lower cost ('+costUnit+(sides[0].log?', log':'')+')',
+    small?'Higher score':'Higher '+axisTitle('score',state).toLowerCase(),'Faster (tok/s)'];
+  const scales=axes.map((axis,i)=>{
+    const a=axisLine[i](0), end=axisLine[i](1);
+    const span=Math.hypot(end.x-a.x,end.y-a.y);
+    const ceiling=axis==='score' && METRICS[state.metric].source==='bench'?100:Infinity;
+    return span<58 ? [] : ticks(sides[i],0,1,Math.min(span,460),i===1?45:small?52:72,axis,ceiling);
+  });
+  // Numeric graduation lines coincide with the values printed on each axis.
+  for (const [i,values] of scales.entries()) {
+    for (const t of [0,1,...values.map(sides[i].position)]) {
+      if(i===0) grid+=line(project(t,0,0),project(t,0,1),'plane-rule');
+      if(i===2) grid+=line(project(0,0,t),project(1,0,t),'plane-rule');
+      if(i===1) grid+=line(project(1-frontX,t,0),project(1-frontX,t,1),'wall-rule')+
+        line(project(0,t,1-frontZ),project(1,t,1-frontZ),'wall-rule');
     }
   }
+  for (const [i,fn] of axisLine.entries()) {
+    const start=fn(i===0?1:0),end=fn(i===0?0:1);
+    const angle=Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI;
+    if (Math.hypot(start.x-end.x,start.y-end.y)<28) continue;
+    grid+='<g class="guide-'+axes[i]+'">'+line(start,end,'direction')+
+      '<path class="arrow" transform="translate('+attr(end)+') rotate('+pt(angle)+')" d="M-7 -4 0 0 -7 4"/></g>';
+    const a = fn(i===1?1:.5);
+    note(a.x,a.y+(i===1?(a.y<fn(0).y?-15:28):38),titles[i],'axis guide-'+axes[i]);
+  }
+  for (const [i,axis] of axes.entries()) {
+    for (const v of scales[i]) {
+      const t=sides[i].position(v), p=axisLine[i](t);
+      if (t<.02 || t>.98 || p.x<b.left-8 || p.x>b.right+9 || p.y<b.top || p.y>b.bottom) continue;
+      note(p.x+(i===1?-21:0),p.y+(i===1?3:16),tick(v,axis),'gridtext');
+    }
+  }
+  let area='',guides='';
   const points = selection.visible.map((p,i)=>{
     const [a,v,d] = axes.map((k,j)=>sides[j].position(p[k]));
     const pos = project(a,v,d), bottom = project(a,0,d);
-    if (p.front) area += '<g class="'+p.group+'" opacity=".54"><line x1="'+pt(pos.x)+'" x2="'+pt(bottom.x)+
-      '" y1="'+pt(pos.y)+'" y2="'+pt(bottom.y)+'" stroke="var(--route-color)" opacity=".6" stroke-width="1.25"/>'+
-      '<ellipse rx="3" ry="1.8" cx="'+pt(bottom.x)+'" cy="'+pt(bottom.y)+'" fill="var(--route-color)"/></g>';
+    if (p.front || p.pinned) {
+      edges.push([pos,bottom]);
+      area+='<g class="'+p.group+'">'+line(pos,bottom,'stem')+
+        '<ellipse class="foot" rx="3.5" ry="2.2" cx="'+pt(bottom.x)+'" cy="'+pt(bottom.y)+'"/></g>';
+    }
+    const cost=axisLine[0](a), score=axisLine[1](v), speed=axisLine[2](d);
+    guides+='<g data-guide="'+i+'" class="trace">'+line(pos,bottom,'guide-score')+
+      line(bottom,cost,'guide-cost')+line(bottom,speed,'guide-speed')+
+      line(pos,project(a,v,leftZ),'guide-score')+line(project(a,v,leftZ),score,'guide-score')+
+      [cost,score,speed].map((q,j)=>'<circle cx="'+pt(q.x)+'" cy="'+pt(q.y)+'" r="4" class="guide-'+axes[j]+'"/>').join('')+'</g>';
     return {...pos,front:p.front,p,i};
   }).sort((a,b)=>a.depth-b.depth);
-  return {grid, area, points, edges:[],reserved};
+  return {grid,area:area+guides,points,edges,reserved};
+}
+
+// Label density is independent of which offers are included. Preserve space for
+// the frontier and pins, then distribute secondary captions across the screen.
+function limitCaptions(marks, small, space, winners) {
+  const used=new Set(marks.filter(m=>m.p.pinned).map(m=>m.p.key));
+  const pool=[];
+  for (const m of marks) {
+    if (m.p.pinned) continue;
+    if (m.front && (!space || winners.has(m.i))) used.add(m.p.key);
+    else if (m.label) {
+      m.label=false;
+      pool.push(m);
+    }
+  }
+  const chosen=marks.filter(m=>m.label);
+  const room=space ? Math.max(0,(small?4:8)-chosen.length) : small?0:5;
+  for(let i=0;i<room;i++) {
+    let best, gap=-1;
+    for(const m of pool) {
+      if(used.has(m.p.key)) continue;
+      const d=Math.min(Infinity,...chosen.map(q=>Math.hypot(q.x-m.x,q.y-m.y)));
+      if(d>gap) {best=m;gap=d;}
+    }
+    if(!best || gap<(space?33:19)) break;
+    best.label=true;
+    used.add(best.p.key);
+    chosen.push(best);
+  }
 }
 
 function dotMarkup(mark, metric) {
@@ -146,6 +189,68 @@ export function createChart(plot, onPick, onSnap) {
   let selection, state, width, height, bounds, marks = [], camera = neutral(), frame, active;
   let drag = null, distance = 0, moved = false;
   const touches = new Map();
+  const spaceTools=document.getElementById('space-tools');
+  const best=document.getElementById('best');
+  const readout=document.getElementById('readout');
+  let spotlight=null, winners=new Set();
+
+  function prepareSpace() {
+    const space=state.view==='space' && selection.visible.length>0;
+    spaceTools.hidden=!space;
+    plot.classList.toggle('spatial',space);
+    spotlight=null;
+    winners.clear();
+    if(!space) return;
+    // Each shortcut picks a real frontier point. Ties on the chosen metric are
+    // ordered by model name and never by a partner or by the order of filters.
+    best.innerHTML=selection.axes.map((axis,j)=>{
+      const front=[...selection.frontier].sort((a,b)=>(a[axis]-b[axis])*(j===0?1:-1)||a.key.localeCompare(b.key));
+      const p=front[0], i=selection.visible.indexOf(p);
+      winners.add(i);
+      const title=['Lowest cost','Highest score','Fastest'][j];
+      const per=state.quantity?'/mo':state.unit==='task'?'/task':'/1M';
+      const value=[formatMoney(p.cost)+per,p.score.toFixed(1),Math.round(p.speed)+' tok/s'][j];
+      const ties=front.filter(r=>r[axis]===p[axis]).length-1;
+      return '<button class="guide-'+axis+'" data-best="'+i+'" aria-pressed="false" title="Trace '+esc(p.name)+'">'+
+        '<span>'+title+'</span><b>'+esc(value)+'</b><small>'+esc(shortName(p))+(ties?' +'+ties:'')+'</small></button>';
+    }).join('');
+  }
+  function trace(i) {
+    if(state.view!=='space' || spaceTools.hidden) return;
+    const p=selection.visible[i];
+    readout.classList.toggle('has-trace',!!p);
+    svg.classList.toggle('tracing',!!p);
+    svg.querySelectorAll('.traced').forEach(n=>n.classList.remove('traced'));
+    best.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(+btn.dataset.best===spotlight)));
+    if(!p) {
+      readout.innerHTML='<span class="guide-hint">Arrows point to better values. <b>Choose a model above</b> to trace its cost, score and speed.</span>';
+      return;
+    }
+    svg.querySelectorAll('[data-guide="'+i+'"], [data-index="'+i+'"]').forEach(n=>n.classList.add('traced'));
+    const label=state.quantity?'/mo':state.unit==='task'?'/task':'/1M';
+    readout.innerHTML='<button class="trace-link" data-trace-open="'+i+'">'+badge(p,true)+
+        '<b>'+esc(shortName(p))+' ›</b></button><span class="trace-values">'+
+        '<span class="guide-cost">'+formatMoney(p.cost)+label+'</span> · <span class="guide-score">'+p.score.toFixed(1)+
+        ' score</span> · <span class="guide-speed">'+Math.round(p.speed)+' tok/s</span></span>'+
+        (spotlight==null?'':'<button class="trace-clear" aria-label="Clear highlight" title="Clear highlight">×</button>');
+  }
+  function highlightPoint(i) {
+    spotlight=spotlight===i?null:i;
+    if (spotlight!=null && !marks.some(m=>m.i===i)) {
+      camera.zoom=1; camera.dx=0; camera.dy=0;
+      schedule();
+    }
+    trace(spotlight);
+  }
+  best.onclick=e=>{
+    const button=e.target.closest('button');
+    if(button) highlightPoint(+button.dataset.best);
+  };
+  readout.onclick=e=>{
+    const open=e.target.closest('[data-trace-open]');
+    if(open) onPick(selection.visible[+open.dataset.traceOpen]);
+    else if(e.target.closest('.trace-clear')) {spotlight=null;trace(null);plot.focus({preventScroll:true});}
+  };
 
   function draw() {
     frame = null;
@@ -176,6 +281,7 @@ export function createChart(plot, onPick, onSnap) {
     const scene = space ? spatial(selection,state,camera,bounds) : flat(selection,state,camera,bounds,width,height);
     marks = scene.points.filter(m=>m.x>=left && m.x<=left+w && m.y>=top && m.y<=top+h)
       .map(m=>caption(m,measure,small,width,space,state.filter==='near' && !small && !space));
+    limitCaptions(marks,small,space,winners);
     const labels = placeLabels(marks,bounds,scene.edges,small,scene.reserved);
     const defs = '<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">'+
       '<stop stop-color="var(--blue)" stop-opacity=".10"/><stop offset="1" stop-color="var(--blue)" stop-opacity=".008"/>'+
@@ -185,6 +291,8 @@ export function createChart(plot, onPick, onSnap) {
       marks.sort((a,b)=>Number(a.pinned)-Number(b.pinned)||Number(a.front)-Number(b.front)).map(m=>dotMarkup(m,METRICS[state.metric].title)).join('')+
       labels.map(l=>labelMarkup(l,small)).join('');
     svg.innerHTML=html;
+    svg.classList.remove('tracing');
+    if(space) trace(spotlight);
     // A resize or a webfont becoming ready must not steal keyboard focus.
     if (focus) {
       const saved=marks.find(m=>m.p.uid===focus);
@@ -202,7 +310,7 @@ export function createChart(plot, onPick, onSnap) {
     zoomAt(camera,factor,x,y,bounds);
     schedule();
   }
-  function reset() { camera=neutral(); schedule(); }
+  function reset() { spotlight=null; camera=neutral(); schedule(); }
   function locate(event) {
     const box = plot.getBoundingClientRect();
     return {x:event.clientX-box.x,y:event.clientY-box.y};
@@ -217,6 +325,7 @@ export function createChart(plot, onPick, onSnap) {
     return node && marks.find(m=>m.i===Number(node.dataset.index));
   }
   function hideTip() {
+    if (active) trace(spotlight);
     tooltip.hidden=true;
     active=null;
     svg.querySelectorAll('.lit').forEach(e=>e.classList.remove('lit'));
@@ -226,6 +335,7 @@ export function createChart(plot, onPick, onSnap) {
     hideTip();
     if (!m) return;
     active=m;
+    if (state.view==='space') {trace(m.i);return;}
     const p=m.p;
     const entry=(k,v)=>'<div><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
     tooltip.innerHTML='<strong>'+esc(p.name)+'</strong>'+badge(p)+'<div class="tip-data">'+
@@ -256,8 +366,8 @@ export function createChart(plot, onPick, onSnap) {
     const yaw = Math.atan2(Math.sin(camera.yaw),Math.cos(camera.yaw));
     const close = a => Math.abs(a) < .08;
     if (close(camera.pitch) && close(yaw)) onSnap('value');
-    else if (close(camera.pitch) && close(yaw-Math.PI/2)) onSnap('ability');
-    else if (close(camera.pitch+Math.PI/2) && close(yaw)) onSnap('fast');
+    else if (close(camera.pitch) && close(Math.abs(yaw)-Math.PI/2)) onSnap('ability');
+    else if (close(Math.abs(camera.pitch)-Math.PI/2) && close(yaw)) onSnap('fast');
   }
   const separation = () => {
     const [a,b]=[...touches.values()];
@@ -325,16 +435,21 @@ export function createChart(plot, onPick, onSnap) {
   plot.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
   plot.addEventListener('click',e=>{
     const m=markFrom(e.target,e);
-    if (!m || moved) return;
+    if (moved) return;
     hideTip();
-    onPick(m.p);
+    if (state.view==='space') {
+      if (!m) {spotlight=null;trace(null);return;}
+      if ((e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents) && spotlight!==m.i) {highlightPoint(m.i);return;}
+    }
+    if (m) onPick(m.p);
   });
   plot.addEventListener('focusin',e=>showTip(markFrom(e.target)));
   plot.addEventListener('focusout',hideTip);
   plot.addEventListener('keydown',e=>{
     const m=markFrom(e.target);
     if (m && (e.key==='Enter' || e.key===' ')) {e.preventDefault(); hideTip(); onPick(m.p);return;}
-    if (e.key==='+'||e.key==='=') zoom(1.4);
+    if (e.key==='Escape' && spotlight!=null) {e.stopPropagation();spotlight=null;trace(null);}
+    else if (e.key==='+'||e.key==='=') zoom(1.4);
     else if (e.key==='-') zoom(1/1.4);
     else if (e.key==='0') reset();
     else if (e.key.startsWith('Arrow')) {
@@ -355,6 +470,7 @@ export function createChart(plot, onPick, onSnap) {
     update(next, options, preserve=false) {
       selection=next;
       state=options;
+      prepareSpace();
       if (!preserve) camera=neutral();
       schedule();
     },

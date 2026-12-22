@@ -8,12 +8,15 @@ Which model buys the most capability on **OpenCode**, **Command Code**, **OpenKo
 
 ## Choose a model
 
-1. Leave all plans selected to compare subscriptions. Pick one to see the best choices on an existing plan. **More plans** lists all tiers, including Command Code Pro, Max 10×, Max 20×, MOAT, Team Pro and OpenKodo Lite, Go and Pro.
+1. Leave **All plans** selected or choose one or more providers. **Choose plans** lists every individual tier, including Command Code Pro, Max 10×, Max 20×, MOAT, Team Pro and OpenKodo Lite, Go and Pro. Subscription providers appear alphabetically. Prices and benchmarks alone determine the frontier.
 2. Start with **LiveBench · Coding**, or open the benchmark picker for six different views of quality. Every view uses one score scale.
 3. Open **Pricing** to set your input and cache mix. Select **My usage** for a monthly bill at a fixed volume, especially if you only use a fraction of your plan.
 4. Read the **Frontier** from left to right on the cost chart. Select a dot or row to compare every route to the same model, the underlying rates, limits, break-even volume and available benchmarks. Search **All prices** for models awaiting a score.
 5. Choose **Compare models** or + next to a model in the price table. Pinned rows show the least expensive priced route under your filters. Rings mark the selected models on the chart. **Only selected** recalculates the frontier within your list. A model without the required scores can still be compared on price.
-6. The default **+ Nearby** adds up to five grey alternatives. Use **Frontier** for the line alone, **All** for every comparable choice or **3D** to rotate the three metrics. Each locked view recomputes the frontier. **Share view** copies a link to your selection and settings.
+6. The default **+ Nearby** shows close offers in grey. **Frontier** shows the exact frontier and pins. **All** adds every comparable offer. **Share view** copies a link to your selection and settings.
+7. In [3D](https://robdavenport.github.io/plan-frontier/#view=space), the arrows point toward lower cost, higher score and faster output. Choose a highlight at the top to trace a model to all three axes. Hover, focus or tap a dot for its values. Each locked view recalculates the frontier for its two metrics.
+
+Nearby measures the shortest distance to any segment in the locked view, including the ends. A distance of one corresponds to a price ratio of 1.25 on a log scale (20% on a linear scale), 15% of speed, or five score points (50 for Arena). The combined Euclidean distance must be at most one. In 3D, the calculation uses the nearest actual frontier point. Coincident coordinates share a marker with all offers available in the breakdown. Distinct prices for the same model remain separate. Only the number of labels is capped.
 
 Use the mouse wheel, pinch or + and − to zoom. Drag to pan a zoomed chart or rotate 3D. Shift-drag pans in 3D. The arrow keys move the chart, 0 resets it, Enter opens a focused point and / opens model search.
 

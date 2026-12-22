@@ -2,34 +2,38 @@ import { PLANS, GROUPS, METRICS, formatMoney as money } from './model.js';
 import { dot, icon, legend, escape as esc } from './ui.js';
 import { whyMissing } from './details.js';
 
-export const quick=['go','plus','goat','kgo','api'];
 export const normalize=txt=>txt.toLowerCase().replace(/[^a-z0-9]/g,'');
-const planLabels={go:'OpenCode Go',plus:'Go Plus',goat:'Command Code GOAT',kgo:'OpenKodo Go',api:'Pay as you go'};
-const narrow={go:'OC Go',plus:'Go Plus',goat:'GOAT',kgo:'Kodo Go',api:'PAYG'};
 const fee=n=>n ? '$'+n.toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(n)?0:2})+'/mo' : '';
-const planGroups=[['OpenCode',['go','plus']],['Command Code',['goat','pro','max10','max20','moat','team']],
-  ['OpenKodo',['klite','kgo','kpro']],['API rates',['api']]];
+// Equal prominence for each provider. Membership is explicit, independent of
+// price, chart position, and whether the publisher has a referral program.
+export const quick={
+  command:{label:'Command Code',narrow:'Command',groups:['goat','pro','max10','max20','moat','team']},
+  opencode:{label:'OpenCode',groups:['go','plus']},
+  openkodo:{label:'OpenKodo',groups:['klite','kgo','kpro']},
+  api:{label:'Reseller API',narrow:'Resale API',groups:['api']}
+};
 
-export function planButtons(fees) {
+export function planButtons() {
   return '<button class="plan" data-plan="all">'+icon('grid',14)+'All<span class="wide-label">plans</span></button>'+
-    quick.map(g=>'<button class="plan" data-plan="'+g+'" aria-label="'+(PLANS[g]?.title||planLabels[g])+
-      (fees[g]?', $'+fees[g]+' per month':'')+'">'+dot(g)+
-      '<span class="wide-label">'+planLabels[g]+'</span><span class="narrow-label">'+narrow[g]+'</span>'+
-      (fees[g]?'<span class="fee">'+fee(fees[g])+'</span>':'')+'</button>').join('')+
+    Object.entries(quick).map(([id,{label,narrow,groups}])=>'<button class="plan" data-plan="'+id+'" aria-label="'+label+
+      '" title="'+groups.map(g=>PLANS[g]?.title || label).join(', ')+'">'+dot(id)+
+      '<span class="wide-label">'+label+'</span><span class="narrow-label">'+(narrow || label)+'</span></button>').join('')+
     '<button class="plan more-plans" id="more-plans" aria-haspopup="dialog" data-open="plan-picker">'+
-      '<span id="more-label">More plans</span>'+icon('down',14)+'</button>';
+      '<span id="more-label">Choose plans</span>'+icon('down',14)+'</button>';
 }
 
 export function moreLabel(plans) {
-  const hidden=plans.filter(k=>!quick.includes(k));
-  if(!hidden.length || plans.length===GROUPS.length) return 'More plans';
-  if(hidden.length===1) return PLANS[hidden[0]].short;
-  return '+'+hidden.length+' plans';
+  const partial=Object.values(quick).some(({groups})=>
+    groups.some(g=>plans.includes(g)) && !groups.every(g=>plans.includes(g)));
+  if (!partial) return 'Choose plans';
+  return plans.length===1?PLANS[plans[0]].short:plans.length+' plans';
 }
 
 export function planList(fees, plans) {
-  return planGroups.map(([title,ids])=>'<fieldset><legend>'+title+'</legend>'+ids.map(id=>{
-    const label=id==='api'?'Pay as you go':PLANS[id].title.slice(title.length+1);
+  const providers=Object.values(quick).filter(q=>q.groups.length>1).map(q=>[q.label,q.groups]);
+  const apis=Object.values(quick).filter(q=>q.groups.length===1).map(q=>q.groups[0]);
+  return [...providers,['Pay as you go',apis]].map(([title,ids])=>'<fieldset><legend>'+title+'</legend>'+ids.map(id=>{
+    const label=quick[id]?.label || PLANS[id].title.slice(title.length+1);
     return '<div class="choice"><label>'+
       '<input type="checkbox" value="'+id+'"'+(plans.includes(id)?' checked':'')+'>'+dot(id)+
       esc(label)+'<span class="spacer"></span><span class="muted">'+(fee(fees[id]) || 'Metered')+'</span></label>'+

@@ -172,13 +172,15 @@ function changeView(view) {
   update();
 }
 function drawPlans() {
-  $('#plans').innerHTML=planButtons(fees);
+  $('#plans').innerHTML=planButtons();
 }
 function selectPlan(plan) {
+  const groups=quick[plan]?.groups || GROUPS;
+  const active=groups.every(g=>state.plans.includes(g));
   if (plan==='all') state.plans=GROUPS;
-  else if (state.plans.length===GROUPS.length) state.plans=[plan];
+  else if (state.plans.length===GROUPS.length) state.plans=GROUPS.filter(g=>groups.includes(g));
   else {
-    const plans=GROUPS.filter(p=>state.plans.includes(p)!==(p===plan));
+    const plans=GROUPS.filter(g=>groups.includes(g)?!active:state.plans.includes(g));
     state.plans=plans.length?plans:GROUPS;
   }
   update();
@@ -234,11 +236,13 @@ function update(preserve=false) {
   pressed('filter',state.filter);
   const all=state.plans.length===GROUPS.length;
   $('#more-label').textContent=moreLabel(state.plans);
-  $('#more-plans').setAttribute('aria-pressed',String(!all && state.plans.some(k=>!quick.includes(k))));
+  $('#more-plans').setAttribute('aria-pressed',String(moreLabel(state.plans)!=='Choose plans'));
   $('#more-plans').setAttribute('aria-label','Choose plans, '+state.plans.length+' selected');
   for (const b of $$('[data-plan]')) {
-    const plan=b.dataset.plan;
-    b.setAttribute('aria-pressed',String(all?plan==='all':state.plans.includes(plan)));
+    const groups=quick[b.dataset.plan]?.groups || GROUPS;
+    const n=groups.filter(id=>state.plans.includes(id)).length;
+    b.setAttribute('aria-pressed',all ? String(b.dataset.plan==='all') :
+      b.dataset.plan==='all' || !n ? 'false' : n===groups.length?'true':'mixed');
   }
   const metric=METRICS[state.metric];
   $('#benchmark-label').textContent=metric.title;
@@ -363,7 +367,7 @@ function bindUi() {
     for(const input of $$('#plan-list input')) input.checked=action==='all';
     planCount();
   };
-  $('#apply-plans').onclick=()=>{state.plans=checkedPlans();$('#plan-picker').close();update();};
+  $('#apply-plans').onclick=()=>{const plans=checkedPlans();state.plans=GROUPS.filter(g=>plans.includes(g));$('#plan-picker').close();update();};
   $('#find-model').oninput=refreshPicker;
   $('#find-model').onkeydown=e=>{
     if (e.key==='Enter' || e.key==='ArrowDown') {

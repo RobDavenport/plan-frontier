@@ -64,8 +64,9 @@ test('alternate scores never borrow a LiveBench result, cost or speed',()=>{
   assert.equal(selectOffers(rows,{...s,view:'space'}).frontier.length,0);
   const axis=scale([1150,1520],'score',.1);
   assert.ok(ticks(axis,0,1,340,55,'score').some(t=>t>1200));
-  assert.ok(isNearby({cost:1.5,score:1420},[{cost:1,score:1438}],AXES.value,METRICS.text.gap));
-  assert.ok(!isNearby({cost:1.5,score:1420},[{cost:1,score:1438}],AXES.value,METRICS.coding.gap));
+  assert.ok(isNearby({cost:1.1,score:1420},[{cost:1,score:1438}],AXES.value,METRICS.text.gap));
+  assert.ok(!isNearby({cost:1.1,score:1420},[{cost:1,score:1438}],AXES.value,METRICS.coding.gap));
+  assert.ok(!isNearby({cost:1.5,score:1420},[{cost:1,score:1438}],AXES.value,METRICS.text.gap));
 });
 
 test('monthly bill includes the full fee, then only same-provider overflow',()=>{
@@ -154,12 +155,33 @@ test('frontier recalculates after plan selection, ignores free promotions and nu
   assert.equal(choose({plans:['plus']},rows).visible.length,0);
 });
 
-test('nearby adds only the cheapest close route without changing any prices',()=>{
-  const f=point('f',1,70,50), near=point('near',1.1,69,46), expensive=point('near',1.2,69,46);
-  assert.equal(isNearby(near,[f],AXES.value),true);
-  assert.equal(isNearby(point('far',2,50,34),[f],AXES.space),false);
-  assert.deepEqual(choose({filter:'near'},[f,near,expensive]).visible.map(p=>p.cost),[1,1.1]);
-  assert.equal(choose({filter:'all'},[f,near,expensive]).visible.length,3);
+test('nearby follows every segment in log space, keeping distinct routes but merging exact coincidences',()=>{
+  const a=point('a',1,60,100), b=point('b',20,65,120), c=point('c',100,90,140);
+  const closeRoutes=[1.05,1.1,1.2,1.3,1.8,2,3,5,7].map((cost,i)=>({...a,cost,uid:'a'+i}));
+  const high=point('c',108,90,140,{uid:'higher'}), duplicate={...high,uid:'duplicate'};
+  const all=[a,...closeRoutes,b,c,high,duplicate,point('far',40,45,20)];
+  const near=choose({filter:'near'},all);
+  assert.equal(near.logCost,true);
+  assert.deepEqual(near.frontier.map(p=>p.key),['a','b','c']);
+  assert.equal(near.visible.length,13);
+  assert.equal(near.visible.at(-1).alternatives.length,2);
+  assert.equal(choose({filter:'all'},all).visible.length,14);
+  assert.equal(choose({},all).visible.length,3);
+  const half=point('mid',10,70,20), line=[point('low',1,40,20),point('high',100,100,20)];
+  assert.ok(isNearby(half,line,AXES.value,2,true));
+  assert.ok(!isNearby(half,line,AXES.value,2,false));
+  assert.ok(!isNearby(half,line,AXES.space,2,true));
+});
+
+test('proximity uses the displayed axes and never manufactures frontier points',()=>{
+  const leader=point('leader',2,70,100);
+  const items=[leader,point('score',2.1,69,1),point('speed',2.1,20,97),
+    point('ability',100,69,99),point('all',2.05,68,98)];
+  for(const [view,key] of [['value','score'],['fast','speed'],['ability','ability'],['space',null]]) {
+    const chosen=choose({view,filter:'near'},items);
+    assert.deepEqual(chosen.frontier.map(p=>p.key),['leader']);
+    assert.deepEqual(chosen.visible.map(p=>p.key).sort(),['leader',key,'all'].filter(Boolean).sort());
+  }
 });
 
 test('tie labels never pair one plan’s cap with another’s fee',()=>{
@@ -178,7 +200,9 @@ test('geometry keeps cursor position stable during zoom and separates labels',()
   const line=scale([.01,40],'cost',.06);assert.equal(line.log,true);
   for (const v of [.01,1,40]) close(line.value(line.position(v)),v);
   const project=project3d(c,b);
-  assert.notDeepEqual(project(0,.5,0),project(0,.5,1));
+  assert.ok(project(0,.5,1).y < project(0,.5,0).y);
+  assert.ok(project(0,.5,0).y < project(1,.5,0).y);
+  assert.ok(project(0,1,0).y < project(0,0,0).y);
   const marks=[280,286,294].map(x=>({x,y:110,width:120,height:31,front:true}));
   const labels=placeLabels(marks,b,[],false);
   assert.equal(labels.length,3);
