@@ -1,4 +1,5 @@
 // Pricing and Pareto logic is independent of the UI and runs in Node tests too.
+import { gameMetrics, selectedPart } from './benchmarks.js';
 export const PLANS = {
   go:   { title: 'OpenCode Go', short: 'Go', source: 'opencode', api: 'oc', group: 'go' },
   plus: { title: 'OpenCode Go Plus', short: 'Go Plus', source: 'opencode', api: 'oc', group: 'plus' },
@@ -41,12 +42,28 @@ export const METRICS = {
   epoch: { title:'Epoch AI · ECI', short:'ECI', axis:'Epoch Capabilities Index', source:'epoch', gap:5,
     description:'General capability across multiple benchmarks', link:'https://epoch.ai/eci' },
   text: { title:'Text Arena', short:'Text', axis:'Text Arena rating', source:'text', gap:50,
-    description:'Human preferences adjusted for writing style', link:'https://arena.ai/leaderboard/text' }
+    description:'Human preferences adjusted for writing style', link:'https://arena.ai/leaderboard/text' },
+  ...gameMetrics()
 };
 
-export function assessment(data, release, key, metric) {
+export function metricFor(state) {
+  const metric=METRICS[state.metric];
+  const part=selectedPart(metric,state.part);
+  if(!part) return metric;
+  return {...metric, short:part, title:metric.title+' · '+part, axis:part+' score / 100'};
+}
+
+export function assessment(data, release, key, metric, part='') {
   const source = METRICS[metric].source;
-  if (source !== 'bench') return data[source]?.scores[key];
+  if (source !== 'bench') {
+    const result=data[source]?.scores[key];
+    if(!result || !selectedPart(METRICS[metric],part)) return result;
+    const score=result.parts?.[part];
+    // A missing subscore stays missing. An overall confidence interval never
+    // describes a single component.
+    if(Number.isFinite(score)) return {...result,score,low:undefined,high:undefined};
+    return;
+  }
   const tested = release.scores[key];
   if (tested?.[metric] != null) return { model:tested.model, score:tested[metric] };
 }
@@ -163,7 +180,7 @@ export function priceCatalog(data, state, now = new Date()) {
     for (const offer of catalog.offers) {
       const holiday=offer.holiday || dayOff;
       const bench = release.scores[offer.key];
-      const result = assessment(data, release, offer.key, state.metric);
+      const result = assessment(data, release, offer.key, state.metric, state.part);
       const fee=catalog.fees[offer.plan] ?? 0;
       const rate = offer.credits ? creditPrice(offer,bench,fee,state,night?catalog.offPeakFactor:1) :
         offerPrice(offer, bench, fee, state.unit, peak && !holiday, state);

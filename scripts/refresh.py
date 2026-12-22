@@ -9,6 +9,7 @@ import time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -111,7 +112,27 @@ def subscription_matches(snapshot):
             if o["key"] in current and (o.get("allowance") or o.get("credits"))}
 
 
+def shared_reads(read):
+    """Use one copy per URL when two benchmarks share a report or dataset."""
+    requests = {}
+    guard = Lock()
+
+    def get(url, **kwargs):
+        pending = concurrent.futures.Future()
+        with guard:
+            result = requests.setdefault((url, kwargs.get("binary", False)), pending)
+        if result is pending:
+            try:
+                pending.set_result(read(url, **kwargs))
+            except Exception as exc:
+                pending.set_exception(exc)
+        return result.result()
+
+    return get
+
+
 def assemble(prior, timestamp, read=fetch):
+    read_index = shared_reads(read)
     today = timestamp[:10]
     output = {"schema": SCHEMA, "checked": timestamp, "stale": []}
 
@@ -122,7 +143,7 @@ def assemble(prior, timestamp, read=fetch):
         elif name in FEEDS:
             part = load_direct(name, read, previous)
         elif name in SERIES:
-            part = load_index(name, read, today)
+            part = load_index(name, read_index, today)
         else:
             loaders = {"opencode":opencode, "command":command_code, "commandPlans":command_plans,
                        "openkodo":openkodo, "mimo":mimo}
@@ -139,7 +160,7 @@ def assemble(prior, timestamp, read=fetch):
                     raise ValueError("Insufficient subscription / LiveBench matches")
                 if name in SERIES:
                     keys = {r["key"] for k in MIN_OFFERS for r in output[k]["offers"]}
-                    validate(output[name], keys, prior.get(name))
+                    validate(output[name], keys, prior.get(name), name)
             except Exception as exc:
                 # If only one upstream source fails, keep its last verified values
                 # and original timestamp. Other sources can still add new models.

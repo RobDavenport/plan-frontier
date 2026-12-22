@@ -1,6 +1,7 @@
-import { PLANS, GROUPS, AXES, UNITS, METRICS, assessment, mixLabel, priceCatalog, selectOffers, isPeak, mimoOffPeak, formatMoney as money, formatMultiplier as mult, releaseDate } from './model.js';
+import { PLANS, GROUPS, AXES, UNITS, METRICS, metricFor, assessment, mixLabel, priceCatalog, selectOffers, isPeak, mimoOffPeak, formatMoney as money, formatMultiplier as mult, releaseDate } from './model.js';
 import { icon, escape as esc, badge, legend, dot, routeGroup, planName } from './ui.js';
 import { rawRow, rateColumns, officialRows } from './direct-rates.js';
+import { benchmarkGuide, selectedPart } from './benchmarks.js';
 import { createChart } from './chart.js';
 import { planButtons, planList, moreLabel, pinButton, pinRows, pinTags, modelList, normalize, quick } from './compare.js';
 import { priceDetail, quota, methodology, metricTitle, number, quantityLabel, whyMissing, when, sourceName } from './details.js';
@@ -12,7 +13,7 @@ const latest = data.bench.releases[0].release;
 const providers=[data.opencode,data.command,data.commandPlans,data.openkodo,data.mimo];
 const fees=Object.assign({},...providers.map(c=>c.fees));
 const availableKeys=new Set(providers.flatMap(c=>c.offers.map(r=>r.key)));
-const defaults = {metric:'coding', view:'value', unit:'mix', input:75, cached:0, filter:'near', period:'auto',
+const defaults = {metric:'coding', part:'', view:'value', unit:'mix', input:75, cached:0, filter:'near', period:'auto',
   plans:GROUPS, quantity:null, release:latest, pins:[], only:'0',table:'picks'};
 const state = readHash();
 const table = {sort:'cost', dir:1, limit:35};
@@ -29,6 +30,7 @@ function readHash() {
   for (const [key,options] of Object.entries(valid)) {
     if (options.includes(h.get(key))) state[key]=h.get(key);
   }
+  if (selectedPart(METRICS[state.metric],h.get('part'))) state.part=h.get('part');
   const plans=GROUPS.filter(k=>h.get('plans')?.split(',').includes(k));
   if (plans.length) state.plans=plans;
   state.pins=[...new Set((h.get('pins')||'').split(',').filter(k=>availableKeys.has(k)))];
@@ -113,20 +115,30 @@ function settingHelp() {
     'Compare unit prices assuming you spend the full allowance on one model. A partially used subscription costs more per unit.';
 }
 
+function chooseTopic(topic) {
+  pressed('topic',topic);
+  for(const group of $$('[data-board-group]')) group.hidden=group.dataset.boardGroup!==topic;
+  $('#more-3d').hidden=topic!=='games';
+  $('#score-source').hidden=!!METRICS[state.metric].game!==(topic==='games');
+}
+
 function showBenchmarks() {
+  chooseTopic(METRICS[state.metric].game?'games':'core');
+  // Picking a benchmark on the speed-only chart opens cost vs. score.
+  const axes=state.view==='fast'?AXES.value:selection.axes;
   const eligible=selection.rows.filter(r=>!r.free && (!r.fee || r.allowance || r.credits || (r.membership && state.quantity)) &&
-    (!selection.axes.includes('cost') || r.cost!=null) && (!selection.axes.includes('speed') || r.speed!=null));
+    (!axes.includes('cost') || r.cost!=null) && (!axes.includes('speed') || r.speed!=null));
   const keys=[...new Set(eligible.map(r=>r.key))];
   for (const [id,metric] of Object.entries(METRICS)) {
     const models=keys.filter(key=>assessment(data,catalog.release,key,id)).length;
     const b=$('#benchmark-list [data-metric="'+id+'"]');
-    b.querySelector('.coverage').textContent=models+' models';
+    b.querySelector('.coverage').textContent=models+(models===1?' model':' models');
     b.setAttribute('aria-pressed',String(state.metric===id));
     b.title=metric.title+' · '+models+' matching models';
   }
-  $('#coverage').textContent='Counts reflect your plans and visible metrics. '+
-    (state.view==='fast'?'Cost vs. speed ignores scores. ':'Scores stay on each source’s own scale. ')+
-    (state.unit==='task' || state.view!=='value' ? 'Task cost and speed require LiveBench data.':'');
+  $('#coverage').textContent='Counts reflect the selected plans and available results. '+
+    (state.view==='fast'?'Choosing a benchmark opens Cost vs. score. ':'Scores stay on each source’s own scale. ')+
+    (state.unit==='task' || axes.includes('speed') ? 'Task cost and speed require LiveBench data.':'');
   const metric=METRICS[state.metric];
   $('#score-source').innerHTML='<a target="_blank" rel="noopener" href="'+metric.link+'">View '+metric.title+' source</a>';
 }
@@ -219,7 +231,7 @@ function renderPins() {
     const model=catalog.compared.get(missing[0]);
     const {row}=model;
     const reason=!model.available?'is outside the selected plans':
-      selection.axes.includes('score') && row.score==null?'has no '+METRICS[state.metric].title+' score':
+      selection.axes.includes('score') && row.score==null?'has no '+metricFor(state).title+' score':
       selection.axes.includes('speed') && row.speed==null?'has no matching speed data':
       'has no comparable paid price for this workload';
     note.textContent=missing.length===1?row.name+' '+reason+' and stays off the chart.':
@@ -271,7 +283,10 @@ function update(preserve=false) {
     (state.unit==='mix'?' · '+mixLabel(state):'')+
     ' · '+time;
   const series=data[metric.source];
-  const date=metric.source==='bench'?releaseDate(catalog.release.release):
+  const guide=$('#benchmark-guide');
+  guide.innerHTML=benchmarkGuide(metric,state,series);
+  guide.hidden=!guide.innerHTML;
+  const date=series.run ? new Date(series.run+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}) : metric.source==='bench'?releaseDate(catalog.release.release):
     (series.published?'':'checked ')+releaseDate((series.published || series.checked.slice(0,10)).replaceAll('-',''));
   $('#release-info').innerHTML=(metric.source==='bench'?'LiveBench 2.0':metric.title)+' · '+date+icon('down',13);
   const empty=$('#empty');
@@ -417,11 +432,22 @@ function bindUi() {
     if(info) showModel(catalog.all.find(r=>r.uid===info.dataset.inspect));
   };
   $('.skip').onclick=e=>{e.preventDefault();$('#choices').focus();};
-  $('#benchmark-list').innerHTML=Object.entries(METRICS).map(([id,metric])=>
-    (id==='coding'?'<h3>Coding</h3>':id==='overall'?'<h3>General</h3>':'')+
-    '<button class="bench-option" data-metric="'+id+'"><span class="tick">'+icon('check',16)+'</span>'+
-    '<span class="bench-name">'+metric.title+'</span><span class="coverage"></span>'+
-    '<span class="bench-desc">'+metric.description+'</span></button>').join('');
+  const headings={coding:'Coding',overall:'General',gamedev:'Game development',frontier3d:'3D &amp; visual design'};
+  $('#benchmark-list').innerHTML=['core','games'].map(topic=>
+    '<div data-board-group="'+topic+'">'+
+    Object.entries(METRICS).filter(([,m])=>!!m.game===(topic==='games')).map(([id,metric])=>
+      (headings[id]?'<h3>'+headings[id]+'</h3>':'')+
+      '<button class="bench-option" data-metric="'+id+'"><span class="tick">'+icon('check',16)+'</span>'+
+      '<span class="bench-name">'+metric.title+'</span><span class="coverage"></span>'+
+      '<span class="bench-desc">'+metric.description+'</span></button>').join('')+'</div>').join('');
+  for(const b of $$('[data-topic]')) b.onclick=()=>chooseTopic(b.dataset.topic);
+  $('#benchmark-guide').onclick=e=>{
+    const b=e.target.closest('[data-part]');
+    if(!b) return;
+    state.part=b.dataset.part;
+    update();
+    if(!e.detail) $('#benchmark-guide [aria-pressed=true]').focus({preventScroll:true});
+  };
   for (const node of $$('[data-icon]')) node.innerHTML=icon(node.dataset.icon,node.classList.contains('icon')?18:16);
   $('#theme').onclick=()=>{
     const mode=document.documentElement.dataset.theme==='dark'?'light':'dark';
@@ -441,7 +467,9 @@ function bindUi() {
   for (const b of $$('[data-view]')) b.onclick=()=>changeView(b.dataset.view);
   for (const b of $$('[data-filter]')) b.onclick=()=>{state.filter=b.dataset.filter;update();};
   for (const b of $$('[data-metric]')) b.onclick=()=>{
+    if(state.metric!==b.dataset.metric) state.part='';
     state.metric=b.dataset.metric;
+    if(state.view==='fast') state.view='value';
     $('#benchmarks').close();
     update();
   };
@@ -474,6 +502,7 @@ function bindUi() {
     const route=e.target.closest('[data-route]'), release=e.target.closest('[data-release]');
     const alternative=e.target.closest('[data-assessment]');
     if (alternative) {
+      if(state.metric!==alternative.dataset.assessment) state.part='';
       state.metric=alternative.dataset.assessment;
       if (state.view==='fast') state.view='value';
       $('#breakdown').close();
@@ -486,6 +515,7 @@ function bindUi() {
     }
     if (release) {
       if (METRICS[state.metric].source!=='bench') state.metric='coding';
+      state.part='';
       state.release=release.dataset.release;
       state.view='value';
       const id=selected.uid;

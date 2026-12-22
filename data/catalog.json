@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked": "2026-12-22T11:03:07Z",
+  "checked": "2026-12-22T11:27:18Z",
   "stale": [],
   "opencode": {
     "fees": {
@@ -1669,7 +1669,7 @@
       "https://opencode.ai/inference/v1/models",
       "https://opencode.ai/docs/console/go/"
     ],
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "command": {
     "fees": {
@@ -3673,7 +3673,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "commandPlans": {
     "fees": {
@@ -9727,7 +9727,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "openkodo": {
     "fees": {
@@ -10572,7 +10572,7 @@
       "https://openkodo.ai/docs/billing",
       "https://openkodo.ai/pricing"
     ],
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "mimo": {
     "fees": {
@@ -10707,7 +10707,7 @@
     "sources": [
       "https://mimo.mi.com/docs/en-US/price/token-plan"
     ],
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "bench": {
     "releases": [
@@ -12531,7 +12531,7 @@
       }
     ],
     "credit": "LiveBench, LiveBench 2.0 (CC BY 4.0)",
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "agent": {
     "scores": {
@@ -12894,7 +12894,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/agent_capability",
     "category": "code",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "webdev": {
     "scores": {
@@ -13413,7 +13413,286 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/webdev",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
+  },
+  "screenshot": {
+    "scores": {
+      "claude-fable-5": {
+        "model": "Claude Fable 5 (High)",
+        "score": 1620.41,
+        "low": 1611.72,
+        "high": 1629.1
+      },
+      "claude-fable-5-1": {
+        "model": "Claude Fable 5.1 (Max)",
+        "score": 1724.44,
+        "low": 1713.36,
+        "high": 1735.51
+      },
+      "claude-opus-4-6": {
+        "model": "Claude Opus 4.6 (High)",
+        "score": 1544.07,
+        "low": 1534.98,
+        "high": 1553.16
+      },
+      "claude-opus-4-7": {
+        "model": "Claude Opus 4.7 (High)",
+        "score": 1579.4,
+        "low": 1570.02,
+        "high": 1588.78
+      },
+      "claude-opus-5": {
+        "model": "Claude Opus 5 (Max)",
+        "score": 1664.0,
+        "low": 1654.43,
+        "high": 1673.56
+      },
+      "claude-opus-5-5": {
+        "model": "Claude Opus 5.5 (Max)",
+        "score": 1764.72,
+        "low": 1747.57,
+        "high": 1781.87
+      },
+      "claude-sonnet-4-6": {
+        "model": "Claude Sonnet 4.6",
+        "score": 1529.49,
+        "low": 1520.45,
+        "high": 1538.53
+      },
+      "claude-sonnet-5": {
+        "model": "Claude Sonnet 5 (High)",
+        "score": 1538.53,
+        "low": 1530.94,
+        "high": 1546.11
+      },
+      "claude-sonnet-5-5": {
+        "model": "Claude Sonnet 5.5 (xHigh)",
+        "score": 1743.51,
+        "low": 1730.71,
+        "high": 1756.31
+      },
+      "deepseek-v-4-1-flash-1017": {
+        "model": "DeepSeek-V4.1-Flash-20261017 (Max)",
+        "score": 1609.84,
+        "low": 1600.56,
+        "high": 1619.12
+      },
+      "gemini-3-5-flash": {
+        "model": "Gemini 3.5 Flash (High)",
+        "score": 1500.49,
+        "low": 1486.4,
+        "high": 1514.57
+      },
+      "gemini-3-5-flash-lite": {
+        "model": "Gemini 3.5 Flash-Lite",
+        "score": 1449.64,
+        "low": 1434.01,
+        "high": 1465.28
+      },
+      "gemini-3-6-flash": {
+        "model": "Gemini 3.6 Flash (High)",
+        "score": 1543.83,
+        "low": 1529.24,
+        "high": 1558.42
+      },
+      "gemini-3-7-flash": {
+        "model": "Gemini 3.7 Flash (High)",
+        "score": 1600.64,
+        "low": 1589.06,
+        "high": 1612.23
+      },
+      "gemini-3-8-flash": {
+        "model": "Gemini 3.8 Flash (High)",
+        "score": 1591.47,
+        "low": 1580.94,
+        "high": 1602.01
+      },
+      "glm-5-3-flash": {
+        "model": "GLM-5.3-Flash",
+        "score": 1583.52,
+        "low": 1575.8,
+        "high": 1591.23
+      },
+      "gpt-5-1": {
+        "model": "GPT-5.1 (High)",
+        "score": 1419.23,
+        "low": 1397.33,
+        "high": 1441.13
+      },
+      "gpt-5-4": {
+        "model": "GPT-5.4",
+        "score": 1440.72,
+        "low": 1429.08,
+        "high": 1452.35
+      },
+      "gpt-6-1-sol": {
+        "model": "GPT-6.1 Sol (Max)",
+        "score": 1698.74,
+        "low": 1686.79,
+        "high": 1710.68
+      },
+      "gpt-6-1-terra": {
+        "model": "GPT-6.1 Terra (Max)",
+        "score": 1683.96,
+        "low": 1666.49,
+        "high": 1701.43
+      },
+      "gpt-6-astra": {
+        "model": "GPT-6 Astra (Max)",
+        "score": 1717.87,
+        "low": 1707.35,
+        "high": 1728.38
+      },
+      "gpt-6-luna": {
+        "model": "GPT-6 Luna (Max)",
+        "score": 1567.79,
+        "low": 1560.04,
+        "high": 1575.54
+      },
+      "gpt-6-sol": {
+        "model": "GPT-6 Sol (Max)",
+        "score": 1661.64,
+        "low": 1651.52,
+        "high": 1671.76
+      },
+      "grok-4-5": {
+        "model": "Grok 4.5",
+        "score": 1560.49,
+        "low": 1550.99,
+        "high": 1570.0
+      },
+      "grok-4-6": {
+        "model": "Grok 4.6 (High)",
+        "score": 1608.91,
+        "low": 1599.31,
+        "high": 1618.52
+      },
+      "grok-4-7": {
+        "model": "Grok 4.7 (xHigh)",
+        "score": 1592.43,
+        "low": 1579.83,
+        "high": 1605.02
+      },
+      "hy-4": {
+        "model": "Hy4",
+        "score": 1620.71,
+        "low": 1606.25,
+        "high": 1635.17
+      },
+      "inkling-2-mini": {
+        "model": "Inkling 2 Mini",
+        "score": 1550.01,
+        "low": 1531.29,
+        "high": 1568.73
+      },
+      "inkling-2-small": {
+        "model": "Inkling 2 Small",
+        "score": 1584.91,
+        "low": 1567.59,
+        "high": 1602.23
+      },
+      "inkling-small": {
+        "model": "Inkling-Small",
+        "score": 1410.53,
+        "low": 1390.93,
+        "high": 1430.13
+      },
+      "kimi-k-2-5": {
+        "model": "Kimi K2.5 (Thinking)",
+        "score": 1439.04,
+        "low": 1421.51,
+        "high": 1456.57
+      },
+      "kimi-k-2-6": {
+        "model": "Kimi K2.6",
+        "score": 1521.35,
+        "low": 1509.71,
+        "high": 1532.99
+      },
+      "kimi-k-2-7-code": {
+        "model": "Kimi K2.7 Code",
+        "score": 1510.67,
+        "low": 1490.23,
+        "high": 1531.11
+      },
+      "kimi-k-3": {
+        "model": "Kimi K3 (Max)",
+        "score": 1586.72,
+        "low": 1577.57,
+        "high": 1595.88
+      },
+      "kimi-k-3-1-pro": {
+        "model": "Kimi K3.1 Pro (Max)",
+        "score": 1632.77,
+        "low": 1618.43,
+        "high": 1647.1
+      },
+      "mimo-v-2-6-flash": {
+        "model": "MiMo-V2.6-Flash",
+        "score": 1592.11,
+        "low": 1581.77,
+        "high": 1602.45
+      },
+      "mimo-v-2-6-pro": {
+        "model": "MiMo-V2.6-Pro",
+        "score": 1596.89,
+        "low": 1586.83,
+        "high": 1606.94
+      },
+      "minimax-m-3": {
+        "model": "MiniMax-M3",
+        "score": 1474.12,
+        "low": 1465.66,
+        "high": 1482.58
+      },
+      "muse-spark-1-1": {
+        "model": "Muse Spark 1.1",
+        "score": 1538.36,
+        "low": 1526.8,
+        "high": 1549.92
+      },
+      "muse-spark-1-3": {
+        "model": "Muse Spark 1.3 (Max)",
+        "score": 1634.67,
+        "low": 1626.4,
+        "high": 1642.95
+      },
+      "qwen-3-6-plus": {
+        "model": "Qwen3.6-Plus",
+        "score": 1472.44,
+        "low": 1461.87,
+        "high": 1483.01
+      },
+      "qwen-3-8-27-b": {
+        "model": "Qwen3.8-27B",
+        "score": 1573.7,
+        "low": 1566.36,
+        "high": 1581.04
+      },
+      "qwen-3-8-max": {
+        "model": "Qwen3.8-Max",
+        "score": 1615.58,
+        "low": 1605.37,
+        "high": 1625.79
+      },
+      "qwen-3-8-max-0902": {
+        "model": "Qwen3.8-Max (0902)",
+        "score": 1639.21,
+        "low": 1620.11,
+        "high": 1658.31
+      },
+      "qwen-4-max": {
+        "model": "Qwen4-Max (xHigh)",
+        "score": 1676.25,
+        "low": 1660.07,
+        "high": 1692.42
+      }
+    },
+    "published": "2026-11-30",
+    "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/webdev",
+    "category": "image_to_webdev",
+    "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
+    "checked": "2026-12-22T11:27:18Z"
   },
   "text": {
     "scores": {
@@ -13878,7 +14157,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/text_style_control",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "epoch": {
     "scores": {
@@ -14411,7 +14690,530 @@
     },
     "source": "https://epoch.ai/data/eci_scores.csv",
     "credit": "Epoch AI, Epoch Capabilities Index (CC BY)",
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
+  },
+  "gamedev": {
+    "scores": {
+      "claude-fable-5": {
+        "model": "claude-fable-5 (xhigh)",
+        "harness": "Claude Code",
+        "score": 67.3,
+        "low": 62.3,
+        "high": 72.3
+      },
+      "claude-haiku-4-5": {
+        "model": "claude-haiku-4-5",
+        "harness": "Claude Code",
+        "score": 18.6,
+        "low": 14.4,
+        "high": 22.8
+      },
+      "claude-opus-4-8": {
+        "model": "claude-opus-4-8",
+        "harness": "Claude Code",
+        "score": 55.9,
+        "low": 50.6,
+        "high": 61.2
+      },
+      "claude-opus-5-5": {
+        "model": "claude-opus-5.5 (xhigh)",
+        "harness": "Claude Code",
+        "score": 70.6,
+        "low": 65.7,
+        "high": 75.5
+      },
+      "glm-5-2": {
+        "model": "glm-5.2",
+        "harness": "OpenCode",
+        "score": 38.4,
+        "low": 33.2,
+        "high": 43.6
+      },
+      "gpt-5-4": {
+        "model": "gpt-5.4",
+        "harness": "Codex",
+        "score": 52.0,
+        "low": 46.6,
+        "high": 57.4
+      },
+      "gpt-5-4-mini": {
+        "model": "gpt-5.4-mini",
+        "harness": "Codex",
+        "score": 43.2,
+        "low": 37.9,
+        "high": 48.5
+      },
+      "gpt-5-5": {
+        "model": "gpt-5.5",
+        "harness": "Codex",
+        "score": 54.7,
+        "low": 49.4,
+        "high": 60.0
+      },
+      "gpt-5-6-sol": {
+        "model": "gpt-5.6-sol (xhigh)",
+        "harness": "Codex",
+        "score": 63.7,
+        "low": 58.5,
+        "high": 68.9
+      },
+      "gpt-6-1-sol": {
+        "model": "gpt-6.1-sol (xhigh)",
+        "harness": "Codex",
+        "score": 70.0,
+        "low": 65.1,
+        "high": 74.9
+      },
+      "gpt-6-astra": {
+        "model": "gpt-6-astra (high)",
+        "harness": "Codex",
+        "score": 68.8,
+        "low": 63.8,
+        "high": 73.8
+      },
+      "kimi-k-2-5": {
+        "model": "kimi-k2.5",
+        "harness": "OpenHands",
+        "score": 20.7,
+        "low": 16.3,
+        "high": 25.1
+      },
+      "kimi-k-3": {
+        "model": "kimi-k3",
+        "harness": "Kimi Code",
+        "score": 58.0,
+        "low": 52.7,
+        "high": 63.3
+      },
+      "muse-spark-1-2": {
+        "model": "muse-spark-1.2 [high]",
+        "harness": "Muse Code",
+        "score": 61.0,
+        "low": 55.8,
+        "high": 66.2
+      }
+    },
+    "source": "https://raw.githubusercontent.com/waynchi/gamedevbench/main/results/leaderboard.csv",
+    "credit": "Wayne Chi et al., GameDevBench results (Apache-2.0)",
+    "checked": "2026-12-22T11:27:18Z"
+  },
+  "gamecraft": {
+    "scores": {
+      "claude-fable-5": {
+        "model": "Fable 5 high",
+        "harness": "Claude Code",
+        "modality": "Vision",
+        "tested": "2026-06-09",
+        "score": 65.72,
+        "parts": {
+          "mechanics": 76.52,
+          "depth": 58.61,
+          "visuals": 66.93,
+          "art": 67.68
+        }
+      },
+      "claude-opus-4-7": {
+        "model": "Opus-4.7 high",
+        "harness": "Claude Code",
+        "modality": "Vision",
+        "tested": "2026-04-16",
+        "score": 41.46,
+        "parts": {
+          "mechanics": 55.34,
+          "depth": 39.48,
+          "visuals": 42.78,
+          "art": 36.86
+        }
+      },
+      "claude-opus-5": {
+        "model": "Opus 5 xhigh",
+        "harness": "Claude Code",
+        "modality": "Vision",
+        "tested": "2026-07-24",
+        "score": 68.44,
+        "parts": {
+          "mechanics": 76.75,
+          "depth": 63.31,
+          "visuals": 68.04,
+          "art": 70.11
+        }
+      },
+      "deepseek-v-4-pro": {
+        "model": "DeepSeek-V4-Pro",
+        "harness": "Codex",
+        "modality": "Text",
+        "tested": "2026-04-24",
+        "score": 2.15,
+        "parts": {
+          "mechanics": 2.25,
+          "depth": 1.69,
+          "visuals": 1.97,
+          "art": 2.63
+        }
+      },
+      "glm-5-1": {
+        "model": "GLM-5.1",
+        "harness": "Code Buddy",
+        "modality": "Text",
+        "tested": "2026-04-07",
+        "score": 18.29,
+        "parts": {
+          "mechanics": 25.23,
+          "depth": 17.8,
+          "visuals": 21.14,
+          "art": 14.59
+        }
+      },
+      "glm-5-2": {
+        "model": "GLM-5.2",
+        "harness": "Claude Code",
+        "modality": "Text",
+        "tested": "2026-06-16",
+        "score": 39.12,
+        "parts": {
+          "mechanics": 50.09,
+          "depth": 36.4,
+          "visuals": 41.06,
+          "art": 36.29
+        }
+      },
+      "gpt-5-5": {
+        "model": "GPT-5.5 high",
+        "harness": "Codex",
+        "modality": "Vision",
+        "tested": "2026-04-23",
+        "score": 39.49,
+        "parts": {
+          "mechanics": 54.36,
+          "depth": 38.61,
+          "visuals": 41.84,
+          "art": 32.94
+        }
+      },
+      "gpt-5-6-sol": {
+        "model": "GPT-5.6-sol high",
+        "harness": "Codex",
+        "modality": "Vision",
+        "tested": "2026-07-09",
+        "score": 60.5,
+        "parts": {
+          "mechanics": 74.5,
+          "depth": 56.1,
+          "visuals": 64.8,
+          "art": 57.0
+        }
+      },
+      "gpt-6-astra": {
+        "model": "GPT-6 Astra xhigh",
+        "harness": "Codex",
+        "modality": "Vision",
+        "tested": "2026-09-03",
+        "score": 75.86,
+        "parts": {
+          "mechanics": 84.99,
+          "depth": 68.74,
+          "visuals": 77.83,
+          "art": 78.07
+        }
+      },
+      "gpt-6-sol": {
+        "model": "GPT-6 Sol xhigh",
+        "harness": "Codex",
+        "modality": "Vision",
+        "tested": "2026-09-22",
+        "score": 69.0,
+        "parts": {
+          "mechanics": 81.43,
+          "depth": 63.83,
+          "visuals": 71.54,
+          "art": 67.69
+        }
+      },
+      "kimi-k-2-6": {
+        "model": "Kimi-K2.6",
+        "harness": "Kimi Code",
+        "modality": "Vision",
+        "tested": "2026-04-20",
+        "score": 30.65,
+        "parts": {
+          "mechanics": 39.76,
+          "depth": 28.07,
+          "visuals": 33.66,
+          "art": 27.99
+        }
+      },
+      "kimi-k-3": {
+        "model": "Kimi-K3",
+        "harness": "Kimi Code",
+        "modality": "Vision",
+        "tested": "2026-07-16",
+        "score": 56.96,
+        "parts": {
+          "mechanics": 73.03,
+          "depth": 53.38,
+          "visuals": 56.9,
+          "art": 53.59
+        }
+      },
+      "minimax-m-2-7": {
+        "model": "MiniMax-M2.7",
+        "harness": "Code Buddy",
+        "modality": "Text",
+        "tested": "2026-03-18",
+        "score": 10.95,
+        "parts": {
+          "mechanics": 14.27,
+          "depth": 9.92,
+          "visuals": 14.92,
+          "art": 8.85
+        }
+      }
+    },
+    "source": "https://raw.githubusercontent.com/FreedomIntelligence/gamecraft-bench/main/README.md",
+    "credit": "FreedomIntelligence, GameCraft-Bench results (Apache-2.0)",
+    "checked": "2026-12-22T11:27:18Z"
+  },
+  "frontier3d": {
+    "scores": {
+      "claude-opus-5-5": {
+        "model": "Claude Opus 5.5 (max)",
+        "harness": "Claude Code",
+        "score": 62.29,
+        "parts": {
+          "objects": 67.37,
+          "scenes": 62.61,
+          "worlds": 58.23
+        }
+      },
+      "deepseek-v-4-1-flash": {
+        "model": "DeepSeek V4.1 Flash (max)",
+        "harness": "DSH",
+        "score": 57.45,
+        "parts": {
+          "objects": 63.2,
+          "scenes": 62.0,
+          "worlds": 49.72
+        }
+      },
+      "glm-5-3-flash": {
+        "model": "GLM-5.3-Flash (max)",
+        "harness": "ZCode",
+        "score": 47.61,
+        "parts": {
+          "objects": 56.01,
+          "scenes": 55.92,
+          "worlds": 35.08
+        }
+      },
+      "gpt-6-1-sol": {
+        "model": "GPT-6.1 Sol (max)",
+        "harness": "Codex",
+        "score": 66.02,
+        "parts": {
+          "objects": 71.21,
+          "scenes": 70.35,
+          "worlds": 58.89
+        }
+      },
+      "gpt-6-astra": {
+        "model": "GPT-6 Astra (max)",
+        "harness": "Codex",
+        "score": 63.85,
+        "parts": {
+          "objects": 68.63,
+          "scenes": 62.51,
+          "worlds": 61.28
+        }
+      },
+      "gpt-6-luna": {
+        "model": "GPT-6 Luna (max)",
+        "harness": "Codex",
+        "score": 48.56,
+        "parts": {
+          "objects": 56.4,
+          "scenes": 54.14,
+          "worlds": 38.5
+        }
+      },
+      "kimi-k-3": {
+        "model": "Kimi K3 (max)",
+        "harness": "Kimi CLI",
+        "score": 49.18,
+        "parts": {
+          "objects": 52.45,
+          "scenes": 55.53,
+          "worlds": 41.96
+        }
+      },
+      "kimi-k-3-1-pro": {
+        "model": "Kimi K3.1 Pro (max)",
+        "harness": "Kimi CLI",
+        "score": 55.96,
+        "parts": {
+          "objects": 61.34,
+          "scenes": 59.42,
+          "worlds": 49.34
+        }
+      },
+      "minimax-m-3-1-flash": {
+        "model": "MiniMax M3.1 Flash (max)",
+        "harness": "Claude Code",
+        "score": 52.55,
+        "parts": {
+          "objects": 58.98,
+          "scenes": 60.55,
+          "worlds": 41.74
+        }
+      },
+      "qwen-3-8-max": {
+        "model": "Qwen 3.8 Max (xhigh)",
+        "harness": "Claude Code",
+        "score": 46.03,
+        "parts": {
+          "objects": 50.19,
+          "scenes": 50.64,
+          "worlds": 39.44
+        }
+      }
+    },
+    "source": "https://lab.einsia.ai/frontier3dbench/",
+    "credit": "Lin et al., Frontier3DBench, 145-task leaderboard",
+    "checked": "2026-12-22T11:27:18Z"
+  },
+  "studio3d": {
+    "scores": {
+      "claude-opus-5-5": {
+        "model": "Opus 5.5",
+        "score": 94.8,
+        "low": 92.0,
+        "high": 97.0
+      },
+      "claude-sonnet-5-5": {
+        "model": "Sonnet 5.5",
+        "score": 94.4,
+        "low": 92.0,
+        "high": 96.0
+      },
+      "deepseek-v-4-1-flash": {
+        "model": "DeepSeek V4.1 Flash",
+        "score": 78.1,
+        "low": 75.0,
+        "high": 81.0
+      },
+      "gpt-6-astra": {
+        "model": "GPT-6 Astra",
+        "score": 89.2,
+        "low": 86.0,
+        "high": 92.0
+      },
+      "kimi-k-3-1-pro": {
+        "model": "Kimi K3.1 Pro",
+        "score": 92.4,
+        "low": 90.0,
+        "high": 94.0
+      },
+      "qwen-3-8-27-b": {
+        "model": "qwen3.8-27b",
+        "score": 43.1,
+        "low": 36.0,
+        "high": 51.0
+      }
+    },
+    "run": "2026-11",
+    "tasks": 30,
+    "repeats": 2,
+    "source": "https://huggingface.co/datasets/rubenrekhi/studio3d-bench/blob/main/runs/2026-11/README.md",
+    "credit": "Ruben Rekhi, studio3d (CC BY 4.0), reward × 100",
+    "checked": "2026-12-22T11:27:18Z"
+  },
+  "grail": {
+    "scores": {
+      "deepseek-v-4-1-flash-1214": {
+        "model": "DeepSeek V4.1 Flash 1214",
+        "score": 71.31
+      },
+      "gemini-4-carbon": {
+        "model": "Gemini 4 Carbon",
+        "score": 68.83
+      },
+      "gpt-6-2-astra": {
+        "model": "GPT-6.2 Astra",
+        "score": 74.81
+      },
+      "gpt-6-3-astra": {
+        "model": "GPT-6.3 Astra",
+        "score": 78.54
+      },
+      "kimi-k-3-1-pro": {
+        "model": "Kimi K3.1 Pro",
+        "score": 62.67
+      },
+      "minimax-m-4": {
+        "model": "MiniMax M4",
+        "score": 69.56
+      }
+    },
+    "source": "https://www.copulalab.com/blog/gpt-6-3-astra-on-grail-small-bench",
+    "published": "2026-12-19",
+    "credit": "Copula Lab, GRAIL-small, Three.js mean from Table 6A",
+    "checked": "2026-12-22T11:27:18Z"
+  },
+  "graphics": {
+    "scores": {
+      "deepseek-v-4-1-flash-1214": {
+        "model": "DeepSeek V4.1 Flash 1214",
+        "score": 49.3,
+        "parts": {
+          "webgl": 50.1
+        }
+      },
+      "gemini-4-neon": {
+        "model": "Gemini 4 Neon",
+        "score": 56.8,
+        "parts": {
+          "webgl": 58.3
+        }
+      },
+      "glm-5-4": {
+        "model": "GLM-5.4",
+        "score": 30.1,
+        "parts": {
+          "webgl": 46.5
+        }
+      },
+      "gpt-6-3-astra": {
+        "model": "GPT-6.3 Astra",
+        "score": 72.1,
+        "parts": {
+          "webgl": 74.6
+        }
+      },
+      "gpt-6-astra": {
+        "model": "GPT-6 Astra",
+        "score": 42.3,
+        "parts": {
+          "webgl": 46.2
+        }
+      },
+      "kimi-k-3-1-pro": {
+        "model": "Kimi K3.1 Pro",
+        "score": 44.1,
+        "parts": {
+          "webgl": 49.4
+        }
+      },
+      "minimax-m-4": {
+        "model": "MiniMax M4",
+        "score": 38.4,
+        "parts": {
+          "webgl": 60.0
+        }
+      }
+    },
+    "source": "https://www.copulalab.com/blog/gpt-6-3-astra-on-grail-small-bench",
+    "published": "2026-12-19",
+    "credit": "Copula Lab, GRAIL-small Table 2B, completed-run means × 100",
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directAlibaba": {
     "vendor": "Alibaba Cloud",
@@ -14584,7 +15386,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directAmazon": {
     "vendor": "Amazon",
@@ -14614,7 +15416,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directAnthropic": {
     "vendor": "Anthropic",
@@ -14886,7 +15688,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directDeepSeek": {
     "vendor": "DeepSeek",
@@ -14935,7 +15737,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directGoogle": {
     "vendor": "Google",
@@ -15066,7 +15868,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directMeta": {
     "vendor": "Meta",
@@ -15145,7 +15947,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directMiniMax": {
     "vendor": "MiniMax",
@@ -15197,7 +15999,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directMistral": {
     "vendor": "Mistral",
@@ -15237,7 +16039,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directMoonshot": {
     "vendor": "Moonshot AI",
@@ -15292,7 +16094,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directOpenAI": {
     "vendor": "OpenAI",
@@ -16042,7 +16844,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directSubQ": {
     "vendor": "SubQ",
@@ -16089,7 +16891,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directTinker": {
     "vendor": "Thinking Machines",
@@ -16130,7 +16932,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directGrok": {
     "vendor": "Grok",
@@ -16205,7 +17007,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directXiaomi": {
     "vendor": "Xiaomi",
@@ -16248,7 +17050,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   },
   "directZai": {
     "vendor": "Z.ai",
@@ -16351,6 +17153,6 @@
         ]
       }
     },
-    "checked": "2026-12-22T11:03:07Z"
+    "checked": "2026-12-22T11:27:18Z"
   }
 }

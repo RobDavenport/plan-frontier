@@ -353,6 +353,96 @@ test('direct rates expose official prices, tier details and missing versions ind
   }
 });
 
+test('Games & 3D covers game coding, visual design and independent 3D tasks', async({page})=>{
+  const guide=page.locator('#benchmark-guide');
+  const axes={gamedev:'GameDevBench',gamecraft:'GameCraft',grail:'Three.js',frontier3d:'Frontier3DBench',
+    graphics:'Graphics & physics',studio3d:'Blender',screenshot:'Image-to-WebDev'};
+  for(const [id,label] of Object.entries(axes)){
+    await page.locator('#benchmark-button').click();
+    if(id==='gamedev') await page.locator('[data-topic=games]').click();
+    await selected(page,'[data-topic=games]');
+    await expect(page.locator('#more-3d a')).toHaveCount(2);
+    const option=page.locator('[data-metric='+id+']');
+    await expect(option.locator('.coverage')).toHaveText(/[1-9]\d* models/);
+    await option.click();
+    await expect(guide.locator('a')).toHaveAttribute('href',/^https:\/\//);
+    await expect(page.locator('#drawing .axis').first()).toContainText(label);
+    await expect(page.locator('.main-dot').first()).toBeVisible();
+    await expect(page.locator('#rate-info')).toContainText('75% input');
+    if(id==='grail') await expect(guide).toContainText('Small sample');
+    if(id==='graphics') {
+      await guide.locator('[data-part=webgl]').click();
+      await expect(guide).toContainText('Completed runs only');
+      await expect(page.locator('#drawing .axis').first()).toContainText('WebGL 2');
+    }
+    if(id==='studio3d') await expect(page).not.toHaveURL(/part=/);
+  }
+  await page.locator('#benchmark-button').click();
+  await page.locator('[data-topic=core]').click();
+  await page.locator('[data-metric=coding]').click();
+  await expect(guide).toBeHidden();
+});
+
+test('3D subscores survive sharing, keep pricing and never substitute a missing result',async({page})=>{
+  const keys=await page.evaluate(()=>{
+    const data=JSON.parse(document.querySelector('#snapshot').textContent);
+    const models=data.opencode.offers.concat(data.openkodo.offers,data.command.offers).filter(o=>o.output>0);
+    return [true,false].map(exists=>models.find(o=>!!data.frontier3d.scores[o.key]===exists).key);
+  });
+  await page.goto('./#metric=frontier3d&period=off&pins='+keys.join(','));
+  await expect(page.locator('.compare-row')).toHaveCount(2);
+  const prices=await page.locator('.pin-cost').allTextContents();
+  const guide=page.locator('#benchmark-guide');
+  for(const id of ['objects','scenes','worlds']){
+    await guide.locator('[data-part='+id+']').click();
+    await selected(page,'[data-part='+id+']');
+    expect(await page.locator('.pin-cost').allTextContents()).toEqual(prices);
+    await expect(page.locator('.compare-row').last()).toContainText('No score');
+    const score=await page.evaluate(([key,part])=>JSON.parse(document.querySelector('#snapshot').textContent)
+      .frontier3d.scores[key].parts[part],[keys[0],id]);
+    await expect(page.locator('.compare-row').first()).toContainText(score.toFixed(1));
+  }
+  await page.reload();
+  await selected(page,'[data-part=worlds]');
+  await expect(guide).toContainText('15 tasks');
+  await page.locator('.compare-row [data-inspect]').first().click();
+  await expect(page.locator('[data-assessment=frontier3d]')).toContainText('Worlds');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-view=space]').click();
+  await expect(guide).toContainText('Speed from LiveBench coding');
+  await page.locator('[data-view=fast]').click();
+  await expect(guide).toBeHidden();
+  await page.locator('[data-view=value]').click();
+  await selected(page,'[data-part=worlds]');
+  await page.locator('[data-view=fast]').click();
+  await page.locator('#benchmark-button').click();
+  await expect(page.locator('#coverage')).toContainText('opens Cost vs. score');
+  await page.locator('[data-metric=graphics]').click();
+  await selected(page,'[data-view=value]');
+  await page.goto('./#metric=frontier3d&part=constructor');
+  await selected(page,'[data-part=""]');
+});
+
+test('game filters work on narrow phones and keep their keyboard focus',async({page})=>{
+  await page.setViewportSize({width:320,height:640});
+  await page.locator('#benchmark-button').click();
+  await page.locator('[data-topic=games]').click();
+  const fits=selector=>page.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+  expect(await fits('#benchmarks')).toBe(true);
+  await page.locator('[data-metric=gamecraft]').click();
+  for (const id of ['mechanics','depth','visuals','art']){
+    const button=page.locator('[data-part='+id+']');
+    await button.press('Enter');
+    await expect(button).toBeFocused();
+    await selected(page,'[data-part='+id+']');
+    expect(await fits('body')).toBe(true);
+    expect(await fits('#benchmark-guide')).toBe(true);
+    await expect(page.locator('.main-dot').first()).toBeVisible();
+  }
+  await page.locator('[data-part=""]').click();
+  await expect(page).not.toHaveURL(/part=/);
+});
+
 test('MiMo plans use credits with their own cap, source and separate direct rates',async({page})=>{
   await page.locator('[data-plan=mimo]').click();
   await selected(page,'[data-plan=mimo]');

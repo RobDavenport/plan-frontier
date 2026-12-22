@@ -8,8 +8,9 @@ process.chdir(root);
 const read = file => readFile(file, 'utf8');
 const snapshot = JSON.parse(await read('data/catalog.json'));
 if (snapshot.schema !== 1 || !snapshot.bench.releases.length ||
-    ['agent','webdev','epoch','text'].some(k=>!Object.keys(snapshot[k]?.scores || {}).length) ||
-    ['opencode','command','commandPlans','openkodo'].some(k=>!snapshot[k]?.offers?.length)) {
+    ['agent','webdev','epoch','text','screenshot','gamedev','gamecraft','grail','graphics','frontier3d','studio3d']
+      .some(k=>!Object.keys(snapshot[k]?.scores || {}).length) ||
+    ['opencode','command','commandPlans','openkodo','mimo'].some(k=>!snapshot[k]?.offers?.length)) {
   throw new Error('Missing or incompatible catalog. Run npm run refresh first.');
 }
 const app = await build({

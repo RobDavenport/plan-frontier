@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Compare AI model costs and scores on OpenCode, Command Code and OpenKodo subscriptions and pay-as-you-go APIs. Pin models to see the cheapest plan for your workload.">
+  <meta name="description" content="Compare AI models on coding, game development and 3D creation. See effective subscription prices, direct API rates and the cheapest plans for your usage.">
   <meta name="color-scheme" content="light dark">
   <title>Plan Frontier · Compare AI model value</title>
   <link rel="icon" href="@@ICON@@">
@@ -73,6 +73,7 @@
             <button class="icon" id="expand" data-icon="full" aria-label="Expand chart" title="Expand chart"></button>
           </div>
         </div>
+        <div id="benchmark-guide" hidden></div>
         <div id="space-tools" hidden>
           <div id="best" role="group" aria-label="Highlight a model in 3D"></div>
           <div id="readout"></div>
@@ -121,7 +122,7 @@
       </div>
     </section>
     <footer>
-      <span>Scores adapted from <a href="https://livebench.ai/" target="_blank" rel="noopener">LiveBench</a>, <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset" target="_blank" rel="noopener">Arena</a> &amp; <a href="https://epoch.ai/eci" target="_blank" rel="noopener">Epoch AI</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY</a></span>
+      <span>Scores adapted from <a href="https://livebench.ai/" target="_blank" rel="noopener">LiveBench</a>, <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset" target="_blank" rel="noopener">Arena</a> &amp; <a href="https://epoch.ai/eci" target="_blank" rel="noopener">Epoch AI</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY</a> · <a href="https://github.com/RobDavenport/plan-frontier#benchmark-sources" target="_blank" rel="noopener">Games &amp; 3D sources</a></span>
       <span class="spacer"></span>
       <button data-open="method" class="plain">Data &amp; methodology</button>
       <button id="download" class="plain">Download data</button>
@@ -150,9 +151,14 @@
   <dialog id="benchmarks" aria-labelledby="benchmark-title">
     <div class="modal-head"><h2 id="benchmark-title">Choose a benchmark</h2><button class="icon close" data-icon="close" aria-label="Close"></button></div>
     <div class="modal-body">
+      <div class="switch bench-groups" role="group" aria-label="Benchmark topic">
+        <button data-topic="core" aria-pressed="true">Coding &amp; general</button>
+        <button data-topic="games" aria-pressed="false">Games &amp; 3D</button>
+      </div>
       <div id="benchmark-list"></div>
       <p id="coverage" class="fineprint"></p>
       <p class="fineprint" id="score-source"></p>
+      <p class="fineprint" id="more-3d" hidden>More 3D results at <a href="https://arena.ai/leaderboard/code/webdev/3d" target="_blank" rel="noopener">Arena 3D ↗</a> and <a href="https://artificialanalysis.ai/evaluations/aa-3d" target="_blank" rel="noopener">AA-3D v2 ↗</a>.</p>
     </div>
   </dialog>
   <dialog id="pricing" aria-labelledby="prices-title">
@@ -191,7 +197,7 @@
         <label>LiveBench 2.0 release
           <select name="release"></select>
         </label>
-        <p>This sets LiveBench scores, task estimates and speed. It leaves Arena and Epoch scores unchanged.</p>
+        <p>This sets LiveBench scores, coding task costs and estimated speed. Other benchmark scores stay unchanged.</p>
       </div>
       <div class="modal-foot"><button class="plain" id="defaults" type="button">Reset defaults</button><button class="button primary" type="submit">Apply settings</button></div>
     </form>

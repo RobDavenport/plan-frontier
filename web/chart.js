@@ -1,4 +1,4 @@
-import { formatMoney, formatMultiplier, UNITS, METRICS } from './model.js';
+import { formatMoney, formatMultiplier, UNITS, METRICS, metricFor } from './model.js';
 import { clamp, neutral, scale, ticks, limitPan, zoomAt, boundsFor, project3d, placeLabels } from './geometry.js';
 import { escape as esc, shortName, legend, routeGroup, pointCaption, badge } from './ui.js';
 
@@ -11,7 +11,7 @@ const text = (x, y, label, css='gridtext', align='middle') =>
 const tick = (n, axis) => (axis === 'cost' ? '$' : '') + (+n.toPrecision(5)).toLocaleString('en-US', {maximumFractionDigits:7});
 const axisTitle = (axis, state) => {
   if (axis === 'speed') return 'Output speed (tok/s)';
-  if (axis === 'score') return METRICS[state.metric].axis;
+  if (axis === 'score') return metricFor(state).axis;
   return state.quantity ? 'Monthly cost (USD)' : 'Cost per ' + UNITS[state.unit] + ' (USD)';
 };
 
@@ -23,7 +23,7 @@ function flat(selection, state, c, b, width, height) {
   const y = n => b.cy+c.dy-(ys.position(n)-.5)*b.h*c.zoom;
   const startX = .5 - (.5 + c.dx/b.w)/c.zoom, startY = .5 - (.5 - c.dy/b.h)/c.zoom;
   const xTicks = ticks(xs,startX,startX+1/c.zoom,b.w,width<550 ? 65 : 87,xAxis);
-  const yTicks = ticks(ys,startY,startY+1/c.zoom,b.h,46,yAxis,METRICS[state.metric].source==='bench'?100:Infinity);
+  const yTicks = ticks(ys,startY,startY+1/c.zoom,b.h,46,yAxis,METRICS[state.metric].source==='bench'?100:(METRICS[state.metric].ceiling??Infinity));
   let grid = text(b.left-2,22,axisTitle(yAxis,state)+' ↑','axis','start');
   grid += text(width/2,height-12,axisTitle(xAxis,state) + (xs.log ? '  ·  log scale' : ''),'axis');
   for (const v of xTicks) {
@@ -71,7 +71,7 @@ function spatial(selection, state, c, b) {
   const scales=axes.map((axis,i)=>{
     const a=axisLine[i](0), end=axisLine[i](1);
     const span=Math.hypot(end.x-a.x,end.y-a.y);
-    const ceiling=axis==='score' && METRICS[state.metric].source==='bench'?100:Infinity;
+    const ceiling=axis==='score' && METRICS[state.metric].source==='bench'?100:(METRICS[state.metric].ceiling??Infinity);
     return span<58 ? [] : ticks(sides[i],0,1,Math.min(span,460),i===1?45:small?52:72,axis,ceiling);
   });
   // Numeric graduation lines coincide with the values printed on each axis.
@@ -288,7 +288,7 @@ export function createChart(plot, onPick, onSnap) {
       '</linearGradient><clipPath id="frame"><rect x="'+left+'" y="'+top+'" width="'+w+'" height="'+h+'"/></clipPath></defs>';
     const leaders=labels.filter(l=>l.leader).map(l=>line(l.point,l.anchor,'connector')).join('');
     const html = defs + scene.grid + '<g clip-path="url(#frame)">'+scene.area+'</g>'+leaders+
-      marks.sort((a,b)=>Number(a.pinned)-Number(b.pinned)||Number(a.front)-Number(b.front)).map(m=>dotMarkup(m,METRICS[state.metric].title)).join('')+
+      marks.sort((a,b)=>Number(a.pinned)-Number(b.pinned)||Number(a.front)-Number(b.front)).map(m=>dotMarkup(m,metricFor(state).title)).join('')+
       labels.map(l=>labelMarkup(l,small)).join('');
     svg.innerHTML=html;
     svg.classList.remove('tracing');
@@ -341,7 +341,7 @@ export function createChart(plot, onPick, onSnap) {
     tooltip.innerHTML='<strong>'+esc(p.name)+'</strong>'+badge(p)+'<div class="tip-data">'+
       entry(state.quantity?'Monthly bill':'Per '+UNITS[state.unit],formatMoney(p.cost))+
       (p.fee ? entry('Best PAYG',formatMoney(p.apiCost))+entry(p.membership?'Membership':'Plan allowance',p.membership?formatMoney(p.fee):formatMultiplier(p.multiplier)) : '')+
-      entry(METRICS[state.metric].title,p.score?.toFixed(1)??'—')+
+      entry(metricFor(state).title,p.score?.toFixed(1)??'—')+
       entry('Est. output speed',p.speed?Math.round(p.speed)+' tok/s':'—')+'</div>';
     tooltip.hidden=false;
     svg.querySelector('.marker[data-index="'+m.i+'"]')?.classList.add('lit');

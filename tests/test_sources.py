@@ -208,12 +208,16 @@ class Scores(unittest.TestCase):
         data=json.loads(refresh.FILE.read_text(encoding="utf8"))
         keys={r["key"] for k in refresh.MIN_OFFERS for r in data[k]["offers"]}
         for k in ix.SERIES:
-            ix.validate(data[k], keys, data[k])
-            self.assertIn("CC BY",data[k]["credit"])
+            ix.validate(data[k], keys, data[k], k)
+            if k not in ix.LOADERS:
+                self.assertIn("CC BY",data[k]["credit"])
+            self.assertTrue(data[k]["credit"] and data[k]["source"].startswith("https://"))
             for row in data[k]["scores"].values():
-                self.assertGreater(row["score"],0)
+                self.assertGreaterEqual(row["score"],0)
+                if k in ix.LOADERS:
+                    self.assertLessEqual(row["score"],100)
             with self.assertRaisesRegex(ValueError,"Insufficient"):
-                ix.validate({**data[k],"scores":{}}, keys, data[k])
+                ix.validate({**data[k],"scores":{}}, keys, data[k], k)
 
     def test_release_discovery_ignores_future_dates(self):
         text = {bench.LIVEBENCH:'<script src="./static/js/main.abc.js"></script>',

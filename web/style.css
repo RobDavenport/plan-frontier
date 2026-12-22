@@ -171,7 +171,28 @@ dialog{border:1px solid var(--line);padding:0;max-width:calc(100vw - 28px);width
 dialog::backdrop{background:#070e2380;backdrop-filter:blur(3px)}
 #breakdown{width:625px}
 #method{width:600px}
-#benchmarks{width:505px}
+#benchmarks{width:515px}
+.bench-groups{margin-bottom:16px}
+.bench-groups button{flex:1}
+#benchmark-guide{display:flex;align-items:center;gap:8px 16px;padding:10px 20px 2px;flex-wrap:wrap}
+#benchmark-guide>span{font-size:12px;line-height:1.4;color:var(--muted)}
+#benchmark-guide a{color:var(--accent);white-space:nowrap;margin-left:4px}
+.rubric button{padding:0 10px;font-size:12px;min-height:29px}
+@media(max-width:700px){
+ #benchmark-guide{padding:9px 12px 0;gap:6px}
+ #benchmark-guide>span{font-size:11px}
+ .rubric{width:100%}
+ .switch.rubric button{font-size:clamp(10px,3.1vw,12px);padding-inline:2px;flex:auto}
+}
+@media(max-width:430px){
+ .switch.bench-groups button{padding-inline:5px;font-size:12px}
+ .config #benchmark-button{min-width:0}
+ #benchmark-label{overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:530px){
+ .expanded #benchmark-guide>span{display:none}
+ .expanded #benchmark-guide{padding-top:3px}
+}
 #benchmark-list h3{font-size:13px;color:var(--muted);margin:0 0 7px}
 #benchmark-list h3:not(:first-child){margin-top:18px}
 .bench-option{display:grid;grid-template-columns:19px 1fr auto;gap:2px 9px;border-radius:10px;padding:10px;width:100%;white-space:normal;text-align:left}

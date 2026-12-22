@@ -1,4 +1,4 @@
-import { PLANS, GROUPS, METRICS, formatMoney as money } from './model.js';
+import { PLANS, GROUPS, metricFor, formatMoney as money } from './model.js';
 import { dot, icon, legend, routeGroup, escape as esc } from './ui.js';
 import { whyMissing } from './details.js';
 
@@ -57,6 +57,8 @@ export function pinButton(r, pins) {
     '" aria-label="'+esc(label)+'">'+icon(on?'check':'plus',14)+'</button>';
 }
 
+const shortScore=(row,state)=>row.score==null?'No score':metricFor(state).short+' · '+row.score.toFixed(1);
+
 export function modelList(catalog, state, query) {
   const term=normalize(query);
   const rows=[...catalog.compared.values()].filter(m=>normalize(m.row.name+' '+m.key).includes(term));
@@ -66,7 +68,7 @@ export function modelList(catalog, state, query) {
   return rows.map(model=>{
     const {key,row,available}=model;
     const selected=state.pins.includes(key);
-    const score=row.score==null?'No score':METRICS[state.metric].short+' '+row.score.toFixed(1);
+    const score=shortScore(row,state);
     const plan=available?legend({...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))},true)+' · ':'';
     return '<button class="model-option" aria-pressed="'+selected+'" data-pick="'+esc(key)+'">'+
       '<span class="tick">'+icon(selected?'check':'plus',15)+'</span>'+
@@ -87,7 +89,7 @@ export function pinRows(catalog, state) {
     const {key,row,best,available,free}=model;
     const choice={...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))};
     const title=legend(choice,true);
-    const score=row.score==null?'No score':METRICS[state.metric].short+' '+row.score.toFixed(1);
+    const score=shortScore(row,state);
     const plan=available?dot(routeGroup(choice))+esc(title):'No matching plan';
     const bar=best&&max?'<span class="cost-bar" style="width:'+Math.max(.7,best.cost/max*100)+'%"></span>':'';
     return '<div class="compare-row '+routeGroup(choice)+'"><button data-inspect="'+esc(row.uid)+'" title="Compare routes for '+esc(row.name)+'">'+

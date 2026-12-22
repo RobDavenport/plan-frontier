@@ -1,10 +1,10 @@
-import { PLANS, directSources, UNITS, METRICS, assessment, mixLabel, offerOrder, formatMoney as money, formatMultiplier as mult, releaseDate, adjustedTask } from './model.js';
+import { PLANS, directSources, UNITS, METRICS, metricFor, assessment, mixLabel, offerOrder, formatMoney as money, formatMultiplier as mult, releaseDate, adjustedTask } from './model.js';
 import { escape as esc, dot, planName } from './ui.js';
 import { directDetail } from './direct-rates.js';
 import { providerLink } from './provider-links.js';
 
 export const number = n => n == null ? '—' : n.toLocaleString('en-US', {maximumFractionDigits:1});
-export const metricTitle = state => METRICS[state.metric].short;
+export const metricTitle = state => metricFor(state).short;
 export const quantityLabel = state => state.unit === 'task' ? 'coding tasks' : 'million ' +
   ({mix:'tokens',input:'input tokens',output:'output tokens',cache:'cached input tokens'})[state.unit];
 export const billLabel = state => state.quantity ? 'Monthly bill' : 'Cost per ' + UNITS[state.unit];
@@ -115,13 +115,17 @@ function rateTable(r) {
     ).join('')+'</tbody></table></div>';
 }
 
+const testedAs = result => [result.model,result.harness,result.modality,result.tested].filter(Boolean).map(esc).join(' · ');
+
 function scoreSummary(data, catalog, r, state) {
   const scores=Object.entries(METRICS).map(([id,metric])=>{
-    const result=assessment(data,catalog.release,r.key,id);
+    const active=id===state.metric;
+    const result=assessment(data,catalog.release,r.key,id,active?state.part:'');
     if (!result) return '';
     const range=result.low!=null?' · interval '+number(result.low)+'–'+number(result.high):'';
     return '<button class="other-score" data-assessment="'+id+'" aria-pressed="'+(state.metric===id)+'">'+
-      '<span>'+metric.title+'<small>'+esc(result.model)+range+'</small></span><b>'+result.score.toFixed(1)+'</b></button>';
+      '<span>'+(active?metricFor(state).title:metric.title)+'<small>'+testedAs(result)+range+'</small></span><b>'+
+      result.score.toFixed(metric.game?2:1)+'</b></button>';
   }).join('');
   return '<h3>Benchmark results</h3>'+(scores?
     '<div class="score-list">'+scores+'</div><p class="fineprint">Choose a score to redraw the chart. Compare scores within one benchmark. Intervals come from the original sources.</p>':
@@ -132,9 +136,10 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
   const routes = [...catalog.byKey.get(r.key)].sort(offerOrder);
   const src = data[r.sourceId || PLANS[r.plan].source];
   const [five,week] = src.planWindows?.[r.plan] || src.windows || [];
-  const metric=METRICS[state.metric];
+  const metric=metricFor(state);
   const earlier = data.bench.releases.filter(d=>d.scores[r.key]?.[metric.source==='bench'?state.metric:'coding']!=null && d.release!==catalog.release.release);
-  const score = r.score!=null?r.score.toFixed(1)+(metric.source==='bench'?'/100':''):'No match';
+  const score = r.score!=null?r.score.toFixed(metric.game?2:1)+
+    (state.metric==='gamedev'?'%':metric.source==='bench'||metric.ceiling===100?'/100':''):'No match';
   const facts = '<div class="facts">'+fact(metric.title,score)+
     fact('Est. speed',r.speed?Math.round(r.speed)+' tok/s':'—')+
     (r.capacity ? fact('Included '+quantityLabel(state),number(r.capacity)) : '')+'</div>';
@@ -164,7 +169,7 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
     '<p class="fineprint">Below about <b>'+number(r.fee/r.api)+' '+quantityLabel(state)+'</b> per month the lowest listed API costs less than the subscription fee.</p>':'';
   const source=({go:0,plus:0,oc:1,goat:0,cc:1,pro:0,max10:1,max20:1,moat:2,team:3,ok:0,klite:1,kgo:1,kpro:1,mlite:0,mstandard:0,mpro:0,mmax:0})[r.plan];
   const exact=(r.result && metric.source!=='bench')?'<p class="fineprint">'+
-    link(metric.link,metric.title)+' tested '+esc(r.result.model)+(r.result.low!=null?' · interval '+
+    link(metric.link,metric.title)+' tested '+testedAs(r.result)+(r.result.low!=null?' · interval '+
       number(r.result.low)+'–'+number(r.result.high):'')+'.</p>':'';
   const samePoint=tied.length?'<p class="fineprint">Same chart position · '+tied.map(other=>
     '<button class="inline" data-route="'+esc(other.uid)+'">'+esc(other.name)+'</button>').join(', ')+'</p>':'';
@@ -183,9 +188,10 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
 
 export function methodology(data, catalog, state) {
   const release = catalog.release;
-  const example = catalog.byKey.get('deepseek-v-4-1-flash-1214')?.find(r=>r.plan==='go');
+  const example = catalog.all.filter(r=>state.plans.includes(r.group) && r.fee && r.allowance &&
+    r.output>0 && r.cost>0 && r.score!=null && (state.only!=='1' || state.pins.includes(r.key))).sort(offerOrder)[0];
   const math = example?.multiplier ?
-    '<div class="explainer"><strong>'+esc(example.name)+' · Go</strong><p>'+cap(example)+' of usage ÷ '+compact(example.fee)+
+    '<div class="explainer"><strong>'+esc(example.name)+' · '+esc(PLANS[example.plan].title)+'</strong><p>'+cap(example)+' of usage ÷ '+compact(example.fee)+
     ' a month = '+mult(example.multiplier)+'. At full use, '+money(example.output*example.factor,true)+' per million output tokens becomes '+
     money(example.output*example.factor/example.multiplier,true)+'.</p></div>' : '';
   const scorePath=release.source;
@@ -206,6 +212,11 @@ export function methodology(data, catalog, state) {
     '<h3>Scores, costs and speed</h3>'+
     '<p>Choose one benchmark at a time. '+link('https://livebench.ai/','LiveBench 2.0')+' ('+releaseDate(release.release)+') tests code fixes with hidden tests. Overall uses LiveBench’s suite weights. '+link(METRICS.epoch.link,'Epoch AI’s Capabilities Index')+' estimates general capability across benchmarks.</p>'+
     '<p>'+link(METRICS.agent.link,'Agent Arena')+' measures agent performance in coding sessions. '+link(METRICS.webdev.link,'WebDev Arena')+' and '+link(METRICS.text.link,'Text Arena')+' use human preferences for websites and text. Text ratings are style controlled. We use the highest named effort available for each Arena model. Tested settings are shown in model details and may differ from your route.</p>'+
+    '<h3>Games &amp; 3D</h3>'+
+    '<p>GameDevBench measures first-attempt passes on 333 tasks in existing Godot games. GameCraft-Bench grades replayed runs of 140 new 2D Godot games. GRAIL-small uses the mean score on 12 Three.js games from Table 6A. This is a small sample.</p>'+
+    '<p>GRAIL Graphics uses Table 2B. The graphics and physics test has nine tasks. WebGL 2 has five. We multiply completed-run means by 100. Timeouts are excluded, so higher scores can mask reliability issues. These are small samples.</p>'+
+    '<p>Frontier3DBench weights Blender objects and scenes at 30% each and Unreal Engine worlds at 40%. Switch categories above the plot to see the reported scores separately. Studio3d combines geometry checks with an AI judge. Its mean reward and interval are multiplied by 100. Image to UI uses Arena votes on interfaces built from screenshots.</p>'+
+    '<p>These are results for the tested agents and settings. Scores can depend on the tools and effort used. Cost and speed use the same workload and coding data as the other charts. Neither estimates a whole game build.</p>'+
     '<p>Each comparison uses native scores from one source. A small lead can fall inside the published uncertainty interval. The line uses point estimates. Unmatched versions and ambiguous scores stay unranked.</p>'+
     '<p>The task estimate starts with total LiveBench coding spend divided by tasks attempted. We scale it by the mean of the provider-to-benchmark input and output price ratios, then apply the plan multiplier. We require both ratios to agree within 0.5%. Cache behaviour, tool calls and context tiers can change actual bills. For exact published rates, choose an input or output token unit.</p>'+
     '<p>Speed estimates average coding output tokens divided by average inference seconds for the same tasks. It is a benchmark proxy. Your provider, region and workload affect throughput. If required data is missing, that route stays in All prices and is omitted from the affected chart.</p>'+
@@ -220,7 +231,9 @@ export function methodology(data, catalog, state) {
     '<li>'+link(scorePath+'table.csv','LiveBench scores')+' · '+link(scorePath+'cost.csv','Task costs')+
     (Object.values(release.scores).some(r=>r.seconds)?' · '+link(scorePath+'llm_time.csv','Inference time'):'')+
     '<br>'+when(data.bench.checked)+'</li>'+
-    ['agent','webdev','text','epoch'].map(id=>'<li>'+link(data[id].source,METRICS[id].title)+
+    Object.entries(METRICS).filter(([,m])=>m.source!=='bench').map(([id,m])=>
+      '<li>'+link(m.link,m.title)+' · '+link(data[id].source,'Results')+'<br>'+esc(data[id].credit)+
+      (data[id].run?' · '+esc(data[id].run):'')+
       (data[id].published?' · published '+esc(data[id].published):'')+'<br>'+when(data[id].checked)+'</li>').join('')+'</ul>'+
     '<p>Scores adapted from '+link('https://livebench.ai/','LiveBench')+', the '+link('https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset','Arena Leaderboard Dataset')+' and '+link(METRICS.epoch.link,'Epoch AI, Epoch Capabilities Index')+' under '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'. We match model names and calculate prices, speed and frontiers here. Providers have equal standing. Referral links, if present, are labeled and never affect prices, scores or sorting.</p>';
 }

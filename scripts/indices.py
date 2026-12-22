@@ -6,6 +6,7 @@ import re
 from datetime import date
 
 from providers import key, label, number
+from game_indices import EFFORT, LOADERS
 
 EPOCH = "https://epoch.ai/data/eci_scores.csv"
 ARENA = "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
@@ -13,10 +14,12 @@ ARENA = "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
 BOARDS = {
     "agent": ("agent_capability", "code", "index_score"),
     "webdev": ("webdev", "overall", "rating"),
+    "screenshot": ("webdev", "image_to_webdev", "rating"),
     "text": ("text_style_control", "overall", "rating"),
 }
-SERIES = (*BOARDS, "epoch")
-EFFORT = ["low", "medium", "thinking", "high", "xhigh", "max"]
+SERIES = (*BOARDS, "epoch", *LOADERS)
+# Small published experiments have fewer participating models than the general boards.
+MIN_MODELS = {"studio3d": 4, "grail": 5, "graphics": 5, "frontier3d": 7}
 
 
 def identity(name):
@@ -79,6 +82,8 @@ def parse_epoch(text):
 
 
 def load_index(name, read, today):
+    if name in LOADERS:
+        return LOADERS[name](read, today)
     if name == "epoch":
         return parse_epoch(read(EPOCH))
     import polars as pl  # Only required when refreshing the Parquet datasets.
@@ -87,12 +92,14 @@ def load_index(name, read, today):
     return parse_arena(table.iter_rows(named=True), name, today)
 
 
-def validate(part, keys, prior):
+def validate(part, keys, prior, name=None):
     if part.get("published", "") < (prior or {}).get("published", ""):
         raise ValueError("Benchmark date went backwards")
     matched = sorted(keys.intersection(part["scores"]))
     previous = keys.intersection((prior or {}).get("scores", {}))
-    if len(matched) < max(8, len(previous) * .65):
+    if name=="studio3d" and part["run"] < (prior or {}).get("run", ""):
+        raise ValueError("studio3d release went backwards")
+    if len(matched) < max(MIN_MODELS.get(name,8), len(previous) * .65):
         raise ValueError("Insufficient benchmark coverage")
     # Publish only the models with a corresponding provider listing.
     part["scores"] = {k: part["scores"][k] for k in matched}
