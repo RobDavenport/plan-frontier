@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked": "2026-12-22T20:27:49Z",
+  "checked": "2026-12-23T08:53:45Z",
   "stale": [],
   "opencode": {
     "fees": {
@@ -1691,7 +1691,7 @@
       "https://opencode.ai/inference/v1/models",
       "https://opencode.ai/docs/console/go/"
     ],
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "command": {
     "fees": {
@@ -3715,7 +3715,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "commandPlans": {
     "fees": {
@@ -9820,7 +9820,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "openkodo": {
     "fees": {
@@ -10559,48 +10559,13 @@
         "cache": 0.04
       },
       {
-        "plan": "kgo",
-        "id": "subq-savant-1.4",
-        "name": "SubQ Savant 1.4",
-        "key": "subq-savant-1-4",
-        "input": 0.1,
-        "output": 0.5,
-        "cache": 0.01,
-        "free": true,
-        "freeUntil": "2027-12-31"
-      },
-      {
-        "plan": "klite",
-        "id": "subq-savant-1.4",
-        "name": "SubQ Savant 1.4",
-        "key": "subq-savant-1-4",
-        "input": 0.1,
-        "output": 0.5,
-        "cache": 0.01,
-        "free": true,
-        "freeUntil": "2027-12-31"
-      },
-      {
-        "plan": "kpro",
-        "id": "subq-savant-1.4",
-        "name": "SubQ Savant 1.4",
-        "key": "subq-savant-1-4",
-        "input": 0.1,
-        "output": 0.5,
-        "cache": 0.01,
-        "free": true,
-        "freeUntil": "2027-12-31"
-      },
-      {
         "plan": "ok",
         "id": "subq-savant-1.4",
         "name": "SubQ Savant 1.4",
         "key": "subq-savant-1-4",
         "input": 0.1,
         "output": 0.5,
-        "cache": 0.01,
-        "free": true,
-        "freeUntil": "2027-12-31"
+        "cache": 0.01
       },
       {
         "plan": "ok",
@@ -10665,7 +10630,7 @@
       "https://openkodo.ai/docs/billing",
       "https://openkodo.ai/pricing"
     ],
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "mimo": {
     "fees": {
@@ -10800,7 +10765,7 @@
     "sources": [
       "https://mimo.mi.com/docs/en-US/price/token-plan"
     ],
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "bench": {
     "releases": [
@@ -11136,6 +11101,17 @@
             "task": 0.06382272727272727,
             "seconds": 299.8,
             "tokens": 46428.0
+          },
+          "muse-glimmer-1-5": {
+            "model": "muse-glimmer-1.5",
+            "coding": 55.6,
+            "overall": 61.2,
+            "input": 0.3,
+            "output": 1.2,
+            "tasks": 22.0,
+            "task": 0.56135,
+            "seconds": 552.8,
+            "tokens": 27433.0
           },
           "muse-spark-1-3": {
             "model": "muse-spark-1.3",
@@ -12624,376 +12600,382 @@
       }
     ],
     "credit": "LiveBench, LiveBench 2.0 (CC BY 4.0)",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "agent": {
     "scores": {
       "claude-fable-5": {
         "model": "Claude Fable 5 (High)",
-        "score": 1209.0,
-        "low": 1180.15,
-        "high": 1237.84
+        "score": 1209.82,
+        "low": 1181.03,
+        "high": 1238.6
       },
       "claude-fable-5-1": {
         "model": "Claude Fable 5.1 (Max)",
-        "score": 1289.66,
-        "low": 1243.73,
-        "high": 1335.59
+        "score": 1284.51,
+        "low": 1240.39,
+        "high": 1328.63
       },
       "claude-fable-5-2": {
         "model": "Claude Fable 5.2 (Max)",
-        "score": 1492.1,
-        "low": 1456.45,
-        "high": 1527.76
+        "score": 1484.63,
+        "low": 1448.87,
+        "high": 1520.39
       },
       "claude-haiku-5-5": {
         "model": "Claude Haiku 5.5 (High)",
-        "score": 1159.14,
-        "low": 1140.97,
-        "high": 1177.3
+        "score": 1158.0,
+        "low": 1139.74,
+        "high": 1176.26
       },
       "claude-opus-5": {
         "model": "Claude Opus 5 (Max)",
-        "score": 1219.79,
-        "low": 1184.76,
-        "high": 1254.82
+        "score": 1213.74,
+        "low": 1179.76,
+        "high": 1247.71
       },
       "claude-opus-5-5": {
         "model": "Claude Opus 5.5 (Max)",
-        "score": 1422.25,
-        "low": 1380.06,
-        "high": 1464.43
+        "score": 1422.02,
+        "low": 1379.65,
+        "high": 1464.4
       },
       "claude-sonnet-5": {
         "model": "Claude Sonnet 5 (High)",
-        "score": 1110.9,
-        "low": 1080.16,
-        "high": 1141.64
+        "score": 1107.77,
+        "low": 1076.85,
+        "high": 1138.7
       },
       "claude-sonnet-5-5": {
         "model": "Claude Sonnet 5.5 (Max)",
-        "score": 1344.12,
-        "low": 1282.46,
-        "high": 1405.79
+        "score": 1341.02,
+        "low": 1279.72,
+        "high": 1402.32
+      },
+      "claude-sonnet-5-6": {
+        "model": "Claude Sonnet 5.6 (Max)",
+        "score": 1390.77,
+        "low": 1333.23,
+        "high": 1448.3
       },
       "deepseek-v-4-1-flash-1017": {
         "model": "DeepSeek-V4.1-Flash-20261017 (Max)",
         "score": 1123.35,
-        "low": 1116.2,
+        "low": 1116.21,
         "high": 1130.5
       },
       "deepseek-v-4-1-flash-1214": {
         "model": "DeepSeek-V4.1-Flash-20261214 (Max)",
-        "score": 1188.34,
-        "low": 1165.04,
-        "high": 1211.65
+        "score": 1189.0,
+        "low": 1165.67,
+        "high": 1212.33
       },
       "gemini-3-7-flash": {
         "model": "Gemini 3.7 Flash (High)",
-        "score": 1037.55,
-        "low": 1016.54,
-        "high": 1058.56
+        "score": 1037.78,
+        "low": 1016.42,
+        "high": 1059.14
       },
       "gemini-3-8-flash": {
         "model": "Gemini 3.8 Flash (High)",
-        "score": 1077.58,
-        "low": 1060.61,
-        "high": 1094.55
+        "score": 1078.29,
+        "low": 1061.39,
+        "high": 1095.18
       },
       "gemini-4-argon": {
         "model": "Gemini 4 Argon (High)",
-        "score": 1224.93,
-        "low": 1209.63,
-        "high": 1240.24
+        "score": 1222.0,
+        "low": 1206.56,
+        "high": 1237.44
       },
       "gemini-4-carbon": {
         "model": "Gemini 4 Carbon (High)",
-        "score": 1303.83,
-        "low": 1292.41,
-        "high": 1315.24
+        "score": 1303.76,
+        "low": 1292.35,
+        "high": 1315.18
       },
       "gemini-4-hydrogen": {
         "model": "Gemini 4 Hydrogen (xHigh)",
-        "score": 1245.51,
-        "low": 1224.17,
-        "high": 1266.85
+        "score": 1245.77,
+        "low": 1224.44,
+        "high": 1267.11
       },
       "gemini-4-neon": {
         "model": "Gemini 4 Neon (xHigh)",
-        "score": 1333.98,
-        "low": 1310.69,
-        "high": 1357.27
+        "score": 1333.45,
+        "low": 1310.23,
+        "high": 1356.67
       },
       "gemini-helium": {
         "model": "Gemini Helium (xHigh)",
-        "score": 1241.69,
-        "low": 1208.5,
-        "high": 1274.88
+        "score": 1242.1,
+        "low": 1208.87,
+        "high": 1275.33
       },
       "glm-5-2": {
         "model": "GLM-5.2 (Max)",
-        "score": 1104.14,
-        "low": 1083.67,
-        "high": 1124.61
+        "score": 1104.32,
+        "low": 1083.68,
+        "high": 1124.97
       },
       "glm-5-3": {
         "model": "GLM-5.3 (Max)",
-        "score": 1118.18,
-        "low": 1099.48,
-        "high": 1136.87
+        "score": 1119.54,
+        "low": 1100.7,
+        "high": 1138.38
       },
       "glm-5-3-flash": {
         "model": "GLM-5.3-Flash",
-        "score": 1070.03,
-        "low": 1056.06,
-        "high": 1084.01
+        "score": 1069.63,
+        "low": 1055.16,
+        "high": 1084.11
       },
       "glm-5-4": {
         "model": "GLM-5.4 (Max)",
-        "score": 1151.0,
-        "low": 1122.97,
-        "high": 1179.04
+        "score": 1150.5,
+        "low": 1122.64,
+        "high": 1178.36
       },
       "gpt-5-6-sol": {
         "model": "GPT-5.6 Sol (xHigh)",
-        "score": 1165.95,
-        "low": 1141.52,
-        "high": 1190.39
+        "score": 1166.08,
+        "low": 1141.7,
+        "high": 1190.46
       },
       "gpt-5-6-terra": {
         "model": "GPT-5.6 Terra (xHigh)",
-        "score": 1075.23,
-        "low": 1057.17,
-        "high": 1093.28
+        "score": 1075.55,
+        "low": 1057.52,
+        "high": 1093.59
       },
       "gpt-6-1-sol": {
         "model": "GPT-6.1 Sol (Max)",
-        "score": 1251.77,
-        "low": 1232.01,
-        "high": 1271.52
+        "score": 1250.46,
+        "low": 1230.7,
+        "high": 1270.22
       },
       "gpt-6-1-terra": {
         "model": "GPT-6.1 Terra (Max)",
-        "score": 1263.0,
-        "low": 1247.38,
-        "high": 1278.62
+        "score": 1261.98,
+        "low": 1246.38,
+        "high": 1277.59
       },
       "gpt-6-2-astra": {
         "model": "GPT-6.2 Astra (Max)",
-        "score": 1275.84,
-        "low": 1249.82,
-        "high": 1301.87
+        "score": 1276.15,
+        "low": 1250.13,
+        "high": 1302.17
       },
       "gpt-6-2-sol": {
         "model": "GPT-6.2 Sol (Max)",
-        "score": 1265.95,
-        "low": 1237.96,
-        "high": 1293.93
+        "score": 1265.28,
+        "low": 1237.2,
+        "high": 1293.36
       },
       "gpt-6-3-astra": {
         "model": "GPT-6.3 Astra (Max)",
-        "score": 1427.92,
-        "low": 1386.05,
-        "high": 1469.8
+        "score": 1427.16,
+        "low": 1385.32,
+        "high": 1469.0
       },
       "gpt-6-astra": {
         "model": "GPT-6 Astra (Max)",
-        "score": 1270.56,
-        "low": 1228.04,
-        "high": 1313.07
+        "score": 1270.92,
+        "low": 1228.54,
+        "high": 1313.3
       },
       "gpt-6-luna": {
         "model": "GPT-6 Luna (Max)",
-        "score": 1117.92,
-        "low": 1111.24,
-        "high": 1124.6
+        "score": 1116.79,
+        "low": 1110.11,
+        "high": 1123.48
       },
       "gpt-6-sol": {
         "model": "GPT-6 Sol (Max)",
-        "score": 1204.11,
-        "low": 1172.15,
-        "high": 1236.06
+        "score": 1202.06,
+        "low": 1170.07,
+        "high": 1234.06
       },
       "grok-4-6": {
         "model": "Grok 4.6 (xHigh)",
-        "score": 1076.37,
-        "low": 1049.83,
-        "high": 1102.9
+        "score": 1076.88,
+        "low": 1049.95,
+        "high": 1103.82
       },
       "grok-4-7": {
         "model": "Grok 4.7 (xHigh)",
-        "score": 1129.81,
-        "low": 1101.54,
-        "high": 1158.08
+        "score": 1129.42,
+        "low": 1101.26,
+        "high": 1157.58
       },
       "hy-4": {
         "model": "Hy4",
-        "score": 1163.33,
-        "low": 1148.37,
-        "high": 1178.29
+        "score": 1163.35,
+        "low": 1148.39,
+        "high": 1178.32
       },
       "hy-4-flash": {
         "model": "Hy4 Flash",
-        "score": 1078.55,
-        "low": 1056.34,
-        "high": 1100.75
+        "score": 1077.8,
+        "low": 1055.71,
+        "high": 1099.89
       },
       "inkling": {
         "model": "Inkling",
-        "score": 809.87,
-        "low": 772.37,
-        "high": 847.36
+        "score": 809.9,
+        "low": 772.39,
+        "high": 847.42
       },
       "inkling-2-mini": {
         "model": "Inkling 2 Mini",
-        "score": 1052.64,
-        "low": 1027.7,
-        "high": 1077.59
+        "score": 1055.07,
+        "low": 1030.55,
+        "high": 1079.58
       },
       "inkling-2-small": {
         "model": "Inkling 2 Small",
-        "score": 1117.99,
-        "low": 1106.06,
-        "high": 1129.91
+        "score": 1117.87,
+        "low": 1105.95,
+        "high": 1129.79
       },
       "inkling-small": {
         "model": "Inkling-Small",
-        "score": 788.88,
-        "low": 736.89,
-        "high": 840.87
+        "score": 790.94,
+        "low": 738.75,
+        "high": 843.13
       },
       "kimi-k-3": {
         "model": "Kimi K3 (Max)",
-        "score": 1105.21,
-        "low": 1091.17,
-        "high": 1119.25
+        "score": 1106.5,
+        "low": 1092.39,
+        "high": 1120.61
       },
       "kimi-k-3-1-pro": {
         "model": "Kimi K3.1 Pro (Max)",
-        "score": 1188.08,
-        "low": 1170.94,
-        "high": 1205.21
+        "score": 1187.67,
+        "low": 1170.54,
+        "high": 1204.81
       },
       "kimi-k-3-2-flash": {
         "model": "Kimi K3.2 Flash (Max)",
-        "score": 1268.08,
-        "low": 1205.35,
-        "high": 1330.81
+        "score": 1266.04,
+        "low": 1220.63,
+        "high": 1311.44
       },
       "mimo-v-2-6-flash": {
         "model": "MiMo-V2.6-Flash",
-        "score": 1112.51,
-        "low": 1104.78,
-        "high": 1120.24
+        "score": 1112.49,
+        "low": 1104.88,
+        "high": 1120.09
       },
       "mimo-v-2-6-pro": {
         "model": "MiMo-V2.6-Pro",
-        "score": 1110.98,
-        "low": 1100.66,
-        "high": 1121.31
+        "score": 1114.0,
+        "low": 1103.72,
+        "high": 1124.28
       },
       "minimax-m-3": {
         "model": "MiniMax-M3",
-        "score": 985.95,
-        "low": 954.94,
-        "high": 1016.95
+        "score": 989.98,
+        "low": 959.04,
+        "high": 1020.91
       },
       "minimax-m-3-1-flash": {
         "model": "MiniMax-M3.1-Flash",
-        "score": 1087.74,
-        "low": 1065.36,
-        "high": 1110.12
+        "score": 1088.42,
+        "low": 1065.93,
+        "high": 1110.91
       },
       "minimax-m-4": {
         "model": "MiniMax-M4",
-        "score": 1230.32,
-        "low": 1205.12,
-        "high": 1255.53
+        "score": 1228.75,
+        "low": 1203.62,
+        "high": 1253.89
       },
       "mistral-5-flash": {
         "model": "Mistral 5 Flash (max)",
-        "score": 1182.52,
-        "low": 1152.5,
-        "high": 1212.54
+        "score": 1183.86,
+        "low": 1154.0,
+        "high": 1213.72
       },
       "mistral-5-nano": {
         "model": "Mistral 5 Nano (max)",
-        "score": 1114.06,
-        "low": 1088.92,
-        "high": 1139.19
+        "score": 1115.9,
+        "low": 1091.87,
+        "high": 1139.93
       },
       "mistral-large-4": {
         "model": "Mistral Large 4",
-        "score": 1050.81,
-        "low": 1021.54,
-        "high": 1080.09
+        "score": 1049.37,
+        "low": 1019.92,
+        "high": 1078.81
       },
       "muse-ember-1-0": {
         "model": "Muse Ember 1.0 (Max)",
-        "score": 1090.51,
-        "low": 1082.39,
-        "high": 1098.63
+        "score": 1089.38,
+        "low": 1081.31,
+        "high": 1097.46
       },
       "muse-ember-1-1": {
         "model": "Muse Ember 1.1 (Max)",
-        "score": 1107.58,
-        "low": 1090.06,
-        "high": 1125.09
+        "score": 1100.31,
+        "low": 1084.7,
+        "high": 1115.91
       },
       "muse-spark-1-2": {
         "model": "Muse Spark 1.2 (xHigh)",
-        "score": 982.87,
-        "low": 964.78,
-        "high": 1000.97
+        "score": 981.87,
+        "low": 963.66,
+        "high": 1000.07
       },
       "muse-spark-1-3": {
         "model": "Muse Spark 1.3 (Max)",
-        "score": 1124.99,
-        "low": 1110.39,
-        "high": 1139.58
+        "score": 1125.46,
+        "low": 1110.82,
+        "high": 1140.1
       },
       "nemotron-3-ultra": {
         "model": "Nemotron 3 Ultra",
-        "score": 884.08,
-        "low": 828.41,
-        "high": 939.74
+        "score": 888.01,
+        "low": 832.69,
+        "high": 943.33
       },
       "qwen-3-7-max": {
         "model": "Qwen3.7-Max",
-        "score": 963.97,
-        "low": 931.61,
-        "high": 996.32
+        "score": 961.85,
+        "low": 929.41,
+        "high": 994.28
       },
       "qwen-3-7-plus": {
         "model": "Qwen3.7-Plus",
-        "score": 960.57,
-        "low": 923.07,
-        "high": 998.06
+        "score": 961.67,
+        "low": 924.24,
+        "high": 999.1
       },
       "qwen-3-8-27-b": {
         "model": "Qwen3.8-27B",
-        "score": 1055.02,
-        "low": 1038.37,
-        "high": 1071.68
+        "score": 1055.28,
+        "low": 1038.59,
+        "high": 1071.97
       },
       "qwen-3-8-max": {
         "model": "Qwen3.8-Max",
-        "score": 1100.89,
-        "low": 1086.38,
-        "high": 1115.39
+        "score": 1102.38,
+        "low": 1087.73,
+        "high": 1117.02
       },
       "qwen-4-max": {
         "model": "Qwen4-Max (xHigh)",
-        "score": 1165.3,
-        "low": 1143.79,
-        "high": 1186.81
+        "score": 1165.5,
+        "low": 1143.99,
+        "high": 1187.02
       }
     },
-    "published": "2026-12-21",
+    "published": "2026-12-22",
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/agent_capability",
     "category": "code",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "webdev": {
     "scores": {
@@ -13518,7 +13500,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/webdev",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "screenshot": {
     "scores": {
@@ -13797,7 +13779,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/webdev",
     "category": "image_to_webdev",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "text": {
     "scores": {
@@ -14262,7 +14244,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/text_style_control",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "epoch": {
     "scores": {
@@ -14795,7 +14777,7 @@
     },
     "source": "https://epoch.ai/data/eci_scores.csv",
     "credit": "Epoch AI, Epoch Capabilities Index (CC BY)",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "gamedev": {
     "scores": {
@@ -14900,7 +14882,7 @@
     },
     "source": "https://raw.githubusercontent.com/waynchi/gamedevbench/main/results/leaderboard.csv",
     "credit": "Wayne Chi et al., GameDevBench results (Apache-2.0)",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "gamecraft": {
     "scores": {
@@ -15076,7 +15058,7 @@
     },
     "source": "https://raw.githubusercontent.com/FreedomIntelligence/gamecraft-bench/main/README.md",
     "credit": "FreedomIntelligence, GameCraft-Bench results (Apache-2.0)",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "frontier3d": {
     "scores": {
@@ -15183,7 +15165,7 @@
     },
     "source": "https://lab.einsia.ai/frontier3dbench/",
     "credit": "Lin et al., Frontier3DBench, 145-task leaderboard",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "studio3d": {
     "scores": {
@@ -15229,7 +15211,7 @@
     "repeats": 2,
     "source": "https://huggingface.co/datasets/rubenrekhi/studio3d-bench/blob/main/runs/2026-11/README.md",
     "credit": "Ruben Rekhi, studio3d (CC BY 4.0), reward × 100",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "grail": {
     "scores": {
@@ -15261,7 +15243,7 @@
     "source": "https://www.copulalab.com/blog/gpt-6-3-astra-on-grail-small-bench",
     "published": "2026-12-19",
     "credit": "Copula Lab, GRAIL-small, Three.js mean from Table 6A",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "graphics": {
     "scores": {
@@ -15318,7 +15300,7 @@
     "source": "https://www.copulalab.com/blog/gpt-6-3-astra-on-grail-small-bench",
     "published": "2026-12-19",
     "credit": "Copula Lab, GRAIL-small Table 2B, completed-run means × 100",
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directAlibaba": {
     "vendor": "Alibaba Cloud",
@@ -15491,7 +15473,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directAmazon": {
     "vendor": "Amazon",
@@ -15521,7 +15503,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directAnthropic": {
     "vendor": "Anthropic",
@@ -15793,7 +15775,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directDeepSeek": {
     "vendor": "DeepSeek",
@@ -15842,7 +15824,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directGoogle": {
     "vendor": "Google",
@@ -15973,7 +15955,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directMeta": {
     "vendor": "Meta",
@@ -16052,7 +16034,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directMiniMax": {
     "vendor": "MiniMax",
@@ -16104,7 +16086,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directMistral": {
     "vendor": "Mistral",
@@ -16144,7 +16126,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directMoonshot": {
     "vendor": "Moonshot AI",
@@ -16199,7 +16181,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directOpenAI": {
     "vendor": "OpenAI",
@@ -16949,7 +16931,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directSubQ": {
     "vendor": "SubQ",
@@ -16996,7 +16978,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directTinker": {
     "vendor": "Thinking Machines",
@@ -17037,7 +17019,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directGrok": {
     "vendor": "Grok",
@@ -17112,7 +17094,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directXiaomi": {
     "vendor": "Xiaomi",
@@ -17155,7 +17137,7 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   },
   "directZai": {
     "vendor": "Z.ai",
@@ -17258,6 +17240,6 @@
         ]
       }
     },
-    "checked": "2026-12-22T20:27:49Z"
+    "checked": "2026-12-23T08:53:45Z"
   }
 }
