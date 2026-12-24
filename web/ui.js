@@ -60,8 +60,10 @@ export function badge(p, compact = false) {
   return '<span class="route">' + dot(routeGroup(p)) + escape(tag) + '</span>';
 }
 
+export const speedLabel=p=>p.speed ? (p.taskMode?+p.speed.toFixed(2)+' s/task':Math.round(p.speed)+' tok/s'):'—';
 export function pointCaption(p, metric) {
   return [p.name, legend(p), formatMoney(p.cost), p.fee && p.multiplier && formatMultiplier(p.multiplier) + ' allowance',
-    p.score != null && metric + ' ' + p.score.toFixed(1), p.speed && Math.round(p.speed) + ' tokens per second']
+    p.score != null && metric + ' ' + p.score.toFixed(p.reported||p.estimated?3:1), p.speed && speedLabel(p),
+    p.tokens!=null && Math.round(p.tokens)+' output tokens per task']
     .filter(Boolean).join(', ');
 }

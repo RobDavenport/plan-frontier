@@ -2,6 +2,7 @@
 
 import csv
 import io
+import math
 import re
 from datetime import date
 
@@ -12,6 +13,7 @@ EPOCH = "https://epoch.ai/data/eci_scores.csv"
 ARENA = "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
 # The different splits deliberately stay separate. Their ratings are not interchangeable.
 BOARDS = {
+    "arenaTasks": ("agent", "overall", "score"),
     "agent": ("agent_capability", "code", "index_score"),
     "webdev": ("webdev", "overall", "rating"),
     "screenshot": ("webdev", "image_to_webdev", "rating"),
@@ -47,7 +49,39 @@ def result(model, value, low, high):
     return item
 
 
+def arena_tasks(rows, today):
+    """Overall Agent Arena publishes signed scores and two separate medians.
+
+    Retain the entire board, including new models without any plan listing.
+    """
+    scores, dates = {}, set()
+    for row in rows:
+        if row["category"] != "overall":
+            continue
+        dates.add(date.fromisoformat(str(row["leaderboard_publish_date"])).isoformat())
+        model = label(row["model_name"])
+        slug = "arena-" + key(model)
+        if slug in scores:
+            raise ValueError("Duplicate Arena model setting")
+        score, low, high = (float(row[k]) for k in ("score", "score_ci_lower", "score_ci_upper"))
+        if not all(map(math.isfinite, (score, low, high))) or not low <= score <= high:
+            raise ValueError("Invalid Arena score or interval")
+        # Strip only known effort suffixes for the rate lookup. Keep the full
+        # setting as the observation ID so a rate match never merges results.
+        item = dict(model=model, modelKey=identity(model)[0], score=score, low=low, high=high)
+        for field, target in (("cost_per_task_p50", "task"), ("output_tokens_per_task_p50", "tokens")):
+            if row[field] is not None:
+                item[target] = number(row[field])
+        scores[slug] = item
+    if len(dates) != 1 or max(dates) > today:
+        raise ValueError("Invalid Arena task snapshot date")
+    return dict(scores=scores, published=dates.pop(), source=ARENA + "/tree/main/agent",
+                category="overall", credit="Arena, Leaderboard Dataset (CC BY 4.0)")
+
+
 def parse_arena(rows, name, today):
+    if name == "arenaTasks":
+        return arena_tasks(rows, today)
     split, category, field = BOARDS[name]
     bound = field + ("_ci" if field == "index_score" else "")
     dates, groups = set(), {}
@@ -95,6 +129,13 @@ def load_index(name, read, today):
 def validate(part, keys, prior, name=None):
     if part.get("published", "") < (prior or {}).get("published", ""):
         raise ValueError("Benchmark date went backwards")
+    if name == "arenaTasks":
+        for field in ("task", "tokens"):
+            count = sum(field in v for v in part["scores"].values())
+            previous = sum(field in v for v in (prior or {}).get("scores", {}).values())
+            if count < max(8, previous * .65):
+                raise ValueError("Insufficient Arena task telemetry")
+        return
     matched = sorted(keys.intersection(part["scores"]))
     previous = keys.intersection((prior or {}).get("scores", {}))
     if name=="studio3d" and part["run"] < (prior or {}).get("run", ""):

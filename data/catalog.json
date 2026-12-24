@@ -17388,5 +17388,741 @@
       }
     },
     "checked": "2026-12-24T08:59:06Z"
+  },
+  "arenaTasks": {
+    "scores": {
+      "arena-claude-fable-5-2-max": {
+        "model": "Claude Fable 5.2 (Max)",
+        "modelKey": "claude-fable-5-2",
+        "score": 0.34932256583873494,
+        "low": 0.3253047370097398,
+        "high": 0.3733403946677301,
+        "task": 11.023708200000002,
+        "tokens": 159181.0
+      },
+      "arena-gpt-6-3-astra-max": {
+        "model": "GPT-6.3 Astra (Max)",
+        "modelKey": "gpt-6-3-astra",
+        "score": 0.29530399015521486,
+        "low": 0.2697038453310923,
+        "high": 0.3209041349793374,
+        "task": 3.9497328000000005,
+        "tokens": 35361.0
+      },
+      "arena-claude-opus-5-5-max": {
+        "model": "Claude Opus 5.5 (Max)",
+        "modelKey": "claude-opus-5-5",
+        "score": 0.2879290285109878,
+        "low": 0.2599618385686087,
+        "high": 0.31589621845336685,
+        "task": 7.490319850000001,
+        "tokens": 142741.25
+      },
+      "arena-claude-opus-5-6-high": {
+        "model": "Claude Opus 5.6 (High)",
+        "modelKey": "claude-opus-5-6",
+        "score": 0.2650045395997397,
+        "low": 0.24242498699664775,
+        "high": 0.28758409220283165,
+        "task": 2.65683615,
+        "tokens": 34661.0
+      },
+      "arena-claude-sonnet-5-6-max": {
+        "model": "Claude Sonnet 5.6 (Max)",
+        "modelKey": "claude-sonnet-5-6",
+        "score": 0.241207999975608,
+        "low": 0.21779312925063443,
+        "high": 0.26462287070058155,
+        "task": 2.8555985,
+        "tokens": 104068.50000000001
+      },
+      "arena-gemini-4-neon-xhigh": {
+        "model": "Gemini 4 Neon (xHigh)",
+        "modelKey": "gemini-4-neon",
+        "score": 0.2363217736430856,
+        "low": 0.21977815998645217,
+        "high": 0.252865387299719,
+        "task": 2.5538973375,
+        "tokens": 65704.5
+      },
+      "arena-gemini-4-carbon-high": {
+        "model": "Gemini 4 Carbon (High)",
+        "modelKey": "gemini-4-carbon",
+        "score": 0.21453300110944645,
+        "low": 0.20662462493064973,
+        "high": 0.22244137728824318,
+        "task": 2.09564735,
+        "tokens": 56912.0
+      },
+      "arena-gpt-6-3-astra-medium": {
+        "model": "GPT-6.3 Astra (Medium)",
+        "modelKey": "gpt-6-3-astra",
+        "score": 0.21090388634750076,
+        "low": 0.1865860363361312,
+        "high": 0.23522173635887034,
+        "task": 0.7873923,
+        "tokens": 7293.0
+      },
+      "arena-claude-sonnet-5-5-max": {
+        "model": "Claude Sonnet 5.5 (Max)",
+        "modelKey": "claude-sonnet-5-5",
+        "score": 0.1903549086469223,
+        "low": 0.15050582310929528,
+        "high": 0.23020399418454934,
+        "task": 4.3371899,
+        "tokens": 192898.0
+      },
+      "arena-claude-opus-5-5-high": {
+        "model": "Claude Opus 5.5 (High)",
+        "modelKey": "claude-opus-5-5",
+        "score": 0.18739446442373436,
+        "low": 0.1719248669544601,
+        "high": 0.20286406189300862,
+        "task": 2.3623509,
+        "tokens": 36833.0
+      },
+      "arena-gemini-helium-xhigh": {
+        "model": "Gemini Helium (xHigh)",
+        "modelKey": "gemini-helium",
+        "score": 0.18341513560834272,
+        "low": 0.160847086356685,
+        "high": 0.20598318486000045,
+        "task": 1.1288942999999998,
+        "tokens": 62357.5
+      },
+      "arena-gemini-4-hydrogen-xhigh": {
+        "model": "Gemini 4 Hydrogen (xHigh)",
+        "modelKey": "gemini-4-hydrogen",
+        "score": 0.16505015223423253,
+        "low": 0.1501675972538955,
+        "high": 0.17993270721456955,
+        "task": 1.51022071875,
+        "tokens": 72358.0
+      },
+      "arena-gpt-6-astra-max": {
+        "model": "GPT-6 Astra (Max)",
+        "modelKey": "gpt-6-astra",
+        "score": 0.15721458185100345,
+        "low": 0.12878334214248843,
+        "high": 0.18564582155951848,
+        "task": 7.021342000000001,
+        "tokens": 42982.0
+      },
+      "arena-claude-fable-5-1-max": {
+        "model": "Claude Fable 5.1 (Max)",
+        "modelKey": "claude-fable-5-1",
+        "score": 0.15313267330863856,
+        "low": 0.12438860252036421,
+        "high": 0.1818767440969129,
+        "task": 7.939133000000002,
+        "tokens": 64412.0
+      },
+      "arena-gpt-6-2-astra-max": {
+        "model": "GPT-6.2 Astra (Max)",
+        "modelKey": "gpt-6-2-astra",
+        "score": 0.1471988031409584,
+        "low": 0.12953174652368743,
+        "high": 0.16486585975822937,
+        "task": 3.6007260000000003,
+        "tokens": 37939.0
+      },
+      "arena-gpt-6-1-terra-max": {
+        "model": "GPT-6.1 Terra (Max)",
+        "modelKey": "gpt-6-1-terra",
+        "score": 0.13581580832461002,
+        "low": 0.12494730217783806,
+        "high": 0.14668431447138197,
+        "task": 0.9666825499999999,
+        "tokens": 51692.0
+      },
+      "arena-gpt-6-1-sol-max": {
+        "model": "GPT-6.1 Sol (Max)",
+        "modelKey": "gpt-6-1-sol",
+        "score": 0.13458034443920322,
+        "low": 0.12097306237654222,
+        "high": 0.14818762650186423,
+        "task": 1.2021584,
+        "tokens": 42765.0
+      },
+      "arena-claude-sonnet-5-5-high": {
+        "model": "Claude Sonnet 5.5 (High)",
+        "modelKey": "claude-sonnet-5-5",
+        "score": 0.13110214360622457,
+        "low": 0.10334902777949594,
+        "high": 0.1588552594329532,
+        "task": 0.945411,
+        "tokens": 26303.0
+      },
+      "arena-gemini-4-argon-high": {
+        "model": "Gemini 4 Argon (High)",
+        "modelKey": "gemini-4-argon",
+        "score": 0.12701644853238744,
+        "low": 0.11599381315465414,
+        "high": 0.13803908391012074,
+        "task": 1.0614582000000001,
+        "tokens": 34223.0
+      },
+      "arena-gpt-6-2-sol-max": {
+        "model": "GPT-6.2 Sol (Max)",
+        "modelKey": "gpt-6-2-sol",
+        "score": 0.12234442338880197,
+        "low": 0.10337956423618685,
+        "high": 0.14130928254141709,
+        "task": 1.0585241000000003,
+        "tokens": 40267.75
+      },
+      "arena-kimi-k-3-2-flash-max": {
+        "model": "Kimi K3.2 Flash (Max)",
+        "modelKey": "kimi-k-3-2-flash",
+        "score": 0.12104151394011133,
+        "low": 0.09357993998032152,
+        "high": 0.14850308789990113,
+        "task": 0.32665615499999995,
+        "tokens": 155047.0
+      },
+      "arena-minimax-m-4": {
+        "model": "MiniMax-M4",
+        "modelKey": "minimax-m-4",
+        "score": 0.11403164602864994,
+        "low": 0.09736654396059097,
+        "high": 0.13069674809670892,
+        "task": 0.6610231000000001,
+        "tokens": 75314.0
+      },
+      "arena-gpt-6-1-sol-medium": {
+        "model": "GPT-6.1 Sol (Medium)",
+        "modelKey": "gpt-6-1-sol",
+        "score": 0.10369992158151786,
+        "low": 0.09203707942990207,
+        "high": 0.11536276373313366,
+        "task": 0.42635530000000005,
+        "tokens": 10324.0
+      },
+      "arena-claude-opus-5-max": {
+        "model": "Claude Opus 5 (Max)",
+        "modelKey": "claude-opus-5",
+        "score": 0.08844473661580278,
+        "low": 0.06580233217627646,
+        "high": 0.1110871410553291,
+        "task": 6.2682347499999995,
+        "tokens": 75844.0
+      },
+      "arena-claude-fable-5-high": {
+        "model": "Claude Fable 5 (High)",
+        "modelKey": "claude-fable-5",
+        "score": 0.0850236287378746,
+        "low": 0.06610492998373037,
+        "high": 0.10394232749201883,
+        "task": 4.409043000000002,
+        "tokens": 27011.0
+      },
+      "arena-gpt-6-sol-max": {
+        "model": "GPT-6 Sol (Max)",
+        "modelKey": "gpt-6-sol",
+        "score": 0.07588011349815532,
+        "low": 0.05355606307540245,
+        "high": 0.0982041639209082,
+        "task": 2.0183438000000002,
+        "tokens": 44539.49999999999
+      },
+      "arena-gpt-6-1-terra-medium": {
+        "model": "GPT-6.1 Terra (Medium)",
+        "modelKey": "gpt-6-1-terra",
+        "score": 0.06665177907526451,
+        "low": 0.06116050929642811,
+        "high": 0.07214304885410092,
+        "task": 0.18091121250000003,
+        "tokens": 7892.0
+      },
+      "arena-qwen-4-max-xhigh": {
+        "model": "Qwen4-Max (xHigh)",
+        "modelKey": "qwen-4-max",
+        "score": 0.06634035722662615,
+        "low": 0.05140628079714404,
+        "high": 0.08127443365610826,
+        "task": 1.911398925,
+        "tokens": 55650.5
+      },
+      "arena-kimi-k-3-1-pro-max": {
+        "model": "Kimi K3.1 Pro (Max)",
+        "modelKey": "kimi-k-3-1-pro",
+        "score": 0.05622792511901477,
+        "low": 0.044093456878461786,
+        "high": 0.06836239335956774,
+        "task": 1.4311901,
+        "tokens": 39957.5
+      },
+      "arena-deepseek-v-4-1-flash-20261214-max": {
+        "model": "DeepSeek-V4.1-Flash-20261214 (Max)",
+        "modelKey": "deepseek-v-4-1-flash-1214",
+        "score": 0.05411167519887275,
+        "low": 0.03913957322353802,
+        "high": 0.06908377717420748,
+        "task": 0.15648468600000004,
+        "tokens": 91470.5
+      },
+      "arena-mistral-5-flash-max": {
+        "model": "Mistral 5 Flash (max)",
+        "modelKey": "mistral-5-flash",
+        "score": 0.05184059222824945,
+        "low": 0.032968823804533504,
+        "high": 0.0707123606519654,
+        "task": 0.23453788,
+        "tokens": 48031.00000000001
+      },
+      "arena-gpt-5-6-sol-xhigh": {
+        "model": "GPT-5.6 Sol (xHigh)",
+        "modelKey": "gpt-5-6-sol",
+        "score": 0.04773347989468341,
+        "low": 0.0300558991133618,
+        "high": 0.06541106067600502,
+        "task": 1.9265182000000003,
+        "tokens": 26226.0
+      },
+      "arena-hy-4": {
+        "model": "Hy4",
+        "modelKey": "hy-4",
+        "score": 0.04654091937855654,
+        "low": 0.03646200845342115,
+        "high": 0.05661983030369193,
+        "task": 0.5730268887499999,
+        "tokens": 66374.5
+      },
+      "arena-glm-5-4-max": {
+        "model": "GLM-5.4 (Max)",
+        "modelKey": "glm-5-4",
+        "score": 0.03225035334401734,
+        "low": 0.01292361949442574,
+        "high": 0.051577087193608935,
+        "task": 1.0062346799999997,
+        "tokens": 57699.0
+      },
+      "arena-muse-wonder-max": {
+        "model": "Muse Wonder (Max)",
+        "modelKey": "muse-wonder",
+        "score": 0.0214757298844568,
+        "low": 0.005603929401598123,
+        "high": 0.037347530367315473,
+        "task": 1.4424843666666665,
+        "tokens": 27555.5
+      },
+      "arena-muse-spark-1-3-max": {
+        "model": "Muse Spark 1.3 (Max)",
+        "modelKey": "muse-spark-1-3",
+        "score": 0.015286794010032481,
+        "low": 0.004729698078695794,
+        "high": 0.02584388994136917,
+        "task": 0.5713365,
+        "tokens": 32106.000000000004
+      },
+      "arena-claude-haiku-5-5-high": {
+        "model": "Claude Haiku 5.5 (High)",
+        "modelKey": "claude-haiku-5-5",
+        "score": 0.010991784399547677,
+        "low": -0.0011250811051666133,
+        "high": 0.023108649904261966,
+        "task": 0.11502977500000001,
+        "tokens": 30370.0
+      },
+      "arena-mimo-v-2-6-pro": {
+        "model": "MiMo-V2.6-Pro",
+        "modelKey": "mimo-v-2-6-pro",
+        "score": 0.008254273513964797,
+        "low": 0.00139003576652421,
+        "high": 0.015118511261405385,
+        "task": 0.17072342995,
+        "tokens": 57390.0
+      },
+      "arena-gemini-3-8-flash-high": {
+        "model": "Gemini 3.8 Flash (High)",
+        "modelKey": "gemini-3-8-flash",
+        "score": 0.006003961070221591,
+        "low": -0.006024891743432277,
+        "high": 0.01803281388387546,
+        "task": 0.8367160499999999,
+        "tokens": 62285.0
+      },
+      "arena-deepseek-v-4-1-flash-20261017-max": {
+        "model": "DeepSeek-V4.1-Flash-20261017 (Max)",
+        "modelKey": "deepseek-v-4-1-flash-1017",
+        "score": 0.0031072848741304305,
+        "low": -0.001478708585904564,
+        "high": 0.007693278334165425,
+        "task": 0.15314973399999998,
+        "tokens": 93207.0
+      },
+      "arena-muse-ember-1-0-max": {
+        "model": "Muse Ember 1.0 (Max)",
+        "modelKey": "muse-ember-1-0",
+        "score": 0.003043429945450978,
+        "low": -0.0012123332532005295,
+        "high": 0.007299193144102486,
+        "task": 0.019593640000000002,
+        "tokens": 11416.0
+      },
+      "arena-inkling-2-small": {
+        "model": "Inkling 2 Small",
+        "modelKey": "inkling-2-small",
+        "score": 0.003027041995975311,
+        "low": -0.005022480095307373,
+        "high": 0.011076564087257997,
+        "task": 0.24912924999999997,
+        "tokens": 49628.5
+      },
+      "arena-glm-5-3-max": {
+        "model": "GLM-5.3 (Max)",
+        "modelKey": "glm-5-3",
+        "score": 0.0019892986861160837,
+        "low": -0.012230831091795107,
+        "high": 0.016209428464027276,
+        "task": 1.17682348,
+        "tokens": 73295.0
+      },
+      "arena-grok-4-7-xhigh": {
+        "model": "Grok 4.7 (xHigh)",
+        "modelKey": "grok-4-7",
+        "score": 0.0017334290890990741,
+        "low": -0.01898383832134258,
+        "high": 0.022450696499540727,
+        "task": 3.575676,
+        "tokens": 88550.0
+      },
+      "arena-qwen-3-8-max": {
+        "model": "Qwen3.8-Max",
+        "modelKey": "qwen-3-8-max",
+        "score": 8.204370403640802e-05,
+        "low": -0.010558751210976642,
+        "high": 0.010722838619049458,
+        "task": 1.5880897,
+        "tokens": 59972.0
+      },
+      "arena-kimi-k-3-max": {
+        "model": "Kimi K3 (Max)",
+        "modelKey": "kimi-k-3",
+        "score": -0.00010523449665574317,
+        "low": -0.01014678435771298,
+        "high": 0.009936315364401493,
+        "task": 1.2517527,
+        "tokens": 31994.250000000004
+      },
+      "arena-claude-sonnet-5-high": {
+        "model": "Claude Sonnet 5 (High)",
+        "modelKey": "claude-sonnet-5",
+        "score": -0.001429896955040976,
+        "low": -0.022335691905417385,
+        "high": 0.01947589799533543,
+        "task": 1.3119874999999999,
+        "tokens": 31751.500000000004
+      },
+      "arena-gpt-6-luna-max": {
+        "model": "GPT-6 Luna (Max)",
+        "modelKey": "gpt-6-luna",
+        "score": -0.00769197336461211,
+        "low": -0.011726270629985307,
+        "high": -0.0036576760992389117,
+        "task": 0.09927937999999999,
+        "tokens": 46776.5
+      },
+      "arena-mimo-v-2-6-flash": {
+        "model": "MiMo-V2.6-Flash",
+        "modelKey": "mimo-v-2-6-flash",
+        "score": -0.00811008399940702,
+        "low": -0.012438558050447468,
+        "high": -0.003781609948366572,
+        "task": 0.0713069004,
+        "tokens": 48341.0
+      },
+      "arena-qwen-4-35-b-a-3-b": {
+        "model": "Qwen4-35B-A3B",
+        "modelKey": "qwen-4-35-b-a-3-b",
+        "score": -0.009533074180700648,
+        "low": -0.028568708352808055,
+        "high": 0.00950255999140676,
+        "task": 0.07278917399999998,
+        "tokens": 65743.5
+      },
+      "arena-muse-ember-1-1-max": {
+        "model": "Muse Ember 1.1 (Max)",
+        "modelKey": "muse-ember-1-1",
+        "score": -0.010290098152787568,
+        "low": -0.019408891520114234,
+        "high": -0.0011713047854609027,
+        "task": 0.05218471199999999,
+        "tokens": 34587.0
+      },
+      "arena-ergo": {
+        "model": "Ergo",
+        "modelKey": "ergo",
+        "score": -0.0141529961753732,
+        "low": -0.03051047396180853,
+        "high": 0.002204481611062129,
+        "task": 0.31975197,
+        "tokens": 28259.0
+      },
+      "arena-mistral-5-nano-max": {
+        "model": "Mistral 5 Nano (max)",
+        "modelKey": "mistral-5-nano",
+        "score": -0.014903053954328876,
+        "low": -0.03026915952285792,
+        "high": 0.00046305161420016894,
+        "task": 0.11916379,
+        "tokens": 40033.0
+      },
+      "arena-glm-5-2-max": {
+        "model": "GLM-5.2 (Max)",
+        "modelKey": "glm-5-2",
+        "score": -0.020092536735397744,
+        "low": -0.03461990964144101,
+        "high": -0.005565163829354481,
+        "task": 1.11188856,
+        "tokens": 60511.0
+      },
+      "arena-grok-4-6-xhigh": {
+        "model": "Grok 4.6 (xHigh)",
+        "modelKey": "grok-4-6",
+        "score": -0.02363255762718414,
+        "low": -0.04502280844516422,
+        "high": -0.002242306809204054,
+        "task": 1.822666,
+        "tokens": 39579.0
+      },
+      "arena-glm-5-3-flash": {
+        "model": "GLM-5.3-Flash",
+        "modelKey": "glm-5-3-flash",
+        "score": -0.03168784279684763,
+        "low": -0.04247301593158855,
+        "high": -0.02090266966210671,
+        "task": 0.180722095,
+        "tokens": 54319.0
+      },
+      "arena-gpt-5-6-terra-xhigh": {
+        "model": "GPT-5.6 Terra (xHigh)",
+        "modelKey": "gpt-5-6-terra",
+        "score": -0.034062735859280824,
+        "low": -0.04676785035254347,
+        "high": -0.021357621366018174,
+        "task": 0.7000763999999999,
+        "tokens": 19034.5
+      },
+      "arena-hy-4-flash": {
+        "model": "Hy4 Flash",
+        "modelKey": "hy-4-flash",
+        "score": -0.04246735685317792,
+        "low": -0.057452089256111775,
+        "high": -0.02748262445024407,
+        "task": 0.026969800000000002,
+        "tokens": 26855.5
+      },
+      "arena-qwen-3-8-flash-next": {
+        "model": "Qwen3.8-Flash-Next",
+        "modelKey": "qwen-3-8-flash-next",
+        "score": -0.043946784400111544,
+        "low": -0.054158443028965504,
+        "high": -0.03373512577125758,
+        "task": 0.273699719,
+        "tokens": 76582.0
+      },
+      "arena-gemini-3-7-flash-high": {
+        "model": "Gemini 3.7 Flash (High)",
+        "modelKey": "gemini-3-7-flash",
+        "score": -0.04803737385081919,
+        "low": -0.0625937773875917,
+        "high": -0.03348097031404667,
+        "task": 0.5456951625,
+        "tokens": 40940.00000000001
+      },
+      "arena-gpt-6-luna-medium": {
+        "model": "GPT-6 Luna (Medium)",
+        "modelKey": "gpt-6-luna",
+        "score": -0.050029503016564225,
+        "low": -0.0532395546577003,
+        "high": -0.04681945137542815,
+        "task": 0.029054200000000002,
+        "tokens": 11100.0
+      },
+      "arena-step-5-preview": {
+        "model": "Step 5 Preview",
+        "modelKey": "step-5-preview",
+        "score": -0.05289627371381106,
+        "low": -0.07320390740631938,
+        "high": -0.032588640021302746,
+        "task": 0.8125251,
+        "tokens": 54019.0
+      },
+      "arena-minimax-m-3-1-flash": {
+        "model": "MiniMax-M3.1-Flash",
+        "modelKey": "minimax-m-3-1-flash",
+        "score": -0.054619081261261145,
+        "low": -0.07002314623882397,
+        "high": -0.03921501628369832,
+        "task": 0.27311135999999997,
+        "tokens": 86243.5
+      },
+      "arena-qwen-3-8-27-b": {
+        "model": "Qwen3.8-27B",
+        "modelKey": "qwen-3-8-27-b",
+        "score": -0.06254275300352234,
+        "low": -0.07491186834713479,
+        "high": -0.0501736376599099,
+        "task": 0.51857168,
+        "tokens": 63986.0
+      },
+      "arena-mistral-large-4": {
+        "model": "Mistral Large 4",
+        "modelKey": "mistral-large-4",
+        "score": -0.07452712172254877,
+        "low": -0.0950848880147612,
+        "high": -0.053969355430336347,
+        "task": 0.40428023999999996,
+        "tokens": 32717.000000000004
+      },
+      "arena-gpt-6-luna-low": {
+        "model": "GPT-6 Luna (Low)",
+        "modelKey": "gpt-6-luna",
+        "score": -0.0864623913947531,
+        "low": -0.0908910717718108,
+        "high": -0.08203371101769541,
+        "task": 0.010444385,
+        "tokens": 4096.0
+      },
+      "arena-inkling-2-mini": {
+        "model": "Inkling 2 Mini",
+        "modelKey": "inkling-2-mini",
+        "score": -0.09234554287784487,
+        "low": -0.10842681930629847,
+        "high": -0.07626426644939127,
+        "task": 0.12530584578040002,
+        "tokens": 57239.0
+      },
+      "arena-hy-3": {
+        "model": "Hy3",
+        "modelKey": "hy-3",
+        "score": -0.09672795224942575,
+        "low": -0.11005112378293078,
+        "high": -0.08340478071592072,
+        "task": 0.055787688000000016,
+        "tokens": 23349.0
+      },
+      "arena-gemini-3-1-pro-preview": {
+        "model": "Gemini 3.1 Pro Preview",
+        "modelKey": "gemini-3-1-pro-preview",
+        "score": -0.10302090494825897,
+        "low": -0.13082371594246875,
+        "high": -0.07521809395404917,
+        "task": 0.5865272,
+        "tokens": 13543.0
+      },
+      "arena-muse-spark-1-2-xhigh": {
+        "model": "Muse Spark 1.2 (xHigh)",
+        "modelKey": "muse-spark-1-2",
+        "score": -0.11601026377495083,
+        "low": -0.13040483334790817,
+        "high": -0.1016156942019935,
+        "task": 0.5186507,
+        "tokens": 30408.499999999996
+      },
+      "arena-qwen-3-7-max": {
+        "model": "Qwen3.7-Max",
+        "modelKey": "qwen-3-7-max",
+        "score": -0.13263789633940412,
+        "low": -0.1545828507937577,
+        "high": -0.11069294188505055,
+        "task": 0.36030876749999996,
+        "tokens": 19691.833333333332
+      },
+      "arena-qwen-3-7-plus": {
+        "model": "Qwen3.7-Plus",
+        "modelKey": "qwen-3-7-plus",
+        "score": -0.13347109336350493,
+        "low": -0.1593574542695847,
+        "high": -0.10758473245742517,
+        "task": 0.17884588,
+        "tokens": 19521.5
+      },
+      "arena-beam-1-0-501-b-a-23-b": {
+        "model": "Beam 1.0 501B A23B",
+        "modelKey": "beam-1-0-501-b-a-23-b",
+        "score": -0.13458338667704728,
+        "low": -0.15520639063493646,
+        "high": -0.11396038271915808,
+        "tokens": 16814.0
+      },
+      "arena-minimax-m-3": {
+        "model": "MiniMax-M3",
+        "modelKey": "minimax-m-3",
+        "score": -0.1472588187689667,
+        "low": -0.16733217624850671,
+        "high": -0.1271854612894267,
+        "task": 0.51884616,
+        "tokens": 38168.0
+      },
+      "arena-spark-x-2-6": {
+        "model": "Spark-X2.6",
+        "modelKey": "spark-x-2-6",
+        "score": -0.16475748309964522,
+        "low": -0.1764309490697618,
+        "high": -0.15308401712952863,
+        "task": 0.10988218533333334,
+        "tokens": 41432.0
+      },
+      "arena-mistral-medium-3-5": {
+        "model": "Mistral Medium 3.5",
+        "modelKey": "mistral-medium-3-5",
+        "score": -0.1802706039225805,
+        "low": -0.21214507927072052,
+        "high": -0.1483961285744405,
+        "task": 0.48136709999999994,
+        "tokens": 18342.499999999996
+      },
+      "arena-nvidia-nemotron-3-5-super-vl-120-b-a-12-b-nvfp-4": {
+        "model": "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)",
+        "modelKey": "nvidia-nemotron-3-5-super-vl-120-b-a-12-b-nvfp-4",
+        "score": -0.21889865901236205,
+        "low": -0.22628729430842837,
+        "high": -0.21151002371629574,
+        "tokens": 17733.0
+      },
+      "arena-nemotron-3-ultra": {
+        "model": "Nemotron 3 Ultra",
+        "modelKey": "nemotron-3-ultra",
+        "score": -0.2398049886393965,
+        "low": -0.2843282365073944,
+        "high": -0.1952817407713986,
+        "task": 0.16155319999999998,
+        "tokens": 10857.0
+      },
+      "arena-solar-pro-4": {
+        "model": "Solar Pro 4",
+        "modelKey": "solar-pro-4",
+        "score": -0.2881128526982869,
+        "low": -0.3212910430509078,
+        "high": -0.25493466234566603,
+        "task": 0.04980680999999999,
+        "tokens": 17266.999999999996
+      },
+      "arena-inkling": {
+        "model": "Inkling",
+        "modelKey": "inkling",
+        "score": -0.3036755264250578,
+        "low": -0.33077913536672754,
+        "high": -0.27657191748338805,
+        "task": 0.33362412666666663,
+        "tokens": 15313.0
+      },
+      "arena-inkling-small": {
+        "model": "Inkling-Small",
+        "modelKey": "inkling-small",
+        "score": -0.3108456569056612,
+        "low": -0.34569038187358936,
+        "high": -0.276000931937733,
+        "task": 0.17090039999999998,
+        "tokens": 21045.0
+      }
+    },
+    "published": "2026-12-23",
+    "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/agent",
+    "category": "overall",
+    "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
+    "checked": "2026-12-24T19:53:41Z"
   }
 }

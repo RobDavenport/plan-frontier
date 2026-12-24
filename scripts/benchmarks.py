@@ -79,14 +79,20 @@ def parse_release(release, table, categories, costs, times):
         cost, elapsed = costs.get(model, {}), times.get(model, {})
         n, total = numeric(cost, "nq_coding"), numeric(cost, "coding")
         timed = numeric(elapsed, "n_coding")
-        # Only estimate output throughput from matching sets of timed tasks.
-        seconds = numeric(elapsed, "coding") if n and timed == n else None
+        # Both sheets report means for time/output, totals for USD. Never
+        # substitute avg_input_tokens: that column spans multiple suites.
+        expected = numeric(elapsed, "nq_coding")
+        seconds = numeric(elapsed, "coding") if n and timed == n and expected in (None, n) else None
+        if n and not n.is_integer():
+            raise ValueError("Invalid attempt count")
         values = dict(model=model, coding=score(row, "coding"), overall=weighted_score(row, categories),
                       input=numeric(cost, "input_price_per_million"),
                       output=numeric(cost, "output_price_per_million"),
                       tasks=n, task=total / n if total and n else None,
                       seconds=seconds, tokens=numeric(cost, "out_coding"))
         results[slug] = {k: v for k, v in values.items() if v is not None}
+    if len({r["tasks"] for r in results.values() if r.get("tasks")}) > 1:
+        raise ValueError("Incompatible coding task counts")
     return {"release": release, "scores": results, "source": f"{LIVEBENCH}data/{release}/"}
 
 

@@ -3,6 +3,7 @@ import { icon, escape as esc, badge, legend, dot, routeGroup, planName } from '.
 import { rawRow, rateColumns, officialRows } from './direct-rates.js';
 import { benchmarkGuide, selectedPart } from './benchmarks.js';
 import { createChart } from './chart.js';
+import { arenaDefaults, heavyUnit, taskMetric } from './workload.js';
 import { defaultUsage, readUsage, writeUsage, billingCycle, coverage } from './usage.js';
 import { planButtons, planList, moreLabel, pinButton, pinRows, pinTags, modelList, normalize, quick } from './compare.js';
 import { priceDetail, quota, methodology, metricTitle, number, quantityLabel, whyMissing, when, sourceName } from './details.js';
@@ -10,12 +11,16 @@ import { priceDetail, quota, methodology, metricTitle, number, quantityLabel, wh
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const data = JSON.parse($('#snapshot').textContent);
+if(data.runs.source) Object.assign(METRICS.runs,{title:'Pi · App builds',short:'Pass %',axis:'Build pass rate (%)',
+  description:'Measured tokens and elapsed time · 12 frameworks, 5 builds each',link:data.runs.source});
 const latest = data.bench.releases[0].release;
 const providers=[data.opencode,data.command,data.commandPlans,data.openkodo,data.mimo];
 const fees=Object.assign({},...providers.map(c=>c.fees));
 const availableKeys=new Set(providers.flatMap(c=>c.offers.map(r=>r.key)));
-const defaults = {metric:'coding', part:'', view:'value', unit:'mix', input:75, cached:0, filter:'near', period:'auto',
-  plans:GROUPS, quantity:null, heavy:null, release:latest, pins:[], only:'0',table:'picks'};
+for(const key of Object.keys(data.runs?.scores || {})) availableKeys.add(key);
+for(const key of Object.keys(data.arenaTasks.scores)) availableKeys.add(key);
+const defaults = {metric:'coding', part:'', view:'value', unit:'task', input:75, cached:0, filter:'near', period:'auto',
+  ...arenaDefaults, plans:GROUPS, quantity:null, heavy:null, release:latest, pins:[], only:'0',table:'picks'};
 const state = readHash();
 const table = {sort:'cost', dir:1, limit:35};
 const settings = $('#settings').elements;
@@ -34,18 +39,19 @@ function readHash() {
     if (options.includes(h.get(key))) state[key]=h.get(key);
   }
   if (selectedPart(METRICS[state.metric],h.get('part'))) state.part=h.get('part');
+  if(!h.has('unit') && (h.has('input') || h.has('cached') || !taskMetric(state.metric))) state.unit='mix';
   const plans=GROUPS.filter(k=>h.get('plans')?.split(',').includes(k));
   if (plans.length) state.plans=plans;
   state.pins=[...new Set((h.get('pins')||'').split(',').filter(k=>availableKeys.has(k)))];
   if (state.pins.length && h.get('only')==='1') state.only='1';
   const qty=Number(h.get('quantity'));
   if (qty>=.01 && qty<=1000000 && (state.unit!=='task' || Number.isInteger(qty))) state.quantity=qty;
-  for (const [key,min,max] of [['input',1,99],['cached',0,100]]) {
+  for (const [key,min,max] of [['input',1,99],['cached',0,100],['arenaInput',0,1e9],['arenaCached',0,100]]) {
     const value=Number(h.get(key));
-    if (h.has(key) && Number.isInteger(value) && value>=min && value<=max) state[key]=value;
+    if (h.get(key)?.trim() && Number.isInteger(value) && value>=min && value<=max) state[key]=value;
   }
   state.heavy=readUsage(h);
-  if (state.heavy) {state.unit='mix';state.quantity=null;}
+  if (state.heavy) {state.unit=heavyUnit(state.heavy);state.quantity=null;}
   return state;
 }
 
@@ -55,6 +61,7 @@ function writeHash() {
     if (k!=='heavy' && String(state[k])!==String(defaults[k])) params.set(k,state[k]);
   }
   if (state.heavy) writeUsage(params,state.heavy);
+  if(state.unit==='task' && (params.has('input') || params.has('cached'))) params.set('unit','task');
   const url=location.pathname+location.search+(params.size?'#'+params:'');
   try {history.replaceState(null,'',url);} catch { /* some local viewers restrict history */ }
 }
@@ -100,11 +107,12 @@ function usageAmount(value,tokens) {
   return tokens?amount+'M tokens':'$'+amount;
 }
 function usagePace(load) {
-  return usageAmount(load.spend,load.basis==='tokens')+(load.every?' every '+load.every+'h':' per workday')+
+  return (load.basis==='tasks'?number(load.spend)+' tasks':usageAmount(load.spend,load.basis==='tokens'))+(load.every?' every '+load.every+'h':' per workday')+
     ' · '+load.hours+'h/day · '+load.days+' days/week';
 }
 function usageEstimate(load,cycle,name) {
   const days=cycle.workdays+' workdays · ';
+  if(load.basis==='tasks') return days+number(cycle.amount)+' attempts/mo for every model · Even pace, fractional tasks.';
   if (load.basis==='tokens') return days+usageAmount(cycle.amount,true)+'/mo for every model.';
   if (load.basis==='each') return days+usageAmount(cycle.amount,false)+'/mo before discounts · Token volume varies by model.';
   if (cycle.missing || !name) return days+'API reference unavailable.';
@@ -119,23 +127,30 @@ function referenceModels(basis) {
     if (!r.free && !r.fee && r.input>0 && r.output>0) models.set(r.key,r.name);
   }
   for (const [key,name] of [...models].sort((a,b)=>a[1].localeCompare(b[1]))) group.append(new Option(name,key));
-  if (basis!=='each' && basis!=='tokens' && !models.has(basis)) {
+  if (!['each','tokens','tasks'].includes(basis) && !models.has(basis)) {
     const option=new Option('API reference unavailable · '+basis,basis);
     option.dataset.missing='true';
     group.append(option);
   }
 }
+const initialLoad=options=>({...defaultUsage(),basis:options.unit==='task'?'tasks':'each'});
 function showSettings(options) {
   settings.unit.value=options.unit;
   settings.input.value=options.input;
   settings.cached.value=options.cached;
-  const load=options.heavy || (options!==defaults && lastHeavy) || defaultUsage();
+  const arena=state.metric==='arenaPlans';
+  $('#arena-fields').hidden=$('#arena-fields').disabled=!arena;
+  settings.arenaInput.value=options.arenaInput;
+  settings.arenaCached.value=options.arenaCached;
+  settings.basis.closest('label').hidden=$('.usage-presets').hidden=arena;
+  const load=options.heavy || (options!==defaults && lastHeavy && (!arena || lastHeavy.basis==='tasks') && lastHeavy) || initialLoad(options);
   referenceModels(load.basis);
   for (const key of ['basis','spend','every','hours','days','at','start']) settings[key].value=load[key];
   settings.usage.value=options.heavy?'heavy':options.quantity?'monthly':'full';
   settings.amount.value=options.quantity??100;
   settings.period.value=options.period;
   settings.release.value=options.release;
+  $('#release-choice').hidden=state.metric==='runs'||arena;
   settingHelp(true);
 }
 function settingHelp(reset=false) {
@@ -145,7 +160,7 @@ function settingHelp(reset=false) {
   if (reset===true || form.classList.contains('heavy')!==heavy) more.open=!heavy;
   form.classList.toggle('heavy',heavy);
   more.querySelector('summary').hidden=!heavy;
-  $('#unit-choice').hidden=settings.unit.disabled=heavy;
+  $('#unit-choice').hidden=settings.unit.disabled=heavy||state.metric==='arenaPlans';
   for (const id of ['heavy-fields','cycle-fields']) {
     const fields=$('#'+id);
     fields.hidden=fields.disabled=!heavy;
@@ -154,17 +169,17 @@ function settingHelp(reset=false) {
   settings.period.querySelector('[value=auto]').textContent=heavy?'Scheduled rates':'Current rates';
   $('#period-hint').textContent=heavy?'Scheduled rates apply peak and off-peak prices hour by hour.':periodHint;
   const tasks=!heavy && settings.unit.value==='task';
-  const mix=heavy || settings.unit.value==='mix';
+  const mix=heavy ? settings.basis.value!=='tasks' : settings.unit.value==='mix';
   const preview=$('#usage-preview');
   preview.hidden=!heavy;
   if (heavy) {
     const load=usageLoad();
     const option=settings.basis.selectedOptions[0];
     for (const b of $$('[data-spend]')) {
-      const active=load.basis!=='tokens' && load.spend===Number(b.dataset.spend) && load.every===(load.spend===20?3:0);
+      const active=!['tokens','tasks'].includes(load.basis) && load.spend===Number(b.dataset.spend) && load.every===(load.spend===20?3:0);
       b.setAttribute('aria-pressed',String(active));
     }
-    $('#spend-label').textContent=load.basis==='tokens'?'Million tokens':'API spend (USD)';
+    $('#spend-label').textContent=load.basis==='tasks'?'Task attempts':load.basis==='tokens'?'Million tokens':'API spend (USD)';
     const valid=['spend','hours','days','start'].every(key=>settings[key].validity.valid);
     preview.textContent=valid?usageEstimate(load,billingCycle(load,settings.period.value),
       option && !option.dataset.missing?option.textContent:null):'Enter a valid amount and schedule.';
@@ -190,26 +205,33 @@ function chooseTopic(topic) {
   pressed('topic',topic);
   for(const group of $$('[data-board-group]')) group.hidden=group.dataset.boardGroup!==topic;
   $('#more-3d').hidden=topic!=='games';
-  $('#score-source').hidden=!!METRICS[state.metric].game!==(topic==='games');
+  $('#score-source').hidden=!METRICS[state.metric].link||!!METRICS[state.metric].game!==(topic==='games');
 }
 
 function showBenchmarks() {
   chooseTopic(METRICS[state.metric].game?'games':'core');
   // Picking a benchmark on the speed-only chart opens cost vs. score.
-  const axes=state.view==='fast'?AXES.value:selection.axes;
-  const eligible=selection.rows.filter(r=>!r.free && (!r.fee || r.allowance || r.credits || (r.membership && (state.quantity || state.heavy))) &&
-    ((!state.heavy && !axes.includes('cost')) || r.cost!=null) && (!axes.includes('speed') || r.speed!=null));
-  const keys=[...new Set(eligible.map(r=>r.key))];
+  const matches=new Map();
   for (const [id,metric] of Object.entries(METRICS)) {
-    const models=keys.filter(key=>assessment(data,catalog.release,key,id)).length;
+    const next=benchmarkState(id);
+    const group=['runs','arenaTasks','arenaPlans'].includes(id)?id:next.unit;
+    if(!matches.has(group)) {
+      const prices=priceCatalog(data,next);
+      const axes=AXES[next.view==='fast'?'value':next.view];
+      const eligible=prices.all.filter(r=>(r.reported || next.plans.includes(r.group)) && !r.free &&
+        (next.only!=='1'||!next.pins.length||next.pins.includes(r.key)) &&
+        axes.every(axis=>axis==='score'||r[axis]!=null));
+      matches.set(group,[...new Set(eligible.map(r=>r.key))]);
+    }
+    const models=matches.get(group).filter(key=>assessment(data,catalog.release,key,id)?.score!=null).length;
     const b=$('#benchmark-list [data-metric="'+id+'"]');
-    b.querySelector('.coverage').textContent=models+(models===1?' model':' models');
+    b.querySelector('.coverage').textContent=models+(metric.source==='arenaTasks'?' settings':models===1?' model':' models');
     b.setAttribute('aria-pressed',String(state.metric===id));
-    b.title=metric.title+' · '+models+' matching models';
+    b.title=metric.title+' · '+b.querySelector('.coverage').textContent;
   }
-  $('#coverage').textContent='Counts reflect the selected plans and available results. '+
+  $('#coverage').textContent='Agent Arena Tasks includes all reported settings independent of plans. Other counts reflect plan filters. '+
     (state.view==='fast'?'Choosing a benchmark opens Cost vs. score. ':'Scores stay on each source’s own scale. ')+
-    (state.unit==='task' || axes.includes('speed') ? 'Task cost and speed require LiveBench data.':'');
+    (state.unit==='task' ? 'Score-only benchmarks switch to token pricing.':'');
   const metric=METRICS[state.metric];
   $('#score-source').innerHTML='<a target="_blank" rel="noopener" href="'+metric.link+'">View '+metric.title+' source</a>';
 }
@@ -323,13 +345,43 @@ function recoveryMessage(recovery) {
       recovery.matches+label+(recovery.matches===1?'':'s')+'</button>':'');
 }
 
+function benchmarkState(metric) {
+  const next={...state,metric};
+  if(metric==='arenaTasks') {
+    Object.assign(next,{unit:'task',heavy:null,quantity:null,view:state.view==='volume'?'volume':'value'});
+    if(next.table==='direct') next.table='catalog';
+  } else if(next.view==='volume') next.view='value';
+  if(metric==='arenaPlans') {
+    if(next.unit!=='task' || (next.heavy && next.heavy.basis!=='tasks')) Object.assign(next,{heavy:null,quantity:null});
+    Object.assign(next,{unit:'task',view:'value'});
+  }
+  if(next.heavy) next.unit=heavyUnit(next.heavy);
+  if(next.unit==='task' && !taskMetric(metric)) Object.assign(next,{unit:'mix',heavy:null,quantity:null});
+  if(metric==='runs' && state.metric!=='runs' && state.unit!=='task') Object.assign(next,{unit:'task',heavy:null,quantity:null});
+  next.pins=state.pins.filter(key=>!!data.runs?.scores[key]===(metric==='runs') &&
+    !!data.arenaTasks.scores[key]===(METRICS[metric].source==='arenaTasks'));
+  if(!next.pins.length) next.only='0';
+  return next;
+}
+
 function update(preserve=false) {
+  const next=benchmarkState(state.metric);
+  if(next.unit==='mix' && state.unit==='task') toast('No matching task workload. Showing token prices.');
+  Object.assign(state,next);
   if (state.heavy) lastHeavy=state.heavy;
   catalog=priceCatalog(data,state);
+  state.pins=state.pins.filter(key=>catalog.compared.has(key));
+  if(!state.pins.length) state.only='0';
   selection=selectOffers(catalog,state);
   renderPins();
   pressed('metric',state.metric);
   pressed('view',state.view);
+  const reported=state.metric==='arenaTasks';
+  for(const el of $$('#plans,#pricing-button,#usage-shortcut,#rate-info,[data-view=fast],[data-view=ability],[data-view=space],[data-table=direct]')) el.hidden=reported;
+  $('[data-view=volume]').hidden=!reported;
+  if(state.metric==='arenaPlans') for(const el of $$('[data-view=fast],[data-view=ability],[data-view=space]')) el.hidden=true;
+  $('[data-view=fast]').textContent=state.unit==='task'?'Cost vs. time':'Cost vs. speed';
+  $('[data-view=ability]').textContent=state.unit==='task'?'Time vs. score':'Speed vs. score';
   pressed('filter',state.filter);
   const all=state.plans.length===GROUPS.length;
   const chosen=moreLabel(state.plans);
@@ -350,11 +402,11 @@ function update(preserve=false) {
   $('#usage-shortcut').textContent=state.heavy?'Full allowance':lastHeavy?'Heavy usage':'Try heavy usage';
   $('#usage-note').hidden=!state.heavy;
   $('#usage-note').textContent=state.heavy?usageEstimate(state.heavy,catalog.usage,catalog.usage.name):'';
-  $('#subtitle').textContent=state.heavy?usagePace(state.heavy)+' · '+
-    (state.heavy.basis==='each'?'API spend per model':state.heavy.basis==='tokens'?'Same tokens for all models':
+  $('#subtitle').textContent=reported?'Arena-reported task medians by model and effort. Plan discounts do not apply.':state.heavy?usagePace(state.heavy)+' · '+
+    (state.heavy.basis==='tasks'?'Same tasks for all models':state.heavy.basis==='each'?'API spend per model':state.heavy.basis==='tokens'?'Same tokens for all models':
       catalog.usage.missing?'API reference unavailable':(catalog.usage.name || state.heavy.basis)+' API spend'):state.quantity ?
     'Estimated monthly bill for '+number(state.quantity)+' '+quantityLabel(state)+'.' :
-    'Prices assume full plan usage.';
+    state.unit==='task'?'Estimated cost per attempt at full allowance.':'Prices assume full plan usage.';
   const n=selection.frontier.length;
   const distinct=new Set(selection.points.flatMap(p=>p.alternatives.map(r=>r.key))).size;
   $('#count').innerHTML=icon('chart')+n+' on frontier';
@@ -369,13 +421,41 @@ function update(preserve=false) {
     state.heavy?'Scheduled rates':hasMiMo && otherWindows && catalog.night===catalog.peak?'Current rates':
     hasMiMo && !otherWindows?(catalog.night?'Off-peak now':'Standard now'):(catalog.peak?'Peak now':'Off-peak now');
   $('#rate-info').innerHTML=icon('filter',14)+' '+esc(state.heavy?'Heavy usage':state.quantity?number(state.quantity)+' '+quantityLabel(state)+'/mo':'Full allowance')+
-    (state.unit==='mix'?' · '+mixLabel(state):'')+
+    (state.unit==='mix'?' · '+mixLabel(state):state.unit==='task'?' · Tasks':'')+
     ' · '+time;
   const series=data[metric.source];
   const guide=$('#benchmark-guide');
   guide.innerHTML=benchmarkGuide(metric,state,series,releaseDate(catalog.release.release));
+  if(reported) guide.textContent='Overall Agent Arena · '+Object.keys(series.scores).length+' settings · Cost and output are separate medians. Task mix can differ. Input, cache and time are unavailable. IPS measures relative performance.';
+  else if(state.metric==='arenaPlans') guide.textContent='Approximate · Median output per setting + '+number(state.arenaInput)+' assumed input tokens/task ('+state.arenaCached+'% cached). '+(state.heavy?'Capacity follows your schedule.':'Tasks/mo assumes full use. Check reset limits with Heavy usage.')+' Task mix can vary. IPS is a relative score.';
+  else if(state.metric==='runs') guide.textContent=series.source?
+    'Pi 1.4.0 · High effort · 60 builds each. Measured cache hits and elapsed time reflect the original hosts. Prices apply standard rates to recorded usage.':
+    [series.benchmark,series.release,series.harness,'Measured attempts · standard token rates · elapsed seconds'].join(' · ');
+  else if(state.unit==='task') guide.textContent='LiveBench Coding · Estimates scale reported spend. Cache split unknown. Time is inference only. '+(state.heavy?'Capacity assumes an even pace.':'Capacity is a monthly ceiling. Use Heavy usage → Benchmark tasks for reset windows.');
+  if(state.metric==='runs'||state.unit==='task') {
+    const note=document.createElement('span');
+    note.textContent=guide.textContent;
+    guide.replaceChildren(note);
+    if(metric.source==='arenaTasks') {
+      const action=(text,fn)=>{
+        const button=document.createElement('button');
+        button.className='inline';button.textContent=text;button.onclick=fn;
+        note.append(' · ',button);
+      };
+      if(!reported) action('Edit assumptions',()=>openDialog('pricing'));
+      action(reported?'Estimate plan costs':'Reported medians',()=>{
+        Object.assign(state,benchmarkState(reported?'arenaPlans':'arenaTasks'));update();
+      });
+      if(!reported) action('Measured Pi builds',()=>{Object.assign(state,benchmarkState('runs'));update();});
+    } else if(state.metric==='coding') {
+      const button=document.createElement('button');
+      button.className='inline';button.textContent='Estimate plans using Arena output';
+      button.onclick=()=>{Object.assign(state,benchmarkState('arenaPlans'));update();};
+      note.append(' · ',button);
+    }
+  }
   guide.hidden=!guide.innerHTML;
-  const date=series.run ? new Date(series.run+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}) : metric.source==='bench'?releaseDate(catalog.release.release):
+  const date=state.metric==='runs'?esc(series.release.slice(0,8)):series.run ? new Date(series.run+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}) : metric.source==='bench'?releaseDate(catalog.release.release):
     (series.published?'':'checked ')+releaseDate((series.published || series.checked.slice(0,10)).replaceAll('-',''));
   $('#release-info').innerHTML=(metric.source==='bench'?'LiveBench 2.0':metric.title)+' · '+date+icon('down',13);
   const empty=$('#empty');
@@ -387,7 +467,9 @@ function update(preserve=false) {
     const over=state.heavy?paid.length && paid.every(r=>r.usage?.unavailable==='Over quota'):
       selection.rows.length && selection.rows.every(r=>r.credits && r.capacity && state.quantity>r.capacity);
     const unavailable=state.heavy && (catalog.usage.missing || (paid.length && paid.every(r=>r.usage?.unavailable)));
-    empty.innerHTML=state.heavy && catalog.usage.missing?'<b>API reference unavailable</b><span>Choose another reference or enter a token volume.</span>'+
+    const missingCredits=state.unit==='task' && paid.length && paid.every(r=>r.credits && !r.creditRate);
+    empty.innerHTML=missingCredits?'<b>Task token breakdown unavailable</b><span>Credits require separate input, cache read and output counts. Try token pricing.</span><button class="button" id="reset-empty">Compare token rates</button>':
+       state.heavy && catalog.usage.missing?'<b>API reference unavailable</b><span>Choose another reference or enter a token volume.</span>'+
        '<button class="button" id="reset-empty">Adjust usage</button>':
        over?'<b>Monthly quota exceeded</b><span>These plans stop when their credits run out. Try a lower volume or include API prices.</span>'+
        '<button class="button" id="reset-empty">Adjust usage</button>':
@@ -401,11 +483,12 @@ function update(preserve=false) {
        '</span><button class="button" id="reset-empty">Show default comparison</button>';
     if ($('#other-timing')) $('#other-timing').onclick=()=>{state.release=recovery.release;update();};
     $('#reset-empty').onclick=()=>{
-      if (unavailable || (state.heavy && over)) openDialog('pricing');
+      if (missingCredits) {Object.assign(state,{unit:'mix',quantity:null,heavy:null});update();}
+      else if (unavailable || (state.heavy && over)) openDialog('pricing');
       else if (membership || over) {openDialog('pricing');settings.usage.value='monthly';settingHelp();settings.amount.focus();}
       else if (recovery?.models) changeView('value');
       else if (recovery) openDialog('pricing');
-      else if (state.pins.length) {state.only='0';state.view='value';state.plans=GROUPS;state.unit='mix';update();}
+      else if (state.pins.length) {state.only='0';state.view='value';state.plans=GROUPS;state.heavy=null;state.unit='mix';update();}
       else {Object.assign(state,defaults);update();}
     };
   }
@@ -416,16 +499,18 @@ function update(preserve=false) {
 }
 
 function columns(picks) {
+  if(state.metric==='arenaTasks') return [['name','Model & effort'],['tokens','Output / task'],['cost','Cost / task'],['score','Score']];
+  const speed=state.metric==='arenaPlans'?['tokens','Out/task']:['speed',state.unit==='task'?'Sec/task':'Tok/s'];
   if (state.heavy) return [
     ['name','Model'], ['plan',picks?'Best route':'Route'], ['share','Covered'], ['metered','PAYG/mo'],
-    ['bill','Bill/mo'], ['cost','Cost / 1M'], ['speed','Tok/s'], ['score',metricTitle(state)]
+    ['bill','Bill/mo'], ['cost',state.unit==='task'?'Cost / task':'Cost / 1M'], speed, ['score',metricTitle(state)]
   ];
   const price=state.quantity?'Bill / mo':state.unit==='task'?'Cost / task':'Cost / 1M';
   return [
-    ['name','Model'], ['plan',picks?'Best route':'Route'], ['capacity','Allowance'],
+    ['name','Model'], ['plan',picks?'Best route':'Route'], ['capacity',state.unit==='task'?'Tasks/mo':'Allowance'],
     ['multiplier','Multiplier'], ...(picks ? [['apiCost','Best PAYG']] :
       [['netInput','Input / 1M'],['netOutput','Output / 1M']]),
-    ['cost',price], ...(picks ? [['speed','Tok/s']] : []), ['score',metricTitle(state)]
+    ['cost',price], ...(picks ? [speed] : []), ['score',metricTitle(state)]
   ];
 }
 
@@ -438,6 +523,10 @@ function tableRow(r,picks,index) {
   const rate=state.heavy?coverage(r.share):r.fee && !r.free?mult(r.multiplier):'—';
   const tag = picks ? legend(r) : planName(r);
   const name = esc(r.name);
+  if(r.reported) return '<tr data-row="'+index+'">'+
+    '<td data-col="name"><span class="model-cell">'+pinButton(r,state.pins)+'<button class="model-name">'+name+'</button></span></td>'+
+    '<td data-col="tokens">'+number(r.tokens)+'</td><td data-col="cost">'+cost+'</td>'+
+    '<td data-col="score">'+r.score.toFixed(3)+'</td><td>'+icon('chevron',15)+'</td></tr>';
   const ties=picks ? new Set(r.alternatives.map(p=>p.key)).size-1 : 0;
   const subline = !r.cost && !r.free ? '<small>'+esc(r.usage?.unavailable || whyMissing(r,state))+'</small>':
     ties ? '<small>+'+ties+' tied model'+(ties>1?'s':'')+'</small>' : '';
@@ -445,26 +534,30 @@ function tableRow(r,picks,index) {
     '<td data-col="name"><span class="model-cell">'+pinButton(r,state.pins)+'<button class="model-name" aria-label="Compare '+name+' on '+esc(tag)+'">'+name+'</button></span>'+
     '<span class="mobile-plan">'+dot(routeGroup(r))+esc(tag)+(state.heavy?(r.share!=null?' · '+esc(rate)+' covered':''):r.fee && r.multiplier && !r.free?' · '+rate:'')+'</span>'+subline+'</td>'+
     '<td data-col="plan">'+badge(r,true)+'</td>'+
-    (state.heavy?'<td data-col="share">'+esc(rate)+'</td>'+
+    (state.heavy?'<td data-col="share">'+esc(rate)+(r.taskMode && r.capacity?'<small>'+number(r.capacity)+' tasks/mo</small>':'')+'</td>'+
       '<td data-col="metered">'+money(metered(r))+'</td><td data-col="bill">'+money(r.bill)+'</td>':
-    '<td data-col="capacity">'+quota(r)+(r.credits || r.allowance?'/mo':'')+'</td>'+
+    '<td data-col="capacity">'+(r.taskMode?number(r.capacity):quota(r)+(r.credits || r.allowance?'/mo':''))+'</td>'+
     '<td data-col="multiplier"><span class="'+(r.multiplier>1?'mult':'muted')+'">'+rate+'</span></td>'+
     (picks ? '<td class="muted" data-col="apiCost">'+money(r.apiCost)+'</td>' :
       '<td data-col="netInput">'+money(r.netInput)+'</td><td data-col="netOutput">'+money(r.netOutput)+'</td>'))+
-    '<td data-col="cost" class="rate"><strong>'+cost+'</strong>'+save+'</td>'+
-    (picks || state.heavy ? '<td data-col="speed" class="muted">'+(r.speed?Math.round(r.speed):'—')+'</td>' : '')+
-    '<td data-col="score"><strong>'+(r.score==null?'—':r.score.toFixed(1))+'</strong></td>'+
+    '<td data-col="cost" class="rate"><strong>'+cost+'</strong>'+(r.perSuccess?'<small>'+money(r.perSuccess)+'/pass</small>':save)+'</td>'+
+    (r.estimated && (picks || state.heavy)?'<td data-col="tokens">'+number(r.tokens)+'</td>':
+    picks || state.heavy ? '<td data-col="speed" class="muted">'+(r.speed?r.taskMode?number(r.speed):Math.round(r.speed):'—')+
+      (r.tokens!=null?'<small>'+number(r.tokens)+' out/task</small>':'')+'</td>' : '')+
+    '<td data-col="score"><strong>'+(r.score==null?'—':r.score.toFixed(r.estimated?3:1))+'</strong></td>'+
     '<td>'+icon('chevron',15)+'</td></tr>';
 }
 
 function renderTable() {
+  const reported=state.metric==='arenaTasks';
   const search=normalize($('#search').value);
   const picks=state.table==='picks'&&!search, direct=state.table==='direct';
   pressed('table',direct?'direct':picks?'picks':'catalog');
   $('#prices').classList.toggle('heavy',!!state.heavy&&!direct);
-  $('#prices').classList.toggle('listing',!state.heavy&&!picks&&!direct);
+  $('#prices').classList.toggle('arena-table',reported);
+  $('#prices').classList.toggle('listing',!reported&&!state.heavy&&!picks&&!direct);
   $('#prices').classList.toggle('raw-api',direct);
-  $('#catalog-note').hidden=!!state.heavy||picks||direct;
+  $('#catalog-note').hidden=reported||!!state.heavy||picks||direct;
   $('#direct-note').hidden=!direct;
   $('#npicks').textContent=selection.frontier.length;
   const match=r=>normalize(r.name+' '+r.id+' '+PLANS[r.plan].title+' '+(r.vendor||'')).includes(search);
@@ -486,10 +579,10 @@ function renderTable() {
   }).join('')+'<th aria-label="Open details"></th></tr>';
   const value = r => direct && !r.vendor && table.sort!=='name' ? null :
     !direct && table.sort==='metered'?metered(r):
-    table.sort==='plan'?planName(r):table.sort==='capacity'?(r.credits || r.allowance):r[table.sort];
+    table.sort==='plan'?planName(r):table.sort==='capacity'&&!r.taskMode?(r.credits || r.allowance):r[table.sort];
   table.rows = (direct?official:picks?[...selection.frontier]:catalogRows).sort((a,b)=>{
     // The allowance column uses two currencies. Keep credit plans together.
-    if(table.sort==='capacity' && !!a.credits!==!!b.credits) return a.credits?1:-1;
+    if(table.sort==='capacity' && !a.taskMode && !!a.credits!==!!b.credits) return a.credits?1:-1;
     // Unknown rates remain searchable at the end, in both sort directions.
     if(direct && !!a.vendor!==!!b.vendor) return a.vendor?-1:1;
     const x=value(a), y=value(b);
@@ -545,7 +638,7 @@ function bindUi() {
     if(info) showModel(catalog.all.find(r=>r.uid===info.dataset.inspect));
   };
   $('.skip').onclick=e=>{e.preventDefault();$('#choices').focus();};
-  const headings={coding:'Coding',overall:'General',gamedev:'Game development',frontier3d:'3D &amp; visual design'};
+  const headings={coding:'Task workloads',agent:'Coding ratings',overall:'General',gamedev:'Game development',frontier3d:'3D &amp; visual design'};
   $('#benchmark-list').innerHTML=['core','games'].map(topic=>
     '<div data-board-group="'+topic+'">'+
     Object.entries(METRICS).filter(([,m])=>!!m.game===(topic==='games')).map(([id,metric])=>
@@ -581,7 +674,8 @@ function bindUi() {
   for (const b of $$('[data-filter]')) b.onclick=()=>{state.filter=b.dataset.filter;update();};
   for (const b of $$('[data-metric]')) b.onclick=()=>{
     if(state.metric!==b.dataset.metric) state.part='';
-    state.metric=b.dataset.metric;
+    if(b.dataset.metric==='runs' && state.metric!=='runs') Object.assign(state,benchmarkState('runs'));
+    else state.metric=b.dataset.metric;
     if(state.view==='fast') state.view='value';
     $('#benchmarks').close();
     update();
@@ -607,17 +701,17 @@ function bindUi() {
   for (const b of $$('[data-spend]')) b.onclick=()=>{
     settings.spend.value=b.dataset.spend;
     settings.every.value=b.dataset.spend==='20'?'3':'0';
-    if (settings.basis.value==='tokens') settings.basis.value='each';
+    if (['tokens','tasks'].includes(settings.basis.value)) settings.basis.value='each';
     settingHelp();
   };
   $('#usage-shortcut').onclick=()=>{
     if (state.heavy) {
       state.heavy=null;
       update();
-    } else if (lastHeavy) {
-      Object.assign(state,{heavy:lastHeavy,unit:'mix',quantity:null});
+    } else if (lastHeavy && (state.metric!=='arenaPlans'||lastHeavy.basis==='tasks')) {
+      Object.assign(state,{heavy:lastHeavy,unit:heavyUnit(lastHeavy),quantity:null});
       update();
-    } else openDialog('pricing',{...state,heavy:defaultUsage()});
+    } else openDialog('pricing',{...state,heavy:initialLoad(state)});
   };
   $('#price-more').addEventListener('invalid',()=>{$('#price-more').open=true;},true);
   $('#settings').oninput=settingHelp;
@@ -625,10 +719,12 @@ function bindUi() {
   $('#settings').onsubmit=e=>{
     e.preventDefault();
     const heavy=settings.usage.value==='heavy'?usageLoad():null;
-    Object.assign(state,{heavy,period:settings.period.value,unit:heavy?'mix':settings.unit.value,
+    Object.assign(state,{heavy,period:settings.period.value,unit:heavy?heavyUnit(heavy):settings.unit.value,
+      arenaInput:settings.arenaInput.valueAsNumber,arenaCached:settings.arenaCached.valueAsNumber,
       input:settings.input.valueAsNumber || defaults.input,cached:settings.cached.valueAsNumber || 0,
       quantity:settings.usage.value==='monthly'?settings.amount.valueAsNumber:null,
       release:settings.release.value});
+    if(state.unit==='task' && !taskMetric(state.metric)) {state.metric='coding';state.part='';}
     $('#pricing').close();
     update();
   };
@@ -671,7 +767,7 @@ function bindUi() {
     const head=e.target.closest('[data-sort]'), row=e.target.closest('[data-row]');
     if (head) {
       const key=head.dataset.sort;
-      table.dir=table.sort===key?-table.dir:['score','speed','capacity','multiplier','share'].includes(key)?-1:1;
+      table.dir=table.sort===key?-table.dir:key==='speed' && state.unit==='task'?1:['score','speed','capacity','multiplier','share'].includes(key)?-1:1;
       table.sort=key;
       renderTable();
       if(e.detail===0) $('#prices [aria-sort] button').focus({preventScroll:true});
@@ -709,6 +805,7 @@ function bindUi() {
 
 function checkClock() {
   freshness();
+  if(state.metric==='arenaTasks') return;
   if((state.period==='auto' && (isPeak()!==catalog.peak || mimoOffPeak()!==catalog.night)) || Date.now()>=catalog.nextChange) {
     update();
     if ($('#breakdown').open) showModel(catalog.all.find(r=>r.uid===selected.uid),true);

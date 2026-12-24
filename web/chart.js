@@ -1,7 +1,7 @@
 import { formatMoney, formatMultiplier, UNITS, METRICS, metricFor } from './model.js';
 import { coverage } from './usage.js';
 import { clamp, neutral, scale, ticks, limitPan, zoomAt, boundsFor, project3d, placeLabels } from './geometry.js';
-import { escape as esc, shortName, legend, routeGroup, pointCaption, badge } from './ui.js';
+import { escape as esc, shortName, legend, routeGroup, pointCaption, badge, speedLabel } from './ui.js';
 
 const pt = n => Math.round(n * 10) / 10;
 const attr = p => pt(p.x) + ',' + pt(p.y);
@@ -11,18 +11,22 @@ const text = (x, y, label, css='gridtext', align='middle') =>
   '<text x="' + pt(x) + '" y="' + pt(y) + '" class="' + css + '" text-anchor="' + align + '">' + esc(label) + '</text>';
 const tick = (n, axis) => (axis === 'cost' ? '$' : '') + (+n.toPrecision(5)).toLocaleString('en-US', {maximumFractionDigits:7});
 const axisTitle = (axis, state) => {
-  if (axis === 'speed') return 'Output speed (tok/s)';
+  if (axis==='tokens') return (state.metric==='arenaTasks'?'Median':'Mean')+' output tokens per task';
+  if (axis==='cost' && state.metric==='arenaTasks') return 'Arena median cost per task (USD)';
+  if (axis==='cost' && state.metric==='arenaPlans') return state.quantity?'Approx. monthly bill (USD)':'Approx. cost per Arena task (USD)';
+  if (axis === 'speed') return state.unit==='task'?'Time per task (s)':'Output speed (tok/s)';
   if (axis === 'score') return metricFor(state).axis;
+  if (state.unit==='task' && !state.quantity) return state.metric==='runs'?'Cost per task (USD)':'Est. cost per coding task (USD)';
   if (state.heavy) return 'Effective cost per 1M tokens (USD)';
   return state.quantity ? 'Monthly cost (USD)' : 'Cost per ' + UNITS[state.unit] + ' (USD)';
 };
-const costSuffix = state => state.heavy ? '/1M' : state.quantity ? '/mo' : state.unit==='task' ? '/task' : '/1M';
+const costSuffix = state => state.quantity ? '/mo' : state.unit==='task' ? '/task' : '/1M';
 
 function heavyPricing(p) {
   if (p.usage?.unavailable) return [['Estimate',p.usage.unavailable]];
   const rows = [
     ['Est. monthly bill',p.bill!=null ? formatMoney(p.bill) : '—'],
-    ['Per 1M tokens',p.cost!=null ? formatMoney(p.cost) : '—']
+    [p.taskMode?'Per task':'Per 1M tokens',p.cost!=null ? formatMoney(p.cost) : '—']
   ];
   if (p.share!=null) rows.push(['Included',coverage(p.share)]);
   if (p.usage?.overflow!=null) rows.push(['Overflow',formatMoney(p.usage.overflow)]);
@@ -39,7 +43,7 @@ function flat(selection, state, c, b, width, height) {
   const startX = .5 - (.5 + c.dx/b.w)/c.zoom, startY = .5 - (.5 - c.dy/b.h)/c.zoom;
   const xTicks = ticks(xs,startX,startX+1/c.zoom,b.w,width<550 ? 65 : 87,xAxis);
   const yTicks = ticks(ys,startY,startY+1/c.zoom,b.h,46,yAxis,METRICS[state.metric].source==='bench'?100:(METRICS[state.metric].ceiling??Infinity));
-  let grid = text(b.left-2,22,axisTitle(yAxis,state)+' ↑','axis','start');
+  let grid = text(b.left-2,22,axisTitle(yAxis,state)+(state.unit==='task' && yAxis==='speed'?' ↓':' ↑'),'axis','start');
   grid += text(width/2,height-12,axisTitle(xAxis,state) + (xs.log ? '  ·  log scale' : ''),'axis');
   for (const v of xTicks) {
     grid += line({x:x(v),y:b.top},{x:x(v),y:b.bottom},'gridline vertical') +
@@ -82,7 +86,7 @@ function spatial(selection, state, c, b) {
   };
   const costUnit='$'+costSuffix(state);
   const titles=['Lower cost ('+costUnit+(sides[0].log?', log':'')+')',
-    small?'Higher score':'Higher '+axisTitle('score',state).toLowerCase(),'Faster (tok/s)'];
+    small?'Higher score':'Higher '+axisTitle('score',state).toLowerCase(),state.unit==='task'?'Less time (s/task)':'Faster (tok/s)'];
   const scales=axes.map((axis,i)=>{
     const a=axisLine[i](0), end=axisLine[i](1);
     const span=Math.hypot(end.x-a.x,end.y-a.y);
@@ -99,7 +103,8 @@ function spatial(selection, state, c, b) {
     }
   }
   for (const [i,fn] of axisLine.entries()) {
-    const start=fn(i===0?1:0),end=fn(i===0?0:1);
+    const lower=i===0 || (i===2 && state.unit==='task');
+    const start=fn(lower?1:0),end=fn(lower?0:1);
     const angle=Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI;
     if (Math.hypot(start.x-end.x,start.y-end.y)<28) continue;
     grid+='<g class="guide-'+axes[i]+'">'+line(start,end,'direction')+
@@ -166,7 +171,7 @@ function dotMarkup(mark, state) {
   const {i,x,y,front,p} = mark;
   const metric=metricFor(state).title;
   const description=state.heavy ? [p.name,legend(p,true),...heavyPricing(p).map(([k,v])=>k+' '+v),
-    metric+' '+(p.score?.toFixed(1)??'—'),p.speed?Math.round(p.speed)+' tok/s':''].filter(Boolean).join(', ') : pointCaption(p,metric);
+    metric+' '+(p.score?.toFixed(1)??'—'),speedLabel(p)].filter(Boolean).join(', ') : pointCaption(p,metric);
   const colour = front || p.pinned ? 'var(--route-color)' : 'var(--ghost)';
   return '<g transform="translate(' + pt(x) + ' ' + pt(y) + ')" class="marker ' + p.group+(routeGroup(p)==='tied'?' tied':'') +
     (front?' main-dot':' secondary-dot')+(p.pinned?' pinned-dot':'')+'" role="button" tabindex="0" data-index="' + i +
@@ -181,7 +186,7 @@ function caption(mark, measure, narrow, width, space, nearby, heavy) {
   const p = mark.p;
   const line1 = shortName(p);
   const dim=nearby && !p.front && !p.pinned;
-  const price = p.cost != null ? ' · ' + formatMoney(p.cost) + (heavy ? '/1M' : '') : '';
+  const price = p.cost != null ? ' · ' + formatMoney(p.cost) + (heavy ? p.taskMode?'/task':'/1M' : '') : '';
   const line2 = space || dim ? '' : legend(p,true) + (!heavy && p.fee && p.multiplier ? ' ' + formatMultiplier(p.multiplier) : '') + price;
   measure.font = '600 '+(narrow ? 11.5 : width<=940 ? 12 : 13)+'px Geist, sans-serif';
   const w1 = measure.measureText(line1).width;
@@ -222,12 +227,13 @@ export function createChart(plot, onPick, onSnap) {
     // Each shortcut picks a real frontier point. Ties on the chosen metric are
     // ordered by model name and never by a partner or by the order of filters.
     best.innerHTML=selection.axes.map((axis,j)=>{
-      const front=[...selection.frontier].sort((a,b)=>(a[axis]-b[axis])*(j===0?1:-1)||a.key.localeCompare(b.key));
+      const lower=j===0 || (j===2 && state.unit==='task');
+      const front=[...selection.frontier].sort((a,b)=>(a[axis]-b[axis])*(lower?1:-1)||a.key.localeCompare(b.key));
       const p=front[0], i=selection.visible.indexOf(p);
       winners.add(i);
       const title=['Lowest cost','Highest score','Fastest'][j];
       const per=costSuffix(state);
-      const value=[formatMoney(p.cost)+per,p.score.toFixed(1),Math.round(p.speed)+' tok/s'][j];
+      const value=[formatMoney(p.cost)+per,p.score.toFixed(1),speedLabel(p)][j];
       const ties=front.filter(r=>r[axis]===p[axis]).length-1;
       return '<button class="guide-'+axis+'" data-best="'+i+'" aria-pressed="false" title="Trace '+esc(p.name)+'">'+
         '<span>'+title+'</span><b>'+esc(value)+'</b><small>'+esc(shortName(p))+(ties?' +'+ties:'')+'</small></button>';
@@ -250,7 +256,7 @@ export function createChart(plot, onPick, onSnap) {
     readout.innerHTML='<button class="trace-link" data-trace-open="'+i+'">'+badge(p,true)+
         '<b>'+esc(shortName(p))+' ›</b></button><span class="trace-values">'+
         '<span class="guide-cost">'+formatMoney(p.cost)+label+bill+'</span> · <span class="guide-score">'+p.score.toFixed(1)+
-        ' score</span> · <span class="guide-speed">'+Math.round(p.speed)+' tok/s</span></span>'+
+        ' score</span> · <span class="guide-speed">'+speedLabel(p)+'</span></span>'+
         (spotlight==null?'':'<button class="trace-clear" aria-label="Clear highlight" title="Clear highlight">×</button>');
   }
   function highlightPoint(i) {
@@ -364,8 +370,10 @@ export function createChart(plot, onPick, onSnap) {
       entry(state.quantity?'Monthly bill':'Per '+UNITS[state.unit],formatMoney(p.cost))+
       (p.fee ? entry('Best PAYG',formatMoney(p.apiCost))+entry(p.membership?'Membership':'Plan allowance',p.membership?formatMoney(p.fee):formatMultiplier(p.multiplier)) : '');
     tooltip.innerHTML='<strong>'+esc(p.name)+'</strong>'+badge(p)+'<div class="tip-data">'+pricing+
-      entry(metricFor(state).title,p.score?.toFixed(1)??'—')+
-      entry('Est. output speed',p.speed?Math.round(p.speed)+' tok/s':'—')+'</div>';
+      entry(metricFor(state).title,p.score?.toFixed(p.reported||p.estimated?3:1)??'—')+
+      (p.tokens!=null?entry('Output/task',p.tokens.toLocaleString('en-US',{maximumFractionDigits:1})): '')+
+      (p.reported||p.estimated?'':entry(p.taskMode?'Task time':'Est. output speed',speedLabel(p)))+
+      (p.taskMode && p.capacity?entry('Est. tasks/mo',(+p.capacity.toFixed(2)).toLocaleString('en-US')):'')+'</div>';
     tooltip.hidden=false;
     svg.querySelector('.marker[data-index="'+m.i+'"]')?.classList.add('lit');
     const tw=tooltip.offsetWidth, th=tooltip.offsetHeight;

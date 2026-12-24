@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { measuredRuns } from '../web/workload.js';
 
 const rect = (page, id) => page.locator(id).boundingBox();
 const selected = async (page, selector) => expect(page.locator(selector)).toHaveAttribute('aria-pressed','true');
@@ -25,8 +26,9 @@ test('shows actual, labelled frontier choices before any interaction',async ({pa
   await expect(page.locator('.secondary-dot')).toHaveCount(0);
   await expect(page.locator('#prices tbody tr')).toHaveCount(n);
   await expect(page.locator('#drawing .caption').first()).toBeVisible();
-  await expect(page.locator('#drawing .axis').last()).toContainText('1M tokens');
-  await expect(page.locator('#rate-info')).toContainText('75% input, 25% output');
+  await expect(page.locator('#drawing .axis').last()).toContainText('coding task');
+  await expect(page.locator('#benchmark-guide')).toContainText('Cache split unknown');
+  await expect(page.locator('[data-sort=capacity]')).toContainText('Tasks/mo');
   await page.locator('[data-filter=near]').click();
   await expect(page.locator('.main-dot')).toHaveCount(n);
   await page.locator('[data-filter=all]').click();
@@ -105,7 +107,7 @@ test('3D rotation and each locked view work',async ({page})=>{
     await selected(page,'#best .guide-'+name);
     await expect(page.locator('.trace.traced')).toHaveCount(1);
     await expect(page.locator('.marker.traced')).toHaveCount(1);
-    await expect(page.locator('#readout .trace-values')).toContainText('tok/s');
+    await expect(page.locator('#readout .trace-values')).toContainText('s/task');
     await expect(page.locator('#readout .trace-link')).toContainText((await target.locator('small').textContent()).split(' +')[0]);
     await page.locator('#readout .trace-clear').click();
   }
@@ -179,11 +181,11 @@ test('calculator applies monthly volume, price unit, rate window and defaults',a
   await page.locator('#rate-info').click();
   await page.locator('#defaults').click();
   await page.locator('#settings [type=submit]').click();
-  await expect(page.locator('#drawing .axis').last()).toContainText('1M tokens');
-  await page.locator('#pricing-button').click();
-  await page.locator('[name=unit]').selectOption('task');
-  await page.locator('#settings [type=submit]').click();
   await expect(page.locator('#drawing .axis').last()).toContainText('coding task');
+  await page.locator('#pricing-button').click();
+  await page.locator('[name=unit]').selectOption('mix');
+  await page.locator('#settings [type=submit]').click();
+  await expect(page.locator('#drawing .axis').last()).toContainText('1M tokens');
 });
 
 test('heavy usage previews a workday preset and toggles the saved load',async ({page})=>{
@@ -191,7 +193,7 @@ test('heavy usage previews a workday preset and toggles the saved load',async ({
   await shortcut.click();
   await expect(page.locator('#pricing')).toBeVisible();
   await expect(page.locator('[name=usage][value=heavy]')).toBeChecked();
-  for(const [name,value] of Object.entries({spend:20,every:3,hours:8,days:5,basis:'each'}))
+  for(const [name,value] of Object.entries({spend:20,every:3,hours:8,days:5,basis:'tasks'}))
     await expect(page.locator('[name='+name+']')).toHaveValue(String(value));
   const preview=page.locator('#usage-preview');
   await expect(preview).toBeVisible();
@@ -249,7 +251,7 @@ test('heavy usage supports a model basis on phones without changing raw API rate
   await page.locator('[data-table=picks]').click();
   await page.locator('#usage-shortcut').click();
   const basis=page.locator('[name=basis]');
-  const key=await basis.locator('option').evaluateAll(options=>options.find(o=>o.value && !o.disabled && !['each','tokens'].includes(o.value)).value);
+  const key=await basis.locator('optgroup option').first().getAttribute('value');
   await basis.selectOption(key);
   await expect(page.locator('#usage-preview')).toContainText(/token/i);
   expect(await page.locator('#pricing').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
@@ -263,6 +265,115 @@ test('heavy usage supports a model basis on phones without changing raw API rate
   await page.locator('[data-table=direct]').click();
   await expect(page.locator('#direct-note')).toBeVisible();
   expect(await raw.innerText()).toBe(rates);
+});
+
+test('scheduled attempts survive reload and expose window-limited capacity',async ({page})=>{
+  await page.locator('#usage-shortcut').click();
+  await page.locator('[name=basis]').selectOption('tasks');
+  await page.locator('[name=spend]').fill('2');
+  await expect(page.locator('#mix-controls')).toBeHidden();
+  await page.locator('#settings [type=submit]').click();
+  await page.reload();
+  await expect(page.locator('#usage-note')).toContainText('attempts/mo');
+  await expect(page.locator('[data-sort=cost]')).toContainText('Cost / task');
+  await page.locator('[data-table=catalog]').click();
+  const row=page.locator('#prices tbody tr').filter({hasText:'tasks/mo'}).first();
+  await row.locator('.model-name').click();
+  await expect(page.locator('#model-body')).toContainText('capacity without overflow');
+  await expect(page.locator('#model-body')).toContainText('per task');
+});
+
+test('Arena plan estimates keep assumptions and pins across reload, reported medians and task schedules',async ({page})=>{
+  await page.locator('#benchmark-button').click();
+  await page.locator('[data-metric=arenaPlans]').click();
+  await expect(page.locator('#drawing .axis').last()).toContainText('Arena task');
+  await expect(page.locator('[data-view=space]')).toBeHidden();
+  const row=page.locator('#prices tbody tr').first();
+  await row.locator('[data-pin]').click();
+  await row.locator('.model-name').click();
+  await expect(page.locator('#model-body')).toContainText('Input and cache sensitivity');
+  await page.keyboard.press('Escape');
+  await page.getByText('Edit assumptions',{exact:true}).click();
+  await page.locator('[name=arenaInput]').fill('0');
+  await page.locator('[name=arenaCached]').fill('80');
+  await page.locator('#settings [type=submit]').click();
+  await page.reload();
+  await expect(page.locator('#benchmark-guide')).toContainText('0 assumed input tokens/task (80% cached)');
+  await page.getByText('Reported medians',{exact:true}).click();
+  await expect(page.locator('.compare-row')).toHaveCount(1);
+  await page.getByText('Estimate plan costs',{exact:true}).click();
+  await expect(page.locator('.compare-row')).toContainText('out/task');
+  await page.locator('#usage-shortcut').click();
+  await expect(page.locator('[name=basis]')).toHaveValue('tasks');
+  await page.locator('[name=spend]').fill('2');
+  await page.locator('#settings [type=submit]').click();
+  await page.reload();
+  await expect(page.locator('#usage-note')).toContainText('attempts/mo');
+  await page.setViewportSize({width:320,height:740});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('Agent Arena task medians support cost, volume, search, pins and switching back',async ({page})=>{
+  await page.locator('#benchmark-button').click();
+  await page.locator('[data-metric=arenaTasks]').click();
+  await expect(page.locator('#pricing-button')).toBeHidden();
+  await expect(page.locator('#drawing .axis').last()).toContainText('Arena median cost');
+  await page.locator('[data-view=volume]').click();
+  await expect(page.locator('#drawing .axis').last()).toContainText('Median output');
+  await page.locator('[data-table=catalog]').click();
+  const row=page.locator('#prices tbody tr').first();
+  const name=await row.locator('.model-name').innerText();
+  await page.locator('#search').fill(name);
+  await row.locator('[data-pin]').click();
+  await row.locator('.model-name').click();
+  await expect(page.locator('#model-body')).toContainText('separate medians');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(page.locator('.compare-row')).toHaveCount(1);
+  await selected(page,'[data-view=volume]');
+  await page.setViewportSize({width:320,height:740});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.locator('#benchmark-button').click();
+  await page.locator('[data-metric=coding]').click();
+  await expect(page.locator('#pricing-button')).toBeVisible();
+  await expect(page.locator('#drawing .axis').last()).toContainText('coding task');
+});
+
+test('Pi compares repriced builds with observed pass rates independently of LiveBench',async ({page})=>{
+  await page.locator('#benchmark-button').click();
+  await page.locator('[data-metric=runs]').click();
+  await page.locator('[data-filter=all]').click();
+  await expect(page.locator('#benchmark-guide')).toContainText('60 builds');
+  await page.reload();
+  await expect(page.locator('#drawing .axis').first()).toContainText('Build pass rate');
+  await expect(page.locator('#prices tbody').first()).toContainText('/pass');
+  await page.locator('.model-name').first().click();
+  await expect(page.locator('#model-body')).toContainText('Pass rate: 98.3%');
+  await expect(page.locator('#model-body')).toContainText('Mean tokens per attempt');
+});
+
+test('an imported cohort offers separate efforts and cost per observed success',async ({page})=>{
+  const model=await page.evaluate(()=>JSON.parse(document.querySelector('#snapshot').textContent)
+    .opencode.offers.find(o=>o.plan==='go' && o.allowance && o.output>0).key);
+  const attempts=[true,false].map((passed,i)=>({id:String(i),input:50000,cache:0,output:2000,reasoning:1000,seconds:10,passed}));
+  const runs=measuredRuns({benchmark:'Fixture',release:'1',harness:'CLI',runs:[
+    {model,effort:'low',attempts},
+    {model,effort:'high',attempts:attempts.map(a=>({...a,reasoning:20000,seconds:30,passed:true}))}
+  ]});
+  await page.route('**/*',async route=>{
+    const response=await route.fetch();
+    const body=(await response.text()).replace(/(id="snapshot"[^>]*>)([^<]+)/,
+      (_,tag,json)=>tag+JSON.stringify({...JSON.parse(json),runs}).replaceAll('<','\\u003c'));
+    await route.fulfill({response,body});
+  });
+  await page.reload();
+  await page.locator('#benchmark-button').click();
+  await page.locator('[data-metric=runs]').click();
+  await expect(page.locator('.main-dot')).toHaveCount(2);
+  await page.locator('.model-name').filter({hasText:'(low)'}).click();
+  await expect(page.locator('#model-body')).toContainText('Pass rate: 50%');
+  await expect(page.locator('#model-body')).toContainText('cost per success');
+  await expect(page.locator('#model-body')).not.toContainText(/NaN|undefined/);
 });
 
 test('select independent benchmarks and keep token prices unchanged',async ({page})=>{
@@ -293,6 +404,7 @@ test('select independent benchmarks and keep token prices unchanged',async ({pag
 
 test('custom mix and cached input survive sharing a view',async ({page})=>{
   await page.locator('#pricing-button').click();
+  await page.locator('[name=unit]').selectOption('mix');
   await page.locator('[name=input]').fill('90');
   await page.locator('[name=cached]').fill('80');
   await expect(page.locator('#mix-hint')).toContainText('720,000 cached');
@@ -327,6 +439,7 @@ test('unscored models remain searchable, table can sort and recover from empty s
 });
 
 test('pick several models, compare prices without inventing scores and share only the picks',async ({page})=>{
+  await page.goto('./#unit=mix');
   const data=await page.evaluate(()=>JSON.parse(document.querySelector('#snapshot').textContent));
   const offers=[...data.opencode.offers,...data.command.offers,...data.openkodo.offers];
   const scored=offers.filter(o=>data.bench.releases[0].scores[o.key]?.coding!=null && o.output>0);
@@ -405,6 +518,7 @@ test('direct rates expose official prices, tier details and missing versions ind
   expect(parseFloat((await rate('output')).slice(1))).toBe(raw.output);
   const snapshot=await row.innerText();
   await page.locator('#pricing-button').click();
+  await page.locator('[name=unit]').selectOption('mix');
   await page.locator('[name=input]').fill('33');
   await page.locator('[name=cached]').fill('80');
   await page.locator('#settings [type=submit]').click();
@@ -564,6 +678,8 @@ test('game filters work on narrow phones and keep their keyboard focus',async({p
 
 test('MiMo plans use credits with their own cap, source and separate direct rates',async({page})=>{
   await page.locator('[data-plan=mimo]').click();
+  await expect(page.locator('#empty')).toContainText('Task token breakdown unavailable');
+  await page.locator('#reset-empty').click();
   await selected(page,'[data-plan=mimo]');
   await page.locator('[data-table=catalog]').click();
   const row=page.locator('#prices tbody tr').first();
@@ -575,7 +691,7 @@ test('MiMo plans use credits with their own cap, source and separate direct rate
   await expect(page.locator('#model-body a[href*="/price/pay-as-you-go"]').first()).toBeVisible();
   await expect(page.locator('#model-body')).not.toContainText(/NaN|undefined/);
   await page.keyboard.press('Escape');
-  await page.goto('./#plans=mlite&quantity=100000&table=catalog');
+  await page.goto('./#plans=mlite&quantity=100000&table=catalog&unit=mix');
   await expect(page.locator('#prices tbody tr').first()).toContainText('Over quota');
   await expect(page.locator('#empty')).toContainText('Monthly quota exceeded');
   await page.locator('#reset-empty').click();

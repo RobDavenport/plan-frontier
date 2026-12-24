@@ -180,9 +180,10 @@ def assemble(prior, timestamp, read=fetch):
 
 
 def comparable(snapshot):
-    # Avoid timestamp-only commits while publishing a fresh verification time.
+    # The Pages artifact also includes runs rebuilt from the pinned workload.
+    # Neither that generated field nor verification times are feed changes.
     return {k: {a: b for a, b in v.items() if a != "checked"} if isinstance(v, dict) else v
-            for k, v in snapshot.items() if k not in {"checked", "stale"}}
+            for k, v in snapshot.items() if k not in {"checked", "stale", "runs"}}
 
 
 def main():

@@ -59,7 +59,8 @@ test('timing recovery only suggests releases with matching scores and eligible p
   assert.equal(liveBenchRecovery(sample,taskCatalog,tasks),undefined);
   Object.assign(sample.bench.releases[1].scores.a,{task:1,input:1,output:1});
   for (const view of ['space','value']) {
-    assert.deepEqual(liveBenchRecovery(sample,taskCatalog,{...tasks,view}),{models:0,release:'20261101',matches:1});
+    assert.equal(liveBenchRecovery(sample,taskCatalog,{...tasks,view}),undefined);
+    assert.equal(selectOffers(priceCatalog(sample,{...tasks,release:'20261101'}),{...tasks,view}).points.length,0);
   }
   sample.bench.releases.pop();
   assert.deepEqual(liveBenchRecovery(sample,catalog,settings),{models:1});

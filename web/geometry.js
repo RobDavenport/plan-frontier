@@ -36,7 +36,7 @@ export function ticks(scale, from, to, pixels, spacing, axis, ceiling=Infinity) 
   }
   let last = -Infinity;
   return values.filter(n => {
-    if (n < min || n > max || n < 0 || (axis === 'score' && n > ceiling)) return false;
+    if (n < min || n > max || (n < 0 && axis!=='score') || (axis === 'score' && n > ceiling)) return false;
     const pixel = scale.position(n) * pixels / (to - from);
     if (pixel - last < spacing * .78) return false;
     last = pixel;

@@ -77,6 +77,14 @@ h3{font-size:15px;letter-spacing:-.015em}
 .go{--route-color:var(--go)}.plus{--route-color:var(--plus)}.goat{--route-color:var(--goat)}.api{--route-color:var(--api)}
 .panel{background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .graph{position:relative}
+.arena{--route-color:var(--blue)}
+#prices.arena-table td[data-col=tokens]{text-align:right}
+#prices.arena-table th[data-col=tokens] button{margin-left:auto}
+@media(max-width:600px){
+  #prices.arena-table :is(th,td){padding-inline:4px;font-size:11px}
+  #prices.arena-table th button{white-space:normal;line-height:1.2}
+  #prices.arena-table .model-name{overflow-wrap:anywhere}
+}
 .chart-top{justify-content:space-between;padding:0 18px 0 24px;border-bottom:1px solid var(--subline);gap:14px}
 .tabs{gap:25px}
 .tabs button{font-size:13.5px;gap:6px;line-height:1.15;color:var(--muted);font-weight:505;position:relative;height:59px}

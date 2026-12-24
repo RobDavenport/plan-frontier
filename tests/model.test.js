@@ -26,7 +26,8 @@ test('reprice the benchmark before applying the plan multiplier',()=>{
   close(g.cost,.015);close(p.cost,.03);close(a.cost,.12);
   close(g.saving,.875);
   close(g.capacity,100/.15);
-  assert.equal(g.speed,200);
+  assert.equal(g.speed,40);
+  assert.equal(priceCatalog(fake,{...settings,unit:'mix'}).all[0].speed,200);
   assert.equal(g.score,62);
   assert.equal(priceCatalog(fake,{...settings,metric:'overall'}).all[0].score,77);
   close(priceCatalog(fake,{...settings,period:'peak'}).all[0].cost,.03);

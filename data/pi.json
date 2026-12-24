@@ -1,0 +1,1099 @@
+{
+  "benchmark": "Pi app builds",
+  "release": "57fd04b7f0a2ac84b304c3020118773c7852938d",
+  "harness": "Pi 1.4.0",
+  "runs": [
+    {
+      "model": "kimi-k-3",
+      "effort": "high",
+      "attempts": [
+        {
+          "id": "angular-1",
+          "passed": true,
+          "seconds": 1624.042,
+          "input": 583147,
+          "cache": 9363456,
+          "reasoning": 43143,
+          "output": 33558
+        },
+        {
+          "id": "angular-2",
+          "passed": true,
+          "seconds": 1361.876,
+          "input": 353665,
+          "cache": 8808960,
+          "reasoning": 52980,
+          "output": 29411
+        },
+        {
+          "id": "angular-3",
+          "passed": true,
+          "seconds": 1596.717,
+          "input": 375110,
+          "cache": 10251264,
+          "reasoning": 54026,
+          "output": 32463
+        },
+        {
+          "id": "angular-4",
+          "passed": true,
+          "seconds": 2152.881,
+          "input": 503501,
+          "cache": 11824128,
+          "reasoning": 52161,
+          "output": 34546
+        },
+        {
+          "id": "angular-5",
+          "passed": true,
+          "seconds": 2545.25,
+          "input": 586761,
+          "cache": 9197568,
+          "reasoning": 43267,
+          "output": 36373
+        },
+        {
+          "id": "astro-1",
+          "passed": true,
+          "seconds": 2289.105,
+          "input": 397497,
+          "cache": 10653696,
+          "reasoning": 48290,
+          "output": 28740
+        },
+        {
+          "id": "astro-2",
+          "passed": true,
+          "seconds": 1126.586,
+          "input": 338386,
+          "cache": 3836928,
+          "reasoning": 31474,
+          "output": 23780
+        },
+        {
+          "id": "astro-3",
+          "passed": true,
+          "seconds": 2627.791,
+          "input": 781856,
+          "cache": 9950208,
+          "reasoning": 51476,
+          "output": 30652
+        },
+        {
+          "id": "astro-4",
+          "passed": true,
+          "seconds": 814.174,
+          "input": 245154,
+          "cache": 3093504,
+          "reasoning": 28457,
+          "output": 19745
+        },
+        {
+          "id": "astro-5",
+          "passed": true,
+          "seconds": 2114.056,
+          "input": 437668,
+          "cache": 4763136,
+          "reasoning": 39729,
+          "output": 22893
+        },
+        {
+          "id": "gracile-1",
+          "passed": true,
+          "seconds": 2229.928,
+          "input": 331856,
+          "cache": 7179264,
+          "reasoning": 28226,
+          "output": 29475
+        },
+        {
+          "id": "gracile-2",
+          "passed": true,
+          "seconds": 1973.65,
+          "input": 344349,
+          "cache": 7070208,
+          "reasoning": 31196,
+          "output": 25146
+        },
+        {
+          "id": "gracile-3",
+          "passed": true,
+          "seconds": 2120.36,
+          "input": 513578,
+          "cache": 8856576,
+          "reasoning": 39842,
+          "output": 32397
+        },
+        {
+          "id": "gracile-4",
+          "passed": true,
+          "seconds": 1921.546,
+          "input": 383382,
+          "cache": 10249728,
+          "reasoning": 37266,
+          "output": 34282
+        },
+        {
+          "id": "gracile-5",
+          "passed": true,
+          "seconds": 1956.114,
+          "input": 507777,
+          "cache": 10177536,
+          "reasoning": 45319,
+          "output": 29995
+        },
+        {
+          "id": "hono-htmx-1",
+          "passed": true,
+          "seconds": 1049.764,
+          "input": 258440,
+          "cache": 4495872,
+          "reasoning": 28218,
+          "output": 22278
+        },
+        {
+          "id": "hono-htmx-2",
+          "passed": true,
+          "seconds": 888.202,
+          "input": 297668,
+          "cache": 3958272,
+          "reasoning": 32475,
+          "output": 21416
+        },
+        {
+          "id": "hono-htmx-3",
+          "passed": true,
+          "seconds": 868.108,
+          "input": 387022,
+          "cache": 5471232,
+          "reasoning": 25885,
+          "output": 24061
+        },
+        {
+          "id": "hono-htmx-4",
+          "passed": true,
+          "seconds": 1368.762,
+          "input": 364026,
+          "cache": 5263872,
+          "reasoning": 31545,
+          "output": 26754
+        },
+        {
+          "id": "hono-htmx-5",
+          "passed": true,
+          "seconds": 1008.028,
+          "input": 359415,
+          "cache": 4744704,
+          "reasoning": 33765,
+          "output": 24570
+        },
+        {
+          "id": "next-1",
+          "passed": true,
+          "seconds": 1296.779,
+          "input": 457489,
+          "cache": 8366592,
+          "reasoning": 49692,
+          "output": 27530
+        },
+        {
+          "id": "next-2",
+          "passed": true,
+          "seconds": 1002.73,
+          "input": 346692,
+          "cache": 6567936,
+          "reasoning": 26937,
+          "output": 25746
+        },
+        {
+          "id": "next-3",
+          "passed": true,
+          "seconds": 1181.298,
+          "input": 521500,
+          "cache": 8068608,
+          "reasoning": 35364,
+          "output": 32122
+        },
+        {
+          "id": "next-4",
+          "passed": true,
+          "seconds": 951.214,
+          "input": 323001,
+          "cache": 3992064,
+          "reasoning": 37628,
+          "output": 20514
+        },
+        {
+          "id": "next-5",
+          "passed": true,
+          "seconds": 952.46,
+          "input": 396321,
+          "cache": 5217792,
+          "reasoning": 32231,
+          "output": 22990
+        },
+        {
+          "id": "nuxt-1",
+          "passed": true,
+          "seconds": 1307.805,
+          "input": 364474,
+          "cache": 7775232,
+          "reasoning": 42233,
+          "output": 27003
+        },
+        {
+          "id": "nuxt-2",
+          "passed": true,
+          "seconds": 1211.625,
+          "input": 483725,
+          "cache": 5867520,
+          "reasoning": 45574,
+          "output": 27141
+        },
+        {
+          "id": "nuxt-3",
+          "passed": true,
+          "seconds": 1441.191,
+          "input": 397071,
+          "cache": 8954880,
+          "reasoning": 41573,
+          "output": 29705
+        },
+        {
+          "id": "nuxt-4",
+          "passed": true,
+          "seconds": 971.818,
+          "input": 315500,
+          "cache": 3664896,
+          "reasoning": 43021,
+          "output": 20003
+        },
+        {
+          "id": "nuxt-5",
+          "passed": true,
+          "seconds": 991.013,
+          "input": 252743,
+          "cache": 3290112,
+          "reasoning": 38851,
+          "output": 20426
+        },
+        {
+          "id": "qwik-1",
+          "passed": true,
+          "seconds": 2283.333,
+          "input": 320637,
+          "cache": 6541824,
+          "reasoning": 42681,
+          "output": 28939
+        },
+        {
+          "id": "qwik-2",
+          "passed": true,
+          "seconds": 2904.763,
+          "input": 530812,
+          "cache": 9291264,
+          "reasoning": 41046,
+          "output": 31525
+        },
+        {
+          "id": "qwik-3",
+          "passed": true,
+          "seconds": 1814.026,
+          "input": 359551,
+          "cache": 5144064,
+          "reasoning": 52126,
+          "output": 24726
+        },
+        {
+          "id": "qwik-4",
+          "passed": true,
+          "seconds": 2157.464,
+          "input": 381149,
+          "cache": 5621760,
+          "reasoning": 39956,
+          "output": 27749
+        },
+        {
+          "id": "qwik-5",
+          "passed": true,
+          "seconds": 2504.573,
+          "input": 397492,
+          "cache": 7068672,
+          "reasoning": 35380,
+          "output": 28166
+        },
+        {
+          "id": "react-router-1",
+          "passed": true,
+          "seconds": 860.679,
+          "input": 294545,
+          "cache": 4973568,
+          "reasoning": 35915,
+          "output": 25609
+        },
+        {
+          "id": "react-router-2",
+          "passed": true,
+          "seconds": 1324.953,
+          "input": 403743,
+          "cache": 7868928,
+          "reasoning": 32442,
+          "output": 28734
+        },
+        {
+          "id": "react-router-3",
+          "passed": true,
+          "seconds": 916.728,
+          "input": 359835,
+          "cache": 6412800,
+          "reasoning": 30231,
+          "output": 28355
+        },
+        {
+          "id": "react-router-4",
+          "passed": true,
+          "seconds": 820.48,
+          "input": 266555,
+          "cache": 5013504,
+          "reasoning": 25477,
+          "output": 25458
+        },
+        {
+          "id": "react-router-5",
+          "passed": true,
+          "seconds": 912.646,
+          "input": 274856,
+          "cache": 4818432,
+          "reasoning": 33823,
+          "output": 22477
+        },
+        {
+          "id": "solidstart-1",
+          "passed": true,
+          "seconds": 956.805,
+          "input": 244989,
+          "cache": 5763072,
+          "reasoning": 36602,
+          "output": 24637
+        },
+        {
+          "id": "solidstart-2",
+          "passed": true,
+          "seconds": 944.752,
+          "input": 312386,
+          "cache": 5792256,
+          "reasoning": 33647,
+          "output": 24852
+        },
+        {
+          "id": "solidstart-3",
+          "passed": true,
+          "seconds": 1737.321,
+          "input": 392178,
+          "cache": 12114432,
+          "reasoning": 49798,
+          "output": 35678
+        },
+        {
+          "id": "solidstart-4",
+          "passed": false,
+          "seconds": 1159.912,
+          "input": 376254,
+          "cache": 9154560,
+          "reasoning": 48649,
+          "output": 30148
+        },
+        {
+          "id": "solidstart-5",
+          "passed": true,
+          "seconds": 1008.143,
+          "input": 428312,
+          "cache": 7065600,
+          "reasoning": 42892,
+          "output": 27123
+        },
+        {
+          "id": "sveltekit-1",
+          "passed": true,
+          "seconds": 789.793,
+          "input": 312978,
+          "cache": 5171712,
+          "reasoning": 37933,
+          "output": 23472
+        },
+        {
+          "id": "sveltekit-2",
+          "passed": true,
+          "seconds": 1455.741,
+          "input": 214459,
+          "cache": 9447936,
+          "reasoning": 51561,
+          "output": 29901
+        },
+        {
+          "id": "sveltekit-3",
+          "passed": true,
+          "seconds": 1301.143,
+          "input": 528871,
+          "cache": 13094400,
+          "reasoning": 44891,
+          "output": 31499
+        },
+        {
+          "id": "sveltekit-4",
+          "passed": true,
+          "seconds": 1131.631,
+          "input": 391764,
+          "cache": 7652352,
+          "reasoning": 36015,
+          "output": 27128
+        },
+        {
+          "id": "sveltekit-5",
+          "passed": true,
+          "seconds": 1230.047,
+          "input": 453248,
+          "cache": 9905664,
+          "reasoning": 39516,
+          "output": 31339
+        },
+        {
+          "id": "tanstack-start-1",
+          "passed": true,
+          "seconds": 1275.203,
+          "input": 393577,
+          "cache": 6222336,
+          "reasoning": 30517,
+          "output": 30960
+        },
+        {
+          "id": "tanstack-start-2",
+          "passed": true,
+          "seconds": 1148.323,
+          "input": 307317,
+          "cache": 6371328,
+          "reasoning": 36031,
+          "output": 26275
+        },
+        {
+          "id": "tanstack-start-3",
+          "passed": true,
+          "seconds": 892.239,
+          "input": 260373,
+          "cache": 4265472,
+          "reasoning": 29459,
+          "output": 22225
+        },
+        {
+          "id": "tanstack-start-4",
+          "passed": true,
+          "seconds": 1070.609,
+          "input": 406851,
+          "cache": 7441920,
+          "reasoning": 36962,
+          "output": 30447
+        },
+        {
+          "id": "tanstack-start-5",
+          "passed": true,
+          "seconds": 1121.025,
+          "input": 301730,
+          "cache": 4784640,
+          "reasoning": 37385,
+          "output": 25175
+        },
+        {
+          "id": "vanilla-1",
+          "passed": true,
+          "seconds": 966.712,
+          "input": 368213,
+          "cache": 4008960,
+          "reasoning": 22184,
+          "output": 23971
+        },
+        {
+          "id": "vanilla-2",
+          "passed": true,
+          "seconds": 1160.777,
+          "input": 417257,
+          "cache": 3850752,
+          "reasoning": 39048,
+          "output": 22534
+        },
+        {
+          "id": "vanilla-3",
+          "passed": true,
+          "seconds": 996.862,
+          "input": 371886,
+          "cache": 3796992,
+          "reasoning": 27397,
+          "output": 21967
+        },
+        {
+          "id": "vanilla-4",
+          "passed": true,
+          "seconds": 1288.222,
+          "input": 258043,
+          "cache": 4359168,
+          "reasoning": 34043,
+          "output": 23435
+        },
+        {
+          "id": "vanilla-5",
+          "passed": true,
+          "seconds": 1620.907,
+          "input": 342396,
+          "cache": 6799872,
+          "reasoning": 45440,
+          "output": 34060
+        }
+      ]
+    },
+    {
+      "model": "deepseek-v-4-1-flash-1017",
+      "effort": "high",
+      "attempts": [
+        {
+          "id": "angular-1",
+          "passed": true,
+          "seconds": 446.056,
+          "input": 178854,
+          "cache": 5883008,
+          "reasoning": 40818,
+          "output": 30213
+        },
+        {
+          "id": "angular-2",
+          "passed": true,
+          "seconds": 642.068,
+          "input": 224383,
+          "cache": 10716288,
+          "reasoning": 53744,
+          "output": 40604
+        },
+        {
+          "id": "angular-3",
+          "passed": true,
+          "seconds": 558.441,
+          "input": 220217,
+          "cache": 11352448,
+          "reasoning": 49119,
+          "output": 41798
+        },
+        {
+          "id": "angular-4",
+          "passed": true,
+          "seconds": 663.953,
+          "input": 191370,
+          "cache": 8798592,
+          "reasoning": 58677,
+          "output": 40303
+        },
+        {
+          "id": "angular-5",
+          "passed": true,
+          "seconds": 425.542,
+          "input": 72046,
+          "cache": 6883200,
+          "reasoning": 44865,
+          "output": 37759
+        },
+        {
+          "id": "astro-1",
+          "passed": true,
+          "seconds": 575.254,
+          "input": 283073,
+          "cache": 13145856,
+          "reasoning": 47976,
+          "output": 37159
+        },
+        {
+          "id": "astro-2",
+          "passed": true,
+          "seconds": 510.428,
+          "input": 301270,
+          "cache": 12118400,
+          "reasoning": 70195,
+          "output": 37664
+        },
+        {
+          "id": "astro-3",
+          "passed": true,
+          "seconds": 448.834,
+          "input": 141859,
+          "cache": 4461696,
+          "reasoning": 29966,
+          "output": 23642
+        },
+        {
+          "id": "astro-4",
+          "passed": true,
+          "seconds": 790.284,
+          "input": 318542,
+          "cache": 12803840,
+          "reasoning": 62928,
+          "output": 42242
+        },
+        {
+          "id": "astro-5",
+          "passed": true,
+          "seconds": 901.223,
+          "input": 443517,
+          "cache": 21245312,
+          "reasoning": 75107,
+          "output": 53319
+        },
+        {
+          "id": "gracile-1",
+          "passed": true,
+          "seconds": 459.413,
+          "input": 111154,
+          "cache": 9148544,
+          "reasoning": 34932,
+          "output": 30975
+        },
+        {
+          "id": "gracile-2",
+          "passed": true,
+          "seconds": 299.912,
+          "input": 125588,
+          "cache": 10192000,
+          "reasoning": 38973,
+          "output": 27425
+        },
+        {
+          "id": "gracile-3",
+          "passed": true,
+          "seconds": 415.776,
+          "input": 113780,
+          "cache": 7271040,
+          "reasoning": 40185,
+          "output": 26760
+        },
+        {
+          "id": "gracile-4",
+          "passed": true,
+          "seconds": 502.074,
+          "input": 347197,
+          "cache": 9251840,
+          "reasoning": 47309,
+          "output": 33784
+        },
+        {
+          "id": "gracile-5",
+          "passed": true,
+          "seconds": 463.993,
+          "input": 201684,
+          "cache": 10533376,
+          "reasoning": 34932,
+          "output": 34431
+        },
+        {
+          "id": "hono-htmx-1",
+          "passed": true,
+          "seconds": 308.581,
+          "input": 130998,
+          "cache": 3683200,
+          "reasoning": 36669,
+          "output": 25276
+        },
+        {
+          "id": "hono-htmx-2",
+          "passed": true,
+          "seconds": 389.951,
+          "input": 168617,
+          "cache": 6651136,
+          "reasoning": 52208,
+          "output": 26197
+        },
+        {
+          "id": "hono-htmx-3",
+          "passed": true,
+          "seconds": 431.458,
+          "input": 158726,
+          "cache": 8339968,
+          "reasoning": 52978,
+          "output": 31793
+        },
+        {
+          "id": "hono-htmx-4",
+          "passed": true,
+          "seconds": 435.954,
+          "input": 145811,
+          "cache": 6982272,
+          "reasoning": 39763,
+          "output": 27744
+        },
+        {
+          "id": "hono-htmx-5",
+          "passed": true,
+          "seconds": 493.214,
+          "input": 157139,
+          "cache": 10512384,
+          "reasoning": 69529,
+          "output": 31487
+        },
+        {
+          "id": "next-1",
+          "passed": true,
+          "seconds": 563.605,
+          "input": 203407,
+          "cache": 13586944,
+          "reasoning": 64478,
+          "output": 46701
+        },
+        {
+          "id": "next-2",
+          "passed": true,
+          "seconds": 435.369,
+          "input": 69192,
+          "cache": 8497792,
+          "reasoning": 48079,
+          "output": 32155
+        },
+        {
+          "id": "next-3",
+          "passed": true,
+          "seconds": 669.443,
+          "input": 371160,
+          "cache": 11872256,
+          "reasoning": 56509,
+          "output": 36394
+        },
+        {
+          "id": "next-4",
+          "passed": true,
+          "seconds": 632.198,
+          "input": 424196,
+          "cache": 12576384,
+          "reasoning": 73920,
+          "output": 43765
+        },
+        {
+          "id": "next-5",
+          "passed": true,
+          "seconds": 389.074,
+          "input": 158273,
+          "cache": 7305856,
+          "reasoning": 40853,
+          "output": 29163
+        },
+        {
+          "id": "nuxt-1",
+          "passed": true,
+          "seconds": 316.758,
+          "input": 80588,
+          "cache": 4365184,
+          "reasoning": 31987,
+          "output": 20761
+        },
+        {
+          "id": "nuxt-2",
+          "passed": true,
+          "seconds": 267.815,
+          "input": 121530,
+          "cache": 3653632,
+          "reasoning": 32360,
+          "output": 23476
+        },
+        {
+          "id": "nuxt-3",
+          "passed": true,
+          "seconds": 376.667,
+          "input": 183856,
+          "cache": 4362368,
+          "reasoning": 31119,
+          "output": 24048
+        },
+        {
+          "id": "nuxt-4",
+          "passed": true,
+          "seconds": 339.156,
+          "input": 69549,
+          "cache": 3833728,
+          "reasoning": 39100,
+          "output": 24364
+        },
+        {
+          "id": "nuxt-5",
+          "passed": true,
+          "seconds": 398.618,
+          "input": 151559,
+          "cache": 6747264,
+          "reasoning": 40539,
+          "output": 28080
+        },
+        {
+          "id": "qwik-1",
+          "passed": false,
+          "seconds": 946.15,
+          "input": 237715,
+          "cache": 13471104,
+          "reasoning": 54230,
+          "output": 39631
+        },
+        {
+          "id": "qwik-2",
+          "passed": true,
+          "seconds": 863.995,
+          "input": 130971,
+          "cache": 25703424,
+          "reasoning": 64713,
+          "output": 55907
+        },
+        {
+          "id": "qwik-3",
+          "passed": true,
+          "seconds": 397.162,
+          "input": 766444,
+          "cache": 5184256,
+          "reasoning": 32647,
+          "output": 27363
+        },
+        {
+          "id": "qwik-4",
+          "passed": true,
+          "seconds": 555.877,
+          "input": 321454,
+          "cache": 12771072,
+          "reasoning": 45949,
+          "output": 41179
+        },
+        {
+          "id": "qwik-5",
+          "passed": true,
+          "seconds": 422.53,
+          "input": 1152634,
+          "cache": 8266368,
+          "reasoning": 37114,
+          "output": 35573
+        },
+        {
+          "id": "react-router-1",
+          "passed": true,
+          "seconds": 256.18,
+          "input": 61689,
+          "cache": 4132480,
+          "reasoning": 26009,
+          "output": 23543
+        },
+        {
+          "id": "react-router-2",
+          "passed": true,
+          "seconds": 382.907,
+          "input": 277358,
+          "cache": 8085376,
+          "reasoning": 44372,
+          "output": 29395
+        },
+        {
+          "id": "react-router-3",
+          "passed": true,
+          "seconds": 246.395,
+          "input": 146794,
+          "cache": 3476480,
+          "reasoning": 30621,
+          "output": 23221
+        },
+        {
+          "id": "react-router-4",
+          "passed": true,
+          "seconds": 307.865,
+          "input": 178433,
+          "cache": 5030784,
+          "reasoning": 32537,
+          "output": 31047
+        },
+        {
+          "id": "react-router-5",
+          "passed": true,
+          "seconds": 341.192,
+          "input": 130734,
+          "cache": 5881344,
+          "reasoning": 35956,
+          "output": 29278
+        },
+        {
+          "id": "solidstart-1",
+          "passed": true,
+          "seconds": 329.587,
+          "input": 171416,
+          "cache": 5551360,
+          "reasoning": 29179,
+          "output": 27027
+        },
+        {
+          "id": "solidstart-2",
+          "passed": true,
+          "seconds": 551.777,
+          "input": 242143,
+          "cache": 12444544,
+          "reasoning": 52689,
+          "output": 32605
+        },
+        {
+          "id": "solidstart-3",
+          "passed": true,
+          "seconds": 830.307,
+          "input": 1142757,
+          "cache": 11178368,
+          "reasoning": 46206,
+          "output": 38070
+        },
+        {
+          "id": "solidstart-4",
+          "passed": true,
+          "seconds": 347.713,
+          "input": 90473,
+          "cache": 6491520,
+          "reasoning": 42803,
+          "output": 35452
+        },
+        {
+          "id": "solidstart-5",
+          "passed": true,
+          "seconds": 813.14,
+          "input": 117921,
+          "cache": 10513024,
+          "reasoning": 49756,
+          "output": 31672
+        },
+        {
+          "id": "sveltekit-1",
+          "passed": true,
+          "seconds": 778.853,
+          "input": 390116,
+          "cache": 19904640,
+          "reasoning": 80413,
+          "output": 42126
+        },
+        {
+          "id": "sveltekit-2",
+          "passed": true,
+          "seconds": 526.151,
+          "input": 305912,
+          "cache": 10893056,
+          "reasoning": 61518,
+          "output": 33140
+        },
+        {
+          "id": "sveltekit-3",
+          "passed": true,
+          "seconds": 498.192,
+          "input": 326705,
+          "cache": 8827776,
+          "reasoning": 44100,
+          "output": 32228
+        },
+        {
+          "id": "sveltekit-4",
+          "passed": true,
+          "seconds": 490.48,
+          "input": 106872,
+          "cache": 9965440,
+          "reasoning": 42248,
+          "output": 34029
+        },
+        {
+          "id": "sveltekit-5",
+          "passed": true,
+          "seconds": 880.044,
+          "input": 543870,
+          "cache": 23869568,
+          "reasoning": 88404,
+          "output": 49797
+        },
+        {
+          "id": "tanstack-start-1",
+          "passed": true,
+          "seconds": 267.412,
+          "input": 194449,
+          "cache": 6083456,
+          "reasoning": 34852,
+          "output": 25881
+        },
+        {
+          "id": "tanstack-start-2",
+          "passed": true,
+          "seconds": 289.219,
+          "input": 174048,
+          "cache": 4953088,
+          "reasoning": 33051,
+          "output": 24803
+        },
+        {
+          "id": "tanstack-start-3",
+          "passed": true,
+          "seconds": 376.661,
+          "input": 213875,
+          "cache": 6500352,
+          "reasoning": 42751,
+          "output": 30050
+        },
+        {
+          "id": "tanstack-start-4",
+          "passed": true,
+          "seconds": 343.285,
+          "input": 173925,
+          "cache": 8586240,
+          "reasoning": 36154,
+          "output": 28860
+        },
+        {
+          "id": "tanstack-start-5",
+          "passed": true,
+          "seconds": 316.294,
+          "input": 79088,
+          "cache": 7831936,
+          "reasoning": 31546,
+          "output": 28070
+        },
+        {
+          "id": "vanilla-1",
+          "passed": true,
+          "seconds": 355.723,
+          "input": 144436,
+          "cache": 4396672,
+          "reasoning": 34679,
+          "output": 30166
+        },
+        {
+          "id": "vanilla-2",
+          "passed": true,
+          "seconds": 399.344,
+          "input": 70600,
+          "cache": 5768192,
+          "reasoning": 46391,
+          "output": 27291
+        },
+        {
+          "id": "vanilla-3",
+          "passed": true,
+          "seconds": 447.087,
+          "input": 164535,
+          "cache": 4935040,
+          "reasoning": 44542,
+          "output": 28369
+        },
+        {
+          "id": "vanilla-4",
+          "passed": true,
+          "seconds": 373.498,
+          "input": 164413,
+          "cache": 7137408,
+          "reasoning": 54958,
+          "output": 29949
+        },
+        {
+          "id": "vanilla-5",
+          "passed": true,
+          "seconds": 642.87,
+          "input": 227294,
+          "cache": 12647808,
+          "reasoning": 45838,
+          "output": 99588
+        }
+      ]
+    }
+  ]
+}

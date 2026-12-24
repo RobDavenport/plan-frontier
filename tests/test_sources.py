@@ -177,6 +177,12 @@ UTC 16:00–24:00, the consumption coefficient is 0.8x.
 
 
 class Scores(unittest.TestCase):
+    def test_build_profiles_do_not_trigger_feed_updates(self):
+        feed = {"arenaTasks": {"scores": {"a": {"tokens": 10}}}}
+        published = {**feed, "runs": {"scores": {"b": {"score": 90}}}}
+        self.assertEqual(refresh.comparable(feed), refresh.comparable(published))
+        self.assertNotEqual(refresh.comparable(published), refresh.comparable({"arenaTasks": {}}))
+
     def test_arena_keeps_tested_setting_and_discards_ambiguous_scores(self):
         def candidate(model, score=1300, cat="overall"):
             return dict(model_name=model, rating=score, rating_lower=score-10, rating_upper=score+20,
@@ -213,11 +219,31 @@ class Scores(unittest.TestCase):
                 self.assertIn("CC BY",data[k]["credit"])
             self.assertTrue(data[k]["credit"] and data[k]["source"].startswith("https://"))
             for row in data[k]["scores"].values():
-                self.assertGreaterEqual(row["score"],0)
+                if k == "arenaTasks":
+                    self.assertLessEqual(row["low"], row["score"])
+                    self.assertLessEqual(row["score"], row["high"])
+                else:
+                    self.assertGreaterEqual(row["score"],0)
                 if k in ix.LOADERS:
                     self.assertLessEqual(row["score"],100)
             with self.assertRaisesRegex(ValueError,"Insufficient"):
                 ix.validate({**data[k],"scores":{}}, keys, data[k], k)
+
+    def test_agent_task_medians_keep_new_models_and_settings_separate(self):
+        row = dict(category="overall", leaderboard_publish_date="2026-12-23", score=-.1,
+                   score_ci_lower=-.15, score_ci_upper=-.05, cost_per_task_p50=None,
+                   output_tokens_per_task_p50=35000.5, model_name="New model (Max)")
+        other = dict(row, model_name="New model (Medium)", cost_per_task_p50=.25)
+        scores = ix.parse_arena([row, other], "arenaTasks", "2026-12-24")["scores"]
+        self.assertEqual(len(scores), 2)
+        self.assertNotIn("task", scores["arena-new-model-max"])
+        self.assertEqual({s["modelKey"] for s in scores.values()}, {"new-model"})
+        self.assertEqual(scores["arena-new-model-medium"]["task"], .25)
+        self.assertEqual(scores["arena-new-model-medium"]["tokens"], 35000.5)
+        for invalid in [row, dict(other, leaderboard_publish_date="2026-12-22"),
+                        dict(other, output_tokens_per_task_p50=-1)]:
+            with self.assertRaises(ValueError):
+                ix.parse_arena([row, invalid], "arenaTasks", "2026-12-24")
 
     def test_release_discovery_ignores_future_dates(self):
         text = {bench.LIVEBENCH:'<script src="./static/js/main.abc.js"></script>',
@@ -236,6 +262,12 @@ class Scores(unittest.TestCase):
         a = bench.parse_release("20261216", {"m":row},categories,{"m":cost},{"m":timing})["scores"]["m"]
         self.assertEqual(a["task"], 1.5)
         self.assertNotIn("seconds",a)
+        timing.update(n_coding="3", nq_coding="4")
+        parsed = bench.parse_release("20261216", {"m":row},categories,{"m":cost},{"m":timing})
+        self.assertNotIn("seconds", parsed["scores"]["m"])
+        with self.assertRaisesRegex(ValueError, "Incompatible"):
+            bench.parse_release("20261216", {"m":row, "n":row}, categories,
+                                {"m":cost, "n":dict(cost, nq_coding="4")}, {})
         with self.assertRaises(ValueError):
             bench.score({"coding":"103"},"coding")
         with self.assertRaises(ValueError):

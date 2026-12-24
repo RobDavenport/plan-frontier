@@ -47,7 +47,7 @@ export function modelPrice(model, state) {
   const {row,best,available}=model;
   if (!available) return 'Outside selected plans';
   if (!best) return row.free?'Free preview':(state.heavy&&row.usage?.unavailable)||whyMissing(row,state);
-  return money(best.cost)+(state.heavy?'/1M':state.quantity?'/mo':state.unit==='task'?'/task':'/1M');
+  return money(best.cost)+(state.quantity?'/mo':state.unit==='task'?'/task':'/1M');
 }
 
 const heavyBill=(model,state)=>state.heavy&&model.available&&model.best?.bill!=null?money(model.best.bill)+'/mo':'';
@@ -59,7 +59,7 @@ export function pinButton(r, pins) {
     '" aria-label="'+esc(label)+'">'+icon(on?'check':'plus',14)+'</button>';
 }
 
-const shortScore=(row,state)=>row.score==null?'No score':metricFor(state).short+' · '+row.score.toFixed(1);
+const shortScore=(row,state)=>row.score==null?'No score':metricFor(state).short+' · '+row.score.toFixed(row.reported||row.estimated?3:1);
 
 export function modelList(catalog, state, query) {
   const term=normalize(query);
@@ -72,7 +72,7 @@ export function modelList(catalog, state, query) {
     const selected=state.pins.includes(key);
     const bill=heavyBill(model,state);
     const score=shortScore(row,state);
-    const plan=available?legend({...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))},true)+' · ':'';
+    const plan=row.reported?'':available?legend({...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))},true)+' · ':'';
     return '<button class="model-option" aria-pressed="'+selected+'" data-pick="'+esc(key)+'"'+
       (bill?' title="'+esc(row.name+' · '+modelPrice(model,state)+' · '+bill)+'"':'')+'>'+
       '<span class="tick">'+icon(selected?'check':'plus',15)+'</span>'+
@@ -92,10 +92,11 @@ export function pinRows(catalog, state) {
   return models.map(model=>{
     const {key,row,best,available,free}=model;
     const choice={...row,alternatives:catalog.byKey.get(key).filter(r=>state.plans.includes(r.group))};
-    const title=legend(choice,true);
+    const title=row.reported?(row.tokens==null?'Unknown output':Math.round(row.tokens).toLocaleString('en-US')+' out/task'):legend(choice,true);
     const bill=heavyBill(model,state);
     const score=shortScore(row,state);
-    const plan=available?dot(routeGroup(choice))+esc(title):'No matching plan';
+    const plan=available?dot(routeGroup(choice))+esc(title)+(row.estimated?' · '+Math.round(row.tokens).toLocaleString('en-US')+' out/task'+
+      (row.capacity?' · ~'+Math.floor(row.capacity).toLocaleString('en-US')+' tasks/mo':''):''):'No matching plan';
     const bar=best&&max?'<span class="cost-bar" style="width:'+Math.max(.7,best.cost/max*100)+'%"></span>':'';
     return '<div class="compare-row '+routeGroup(choice)+'"><button data-inspect="'+esc(row.uid)+'" title="Compare routes for '+
       esc(row.name+(bill?' · '+modelPrice(model,state)+' · '+bill:''))+'">'+

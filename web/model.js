@@ -1,9 +1,12 @@
 // Pricing and Pareto logic is independent of the UI and runs in Node tests too.
 import { activeTier, isPeak, mimoOffPeak, mixedRate } from './token-rates.js';
 import { priceHeavy } from './usage.js';
+import { adjustedTask, arenaProfiles, heavyUnit, taskMetric } from './workload.js';
+export { adjustedTask };
 export { activeTier, isPeak, mimoOffPeak, mixedRate };
 import { gameMetrics, selectedPart } from './benchmarks.js';
 export const PLANS = {
+  arena:{title:'Arena reported median',short:'Arena p50'},
   go:   { title: 'OpenCode Go', short: 'Go', source: 'opencode', api: 'oc', group: 'go' },
   plus: { title: 'OpenCode Go Plus', short: 'Go Plus', source: 'opencode', api: 'oc', group: 'plus' },
   goat: { title: 'Command Code GOAT', short: 'GOAT', source: 'command', api: 'cc', group: 'goat' },
@@ -26,16 +29,24 @@ export const PLANS = {
 };
 export const AXES = {
   value: ['cost', 'score'], fast: ['cost', 'speed'], ability: ['speed', 'score'],
-  space: ['cost', 'score', 'speed']
+  space: ['cost', 'score', 'speed'], volume:['tokens','score']
 };
 export const UNITS = {
-  mix: '1M tokens', task: 'coding task', input: '1M input tokens', output: '1M output tokens', cache: '1M cache reads'
+  mix: '1M tokens', task: 'task', input: '1M input tokens', output: '1M output tokens', cache: '1M cache reads'
 };
-export const GROUPS = [...new Set(Object.values(PLANS).map(plan=>plan.group))];
+export const GROUPS = [...new Set(Object.values(PLANS).map(plan=>plan.group).filter(Boolean))];
 // Higher is better. Scores and "nearby" distances are in each source's own units.
 export const METRICS = {
   coding: { title:'LiveBench · Coding', short:'Coding', axis:'Coding score', source:'bench', gap:5,
     description:'Code fixes evaluated with hidden tests', link:'https://livebench.ai/' },
+  arenaPlans:{title:'Agent Arena · Plans',short:'Score',axis:'Agent Arena overall score',source:'arenaTasks',gap:.025,
+    description:'Estimate plan cost and capacity from median output and adjustable input assumptions',
+    link:'https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/agent'},
+  arenaTasks:{title:'Agent Arena · Tasks',short:'Score',axis:'Agent Arena overall score',source:'arenaTasks',gap:.025,
+    description:'Median cost and output tokens per task by reasoning effort · independent of plans',
+    link:'https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/agent'},
+  runs:{title:'Measured runs',short:'Runs',source:'runs',axis:'Task score',gap:5,
+    ceiling:100,description:'Imported benchmark · one harness and task set'},
   agent: { title:'Agent Arena · Code', short:'Agent', axis:'Agent Arena coding index', source:'agent', gap:50,
     description:'How agents handle real coding sessions', link:'https://arena.ai/leaderboard/agent/code' },
   webdev: { title:'WebDev Arena', short:'WebDev', axis:'WebDev Arena rating', source:'webdev', gap:50,
@@ -72,16 +83,6 @@ export function assessment(data, release, key, metric, part='') {
 }
 
 
-export function adjustedTask(offer, bench) {
-  if (!bench?.task || !bench.input || !bench.output) return null;
-  // The benchmark reports aggregate task spend. A single scaling factor can
-  // reprice both token types only when the two rate ratios agree (allow rounding).
-  const x = offer.input / bench.input;
-  const y = offer.output / bench.output;
-  if (!x || !y || Math.max(x, y) / Math.min(x, y) > 1.005) return null;
-  return bench.task * (x + y) / 2;
-}
-
 export function mixLabel({input=75,cached=0}) {
   return input+'% input'+(cached?' ('+cached+'% cached)':'')+', '+(100-input)+'% output';
 }
@@ -91,7 +92,7 @@ export function mixLabel({input=75,cached=0}) {
 // different credits. A USD multiplier is only meaningful for a chosen mix.
 function creditPrice(offer, bench, fee, state, factor) {
   const weights=offer.creditRates;
-  const base=state.unit==='task'?adjustedTask(weights,bench):
+  const base=state.unit==='task'?(bench?.usage?adjustedTask(weights,bench):null):
     state.unit==='mix'?mixedRate(weights,state):weights[state.unit];
   const creditRate=base>0?base*factor:null;
   const capacity=creditRate?offer.credits/creditRate:null;
@@ -157,19 +158,36 @@ export function directCatalog(data, providers, state, peak, now) {
 }
 
 export function priceCatalog(data, state, now = new Date()) {
-  if (state.heavy) state={...state,unit:'mix',quantity:null};
+  if (state.heavy) state={...state,unit:heavyUnit(state.heavy),quantity:null};
+  const taskMode=state.unit==='task';
+  const runs=state.metric==='runs'?data.runs:state.metric==='arenaPlans'?arenaProfiles(data.arenaTasks,state):null;
   const peak = state.period === 'auto' ? isPeak(now) : state.period === 'peak';
   const release = data.bench.releases.find(r => r.release === state.release) || data.bench.releases[0];
+  // Independent reported figures: no route, allowance, time, or token mix
+  // can be inferred from medians. Include settings even before a price feed lists them.
+  if(state.metric==='arenaTasks') {
+    const all=Object.entries(data.arenaTasks.scores).map(([key,result])=>({
+      key,uid:key,id:key,name:result.model,result,reported:true,plan:'arena',group:'arena',
+      score:result.score,cost:result.task??null,tokens:result.tokens??null
+    }));
+    const byKey=new Map(all.map(row=>[row.key,[row]]));
+    return {release,all,byKey,compared:compareModels(byKey,state),nextChange:Infinity};
+  }
   const all = [], byKey = new Map();
   const providers=[data.opencode, data.command, data.commandPlans, data.openkodo,data.mimo].filter(Boolean);
   const night=state.period==='auto'?mimoOffPeak(now):!peak;
   const direct=directCatalog(data,providers,state,peak,now);
   for (const catalog of [...providers,direct]) {
     const dayOff = state.period==='auto' && catalog.holidays?.includes(now.toISOString().slice(0,10));
-    for (const offer of catalog.offers) {
+    const offers=runs?catalog.offers.flatMap(base=>(runs.variants[base.key] || []).map(key=>({
+      ...base,key,id:base.id+'/'+key,name:runs.scores[key].estimated?runs.scores[key].model:base.name+' ('+runs.scores[key].effort+')'
+    }))):catalog.offers;
+    for(const offer of offers) {
+      const key=offer.key;
       const holiday=offer.holiday || dayOff;
-      const bench = release.scores[offer.key];
-      const result = assessment(data, release, offer.key, state.metric, state.part);
+      const bench = runs ? runs.scores[key] :
+        taskMode && !taskMetric(state.metric)?null:release.scores[key];
+      const result = runs ? bench : assessment(data, release, key, state.metric, state.part);
       const fee=catalog.fees[offer.plan] ?? 0;
       const rate = offer.credits ? creditPrice(offer,bench,fee,state,night?catalog.offPeakFactor:1) :
         offerPrice(offer, bench, fee, state.unit, peak && !holiday, state);
@@ -179,7 +197,8 @@ export function priceCatalog(data, state, now = new Date()) {
       const row = { ...offer, ...rate, bench, holiday, group: PLANS[offer.plan].group,
         uid: offer.plan + '/' + offer.id, result, score: result?.score ?? null,
         netInput: net('input'), netOutput: net('output'),
-        speed: bench?.seconds && bench.tokens ? bench.tokens / bench.seconds : null };
+        taskMode,estimated:!!bench?.estimated,tokens:taskMode?bench?.tokens:null, speed: taskMode ? bench?.seconds || null :
+          bench?.seconds && bench.tokens ? bench.tokens / bench.seconds : null };
       if (!byKey.has(row.key)) byKey.set(row.key, []);
       byKey.get(row.key).push(row);
       all.push(row);
@@ -202,6 +221,8 @@ export function priceCatalog(data, state, now = new Date()) {
     }
   }
   const usage=state.heavy?priceHeavy(data,byKey,state,PLANS):null;
+  for(const row of all) if(taskMode && row.cost!=null && row.bench?.success>0)
+    row.perSuccess=row.cost/(state.quantity || 1)/row.bench.success;
   return { all, byKey, peak, night, release, usage, nextChange:direct.nextChange, compared:compareModels(byKey,state) };
 }
 
@@ -212,7 +233,7 @@ export const offerOrder = (a,b) => (a.cost ?? Infinity)-(b.cost ?? Infinity) ||
 export function compareModels(byKey, state) {
   const models=new Map();
   for (const [key,offers] of byKey) {
-    const rows=offers.filter(r=>state.plans.includes(r.group)).sort(offerOrder);
+    const rows=offers.filter(r=>r.reported || state.plans.includes(r.group)).sort(offerOrder);
     const best=rows.find(r=>!r.free && r.cost!=null);
     const row=best || rows.find(r=>!r.free) || rows[0] || offers[0];
     models.set(key,{key,row,best,available:rows.length>0,free:rows.find(r=>r.free)});
@@ -226,7 +247,8 @@ const quantize = n => Number(n.toPrecision(11));
 export function dominates(a, b, axes) {
   let strict = false;
   for (const axis of axes) {
-    const diff = (quantize(a[axis]) - quantize(b[axis])) * (axis === 'cost' ? -1 : 1);
+    const lower=axis==='cost' || axis==='tokens' || (axis==='speed' && a.taskMode);
+    const diff = (quantize(a[axis]) - quantize(b[axis])) * (lower ? -1 : 1);
     if (diff < 0) return false;
     strict ||= diff > 0;
   }
@@ -265,7 +287,7 @@ export function selectOffers(catalog, state) {
   const axes = AXES[state.view];
   const pinned=new Set(state.pins || []);
   const only=state.only==='1' && pinned.size;
-  const rows = catalog.all.filter(r => state.plans.includes(r.group) && (!only || pinned.has(r.key)));
+  const rows = catalog.all.filter(r => (r.reported || state.plans.includes(r.group)) && (!only || pinned.has(r.key)));
   const groups = new Map();
   for (const r of rows) {
     if (r.free || (r.fee && !r.allowance && !r.credits && !(r.membership && (state.quantity || state.heavy))) ||
@@ -298,6 +320,7 @@ export function selectOffers(catalog, state) {
 // An independent benchmark can have scores but no matching LiveBench data.
 // Offer another release only when it produces a real chart with these settings.
 export function liveBenchRecovery(data,catalog,state) {
+  if(state.metric==='runs' || METRICS[state.metric].source==='arenaTasks' || (state.unit==='task' && !taskMetric(state.metric))) return;
   const needsSpeed=['space','ability'].includes(state.view);
   if (!needsSpeed && !(state.view==='value' && state.unit==='task')) return;
   const count=chart=>new Set(chart.points.flatMap(p=>p.alternatives.map(r=>r.key))).size;
