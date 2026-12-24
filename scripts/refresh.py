@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 from benchmarks import load_release, release_ids
 from direct import FEEDS, load_direct
 from indices import SERIES, load_index, validate
-from other_plans import command_plans, mimo, openkodo
+from other_plans import command_plans, mimo, openkodo, vercel
 from providers import command_code, number, opencode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +27,8 @@ MIN_OFFERS = {"opencode": {"go": 10, "plus": 10, "oc": 25},
               "command": {"goat": 25, "cc": 30},
               "commandPlans": {"pro":40, "max10":50, "max20":50, "moat":50, "team":50},
               "openkodo": {"klite":4, "kgo":6, "kpro":8, "ok":10},
-              "mimo": {"mlite":2, "mstandard":2, "mpro":3, "mmax":3}}
+              "mimo": {"mlite":2, "mstandard":2, "mpro":3, "mmax":3},
+              "vercel": {"vpass":6, "vplus":6}}
 
 
 def fetch(url, *, binary=False):
@@ -50,7 +51,7 @@ def fetch(url, *, binary=False):
 def check_catalog(name, catalog, prior=None):
     fees, offers = catalog["fees"], catalog["offers"]
     windows = catalog.get("windows")
-    if name != "mimo" and not (windows and 0 < windows[0] <= windows[1] <= 1):
+    if name not in ("mimo", "vercel") and not (windows and 0 < windows[0] <= windows[1] <= 1):
         raise ValueError("Invalid five-hour or weekly limit")
     counts = Counter(o["plan"] for o in offers)
     old = Counter(o["plan"] for o in (prior or {}).get("offers", []))
@@ -66,7 +67,10 @@ def check_catalog(name, catalog, prior=None):
                 for field in ("input", "output", "cache"):
                     number(offer["creditRates"][field], positive=True)
             continue
-        if plan in catalog.get("planWindows", {}):
+        if name == "vercel":
+            if catalog["planWindows"][plan] != ([.2, None] if plan == "vpass" else [None, None]):
+                raise ValueError("Invalid Token Pass limits")
+        elif plan in catalog.get("planWindows", {}):
             five, week = catalog["planWindows"][plan]
             if not 0 < five <= week <= 1:
                 raise ValueError("Invalid plan window")
@@ -146,7 +150,7 @@ def assemble(prior, timestamp, read=fetch):
             part = load_index(name, read_index, today)
         else:
             loaders = {"opencode":opencode, "command":command_code, "commandPlans":command_plans,
-                       "openkodo":openkodo, "mimo":mimo}
+                       "openkodo":openkodo, "mimo":mimo, "vercel":vercel}
             part = loaders[name](read, today)
             check_catalog(name, part, previous)
         return {**part, "checked": timestamp}

@@ -475,10 +475,14 @@ a.inline:hover,.inline:hover{text-decoration:underline}
 .openkodo,.klite,.kgo,.kpro{--route-color:#0584a1}
 [data-theme=dark] :is(.openkodo,.klite,.kgo,.kpro){--route-color:#4bc2e4}
 .plan[aria-pressed=mixed]{background:var(--tint);border-style:dashed;border-color:var(--blue);color:var(--accent)}
+.vercel,.vpass,.vplus{--route-color:var(--ink)}
 .mimo,.mlite,.mstandard,.mpro,.mmax{--route-color:#bf386c}
 [data-theme=dark] :is(.mimo,.mlite,.mstandard,.mpro,.mmax){--route-color:#ff87b4}
-.plan:is([data-plan=command],[data-plan=opencode],[data-plan=openkodo],[data-plan=mimo]){flex:1;max-width:155px}
-@media(max-width:1200px){.plans{gap:6px}.plans .plan{padding-inline:7px;gap:5px;font-size:12px}}
+.plan:is([data-plan=command],[data-plan=opencode],[data-plan=openkodo],[data-plan=mimo],[data-plan=vercel]){flex:1;max-width:155px}
+@media(max-width:1450px){.plans{gap:6px}.plans .plan{padding-inline:7px;gap:5px;font-size:12px}}
+@media(min-width:956px) and (max-width:1099px){
+ .plans .narrow-label{display:inline}.plans .wide-label{display:none}
+}
 .caption.dim .dot-label{fill:var(--muted);font-weight:480;font-size:11.5px}
 .caption.chosen .dot-label{fill:var(--accent)}
 .more-plans{gap:5px}
@@ -537,8 +541,8 @@ a.inline:hover,.inline:hover{text-decoration:underline}
  .bar-track{display:none}
 }
 @media(max-width:955px){
- .plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
- .plans .plan:is([data-plan=command],[data-plan=opencode],[data-plan=openkodo],[data-plan=mimo]){max-width:none;grid-row:2}
+ .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .plans .plan[data-plan]{max-width:none}
  .plans .plan{height:35px}
 }
 @media(max-width:830px){

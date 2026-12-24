@@ -14,6 +14,58 @@ KODO_DOC = "https://openkodo.ai/docs/billing"
 CC_PLANS = {"pro":"Pro", "max10":"Max 10×", "max20":"Max 20×", "team":"Team Pro"}
 MIMO = "https://mimo.mi.com/docs/en-US/price/token-plan"
 MIMO_PLANS = {"mlite":"Lite", "mstandard":"Standard", "mpro":"Pro", "mmax":"Max"}
+VERCEL = "https://vercel.com/docs/ai-gateway/token-pass"
+
+
+def vercel(fetch, today):
+    """Pass-specific USD rates, not the variable Gateway fallback catalog."""
+    doc = fetch(VERCEL + ".md")
+    if not all(s in doc for s in ("flat off-peak list price, 24/7, with no surge pricing",
+                                  "Fixed 5-hour window capped at 20% of your monthly allowance",
+                                  "starting on first request", "No 5-hour windows",
+                                  "Restrict to Token Pass only")):
+        raise ValueError("Unrecognized Token Pass policies")
+
+    def table(header):
+        rows = []
+        for line in doc.splitlines():
+            if not line.startswith("|"):
+                if rows:
+                    break
+                continue
+            cells = [s.strip() for s in line.strip().strip("|").split("|")]
+            if not rows and not (len(cells) == len(header) and
+                                 all(cell.startswith(prefix) for cell, prefix in zip(cells, header))):
+                continue
+            if not cells[0].startswith("-"):
+                rows.append(cells)
+        if len(rows) < 2 or len({r[0] for r in rows}) != len(rows):
+            raise ValueError("Missing or duplicate Token Pass rows")
+        return rows
+
+    plans = ("vpass", "vplus")
+    header, *limits = table(["Model", "Token Pass (", "Token Pass Plus ("])
+    fees = {}
+    for plan, title, cell in zip(plans, ("Token Pass", "Token Pass Plus"), header[1:], strict=True):
+        if not cell.startswith(title + " (") or not cell.endswith(")"):
+            raise ValueError("Unexpected Token Pass tier")
+        fees[plan] = dollars(cell[len(title)+2:-1])
+    caps = {}
+    for group, base, plus in limits:
+        names = group.split(" / ")
+        if group == "DeepSeek V4.1 Flash (including 1017 / 1214)":
+            names = ["DeepSeek V4.1 Flash" + suffix for suffix in ("", " 1017", " 1214")]
+        for name in names:
+            caps[name] = [dollars(s.split(" off-peak (")[0]) for s in (base, plus)]
+    ids = {name: code.strip("`") for name, code in table(["Model", "Model ID"])[1:]}
+    rates = {name: dict(input=dollars(i), cache=dollars(c), output=dollars(o))
+             for name, i, c, o in table(["Model", "Input", "Cached input", "Output"])[1:]}
+    if ids.keys() != rates.keys() or ids.keys() != caps.keys():
+        raise ValueError("Incomplete Token Pass rates or allowances")
+    offers = [basic_offer(plan, code, name.removeprefix("Amazon "), rates[name], cap)
+              for name, code in ids.items() for plan, cap in zip(plans, caps[name], strict=True)]
+    return dict(sources=[VERCEL], fees=fees, offers=offers,
+                planWindows={"vpass": [.2, None], "vplus": [None, None]})
 
 
 def mimo(fetch, today):

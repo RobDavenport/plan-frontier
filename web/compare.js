@@ -10,6 +10,7 @@ export const quick={
   command:{label:'Command Code',narrow:'Command',groups:['goat','pro','max10','max20','moat','team']},
   opencode:{label:'OpenCode',groups:['go','plus']},
   openkodo:{label:'OpenKodo',groups:['klite','kgo','kpro']},
+  vercel:{label:'Vercel',groups:['vpass','vplus']},
   mimo:{label:'Xiaomi MiMo',narrow:'MiMo',groups:['mlite','mstandard','mpro','mmax']},
   direct:{label:'Direct API',groups:['direct']},
   api:{label:'Reseller API',narrow:'Resale API',groups:['api']}

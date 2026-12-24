@@ -103,7 +103,7 @@ export function meter(slots,volumes,rates,overage,limits) {
       const cause=left===available?'month':weekLeft===available?'week':'five';
       first??={cause,elapsed:h+used/demand,worked:i+used/demand};
       blocked[cause]+=extra;
-      if(clock==='credits' || !overage?.[i]) unavailable=clock==='credits'?'Over quota':'Top-up rate unknown';
+      if(limits.hardCap || clock==='credits' || !overage?.[i]) unavailable=limits.hardCap || clock==='credits'?'Over quota':'Top-up rate unknown';
       else overflow+=extra*overage[i];
     }
     covered+=used/rate;
@@ -115,7 +115,7 @@ export function meter(slots,volumes,rates,overage,limits) {
     mostUsed.month+=used;
   }
   const capacity=rounded(pace*slots.length);
-  if(unavailable) return {unavailable,first,capacity};
+  if(unavailable) return {unavailable,first,capacity,covered,blocked,mostUsed};
   return {covered,blocked,first,capacity,overflow:rounded(overflow),used:rounded(mostUsed.month),mostUsed};
 }
 
@@ -123,8 +123,9 @@ function limitsFor(row,source,name) {
   if(row.credits) return {month:row.credits,five:Infinity,week:Infinity,clock:'credits'};
   const month=row.allowance;
   const shares=source.planWindows?.[row.plan] || source.windows;
-  const [five,week]=source.maxCaps?.[row.plan] || shares?.map(f=>f*month) || [];
+  const [five,week]=source.maxCaps?.[row.plan] || shares?.map(f=>f===null?Infinity:f*month) || [];
   if(!month || !five || !week) return;
+  if(row.hardCap) return {month,five,week,hardCap:true,clock:Number.isFinite(five)?'firstFive':'monthly'};
   return {month,five,week,clock:name==='openkodo'?'fixed':name==='opencode'?'monday':'first'};
 }
 

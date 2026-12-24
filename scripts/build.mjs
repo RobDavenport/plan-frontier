@@ -17,7 +17,7 @@ if(!process.env.PLAN_WORKLOAD) {
 if (snapshot.schema !== 1 || !snapshot.bench.releases.length ||
     ['agent','arenaTasks','webdev','epoch','text','screenshot','gamedev','gamecraft','grail','graphics','frontier3d','studio3d']
       .some(k=>!Object.keys(snapshot[k]?.scores || {}).length) ||
-    ['opencode','command','commandPlans','openkodo','mimo'].some(k=>!snapshot[k]?.offers?.length)) {
+    ['opencode','command','commandPlans','openkodo','mimo','vercel'].some(k=>!snapshot[k]?.offers?.length)) {
   throw new Error('Missing or incompatible catalog. Run npm run refresh first.');
 }
 const app = await build({

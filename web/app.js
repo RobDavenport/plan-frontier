@@ -14,7 +14,7 @@ const data = JSON.parse($('#snapshot').textContent);
 if(data.runs.source) Object.assign(METRICS.runs,{title:'Pi · App builds',short:'Pass %',axis:'Build pass rate (%)',
   description:'Measured tokens and elapsed time · 12 frameworks, 5 builds each',link:data.runs.source});
 const latest = data.bench.releases[0].release;
-const providers=[data.opencode,data.command,data.commandPlans,data.openkodo,data.mimo];
+const providers=[data.opencode,data.command,data.commandPlans,data.openkodo,data.mimo,data.vercel];
 const fees=Object.assign({},...providers.map(c=>c.fees));
 const availableKeys=new Set(providers.flatMap(c=>c.offers.map(r=>r.key)));
 for(const key of Object.keys(data.runs?.scores || {})) availableKeys.add(key);
@@ -33,7 +33,7 @@ function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   const state = {...defaults};
   const valid = {metric:Object.keys(METRICS),view:Object.keys(AXES),unit:Object.keys(UNITS),
-    filter:['front','near','all'],period:['auto','peak','off'],table:['picks','catalog','direct'],
+    filter:['front','near','all'],period:['auto','peak','off','fixed'],table:['picks','catalog','direct'],
     release:data.bench.releases.map(d=>d.release)};
   for (const [key,options] of Object.entries(valid)) {
     if (options.includes(h.get(key))) state[key]=h.get(key);
@@ -167,7 +167,9 @@ function settingHelp(reset=false) {
   }
   $('#usage-hint').hidden=heavy;
   settings.period.querySelector('[value=auto]').textContent=heavy?'Scheduled rates':'Current rates';
-  $('#period-hint').textContent=heavy?'Scheduled rates apply peak and off-peak prices hour by hour.':periodHint;
+  $('#period-hint').textContent=settings.period.value==='fixed'?
+    'Excludes time-dependent prices, including peak rates and night discounts. Allowance resets still apply.':
+    heavy?'Scheduled rates apply peak and off-peak prices hour by hour.':periodHint;
   const tasks=!heavy && settings.unit.value==='task';
   const mix=heavy ? settings.basis.value!=='tasks' : settings.unit.value==='mix';
   const preview=$('#usage-preview');
@@ -417,7 +419,8 @@ function update(preserve=false) {
   $('#gesture').textContent=state.view==='space'?'Drag to rotate · Shift-drag to pan':'Select a model for pricing · Scroll to zoom';
   const hasMiMo=selection.rows.some(r=>r.credits);
   const otherWindows=selection.rows.some(r=>r.peak || r.peakOnly!=null);
-  const time=state.period!=='auto'?(catalog.peak?'Peak':'Off-peak')+' rates':
+  const time=state.period==='fixed'?'Fixed rates only':!hasMiMo && !otherWindows?'Fixed rates':
+    state.period!=='auto'?(catalog.peak?'Peak':'Off-peak')+' rates':
     state.heavy?'Scheduled rates':hasMiMo && otherWindows && catalog.night===catalog.peak?'Current rates':
     hasMiMo && !otherWindows?(catalog.night?'Off-peak now':'Standard now'):(catalog.peak?'Peak now':'Off-peak now');
   $('#rate-info').innerHTML=icon('filter',14)+' '+esc(state.heavy?'Heavy usage':state.quantity?number(state.quantity)+' '+quantityLabel(state)+'/mo':'Full allowance')+
@@ -465,13 +468,13 @@ function update(preserve=false) {
     const membership=state.plans.length===1 && state.plans[0]==='moat' && !state.quantity && !state.heavy;
     const paid=selection.rows.filter(r=>!r.free);
     const over=state.heavy?paid.length && paid.every(r=>r.usage?.unavailable==='Over quota'):
-      selection.rows.length && selection.rows.every(r=>r.credits && r.capacity && state.quantity>r.capacity);
+      selection.rows.length && selection.rows.every(r=>(r.credits||r.hardCap) && r.capacity && state.quantity>r.capacity);
     const unavailable=state.heavy && (catalog.usage.missing || (paid.length && paid.every(r=>r.usage?.unavailable)));
     const missingCredits=state.unit==='task' && paid.length && paid.every(r=>r.credits && !r.creditRate);
     empty.innerHTML=missingCredits?'<b>Task token breakdown unavailable</b><span>Credits require separate input, cache read and output counts. Try token pricing.</span><button class="button" id="reset-empty">Compare token rates</button>':
        state.heavy && catalog.usage.missing?'<b>API reference unavailable</b><span>Choose another reference or enter a token volume.</span>'+
        '<button class="button" id="reset-empty">Adjust usage</button>':
-       over?'<b>Monthly quota exceeded</b><span>These plans stop when their credits run out. Try a lower volume or include API prices.</span>'+
+       over?'<b>'+(paid.some(r=>r.hardCap)?'Pass limit exceeded':'Monthly quota exceeded')+'</b><span>Try a lower volume or include API prices.</span>'+
        '<button class="button" id="reset-empty">Adjust usage</button>':
        unavailable?'<b>No price for this workload</b><span>Try a lower volume or include other plans.</span>'+
        '<button class="button" id="reset-empty">Adjust usage</button>':

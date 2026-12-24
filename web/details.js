@@ -9,7 +9,7 @@ export const metricTitle = state => metricFor(state).short;
 export const quantityLabel = state => state.unit === 'task' ? 'tasks' : 'million ' +
   ({mix:'tokens',input:'input tokens',output:'output tokens',cache:'cached input tokens'})[state.unit];
 export const billLabel = state => state.quantity ? 'Monthly bill' : 'Cost per ' + UNITS[state.unit];
-export const sourceName = id => ({opencode:'OpenCode',command:'Command Code',commandPlans:'Command Code plans',openkodo:'OpenKodo',mimo:'Xiaomi MiMo',bench:'LiveBench'})[id] || METRICS[id]?.title;
+export const sourceName = id => ({opencode:'OpenCode',command:'Command Code',commandPlans:'Command Code plans',openkodo:'OpenKodo',mimo:'Xiaomi MiMo',vercel:'Vercel Token Pass',bench:'LiveBench'})[id] || METRICS[id]?.title;
 export const when = date => new Date(date).toLocaleString('en-GB', {
   day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'
 }) + ' UTC';
@@ -31,7 +31,7 @@ export function whyMissing(p, state) {
   if (state.heavy) return p.usage?.unavailable || (p.fee && !p.membership && !p.allowance && !p.credits ? 'Allowance pending' : 'Rate unavailable');
   if (p.membership && !state.quantity) return 'Set monthly usage';
   if (p.membership && !p.rate) return 'Rate unavailable';
-  if (p.credits && state.quantity && p.capacity && state.quantity>p.capacity) return 'Over quota';
+  if ((p.credits || p.hardCap) && state.quantity && p.capacity && state.quantity>p.capacity) return 'Over quota';
   if (p.fee && !p.allowance && !p.credits) return 'Allowance pending';
   if (state.unit==='task' && !p.bench?.task && !p.bench?.usage) return 'Awaiting task data';
   if (state.unit==='task' && p.credits && !p.creditRate) return 'Token breakdown required';
@@ -78,6 +78,8 @@ function heavyLimits(r) {
     fixed:'Five-hour and seven-day blocks start when billing begins.',
     monday:'Five-hour windows start at first use. Weekly caps reset Monday at 00:00 UTC.',
     first:'Five-hour and seven-day windows start at first use.',
+    firstFive:'A fixed five-hour window starts at first use. No weekly cap.',
+    monthly:'Monthly allowance only. No five-hour or weekly cap.',
     credits:'Credits have a hard monthly limit.'
   })[u.limits.clock];
   const first=u.first;
@@ -139,6 +141,7 @@ function heavySchedule(state,month) {
 }
 
 function heavyRates(state) {
+  if(state.period==='fixed') return 'Only routes with fixed rates are included.';
   return state.period==='off' ? 'Fixed off-peak rates apply throughout.' :
     state.period==='peak' ? 'Fixed peak rates apply throughout.' :
     'Scheduled rates use each hour’s peak or off-peak price.';
@@ -184,6 +187,7 @@ function priceExplanation(r,state,month) {
       '<p>Metered at member prices with no included allowance. This assumes an individual membership, without stacking it on another plan.</p>';
   }
   if (r.fee && !r.allowance) return '<strong>Waiting for an allowance</strong><p>There is no verified cap for this plan and model yet.</p>';
+  if (r.hardCap && r.capacity && state.quantity>r.capacity) return '<strong>Over quota</strong><p>This volume exceeds the monthly pass allowance.</p>';
   if (!r.effective) {
     const why = r.bench?.usage?'Missing token counts or required provider rates.':r.bench?.task ? 'Input and output rates changed by different proportions. A task cost would require a token breakdown the benchmark does not provide.' :
       'There is no comparable task cost for this model in the selected release.';
@@ -311,13 +315,16 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
   if (r.training) limitations.push('This route may train on submitted data.');
   if (r.restricted || r.key==='muse-ember-1-1') limitations.push('Regional restrictions may apply.');
   const max=src.maxCaps?.[r.plan];
-  const allowance=!state.heavy && r.allowance ? '<p class="fineprint">If you only use this model, you get up to '+
+  const allowance=r.hardCap?'<p class="fineprint">Shared team allowance: '+cap(r)+' per month if used only for this model. '+
+    (five?cap(r,five)+' per five hours from first use.':'No five-hour cap.')+
+    ' No weekly cap. DeepSeek uses off-peak rates 24/7. Estimates assume a Token Pass-only key. Standard keys can fall back to paid Gateway credits at variable rates.</p>':
+    !state.heavy && r.allowance ? '<p class="fineprint">If you only use this model, you get up to '+
     (max?compact(max[0]):cap(r,five))+' per 5 hours, '+
     (max?compact(max[1]):cap(r,week))+' per week and '+cap(r)+' per month. '+
     (max?'Max has separate standard and premium limits.':'Switching models draws from the same pool.')+'</p>':'';
   const threshold = !state.heavy && r.api && r.effective && r.fee && r.effective<r.api ?
     '<p class="fineprint">Below about <b>'+number(r.fee/r.api)+' '+quantityLabel(state)+'</b> per month the lowest listed API costs less than the subscription fee.</p>':'';
-  const source=({go:0,plus:0,oc:1,goat:0,cc:1,pro:0,max10:1,max20:1,moat:2,team:3,ok:0,klite:1,kgo:1,kpro:1,mlite:0,mstandard:0,mpro:0,mmax:0})[r.plan];
+  const source=({go:0,plus:0,oc:1,goat:0,cc:1,pro:0,max10:1,max20:1,moat:2,team:3,ok:0,klite:1,kgo:1,kpro:1,mlite:0,mstandard:0,mpro:0,mmax:0,vpass:0,vplus:0})[r.plan];
   const exact=r.estimated?arenaEstimate(r,state,data.arenaTasks):state.metric==='runs'?'<p>'+esc(data.runs.benchmark+' · '+data.runs.release.slice(0,8)+' · '+data.runs.harness+' · '+r.bench.effort)+' · '+r.bench.tasks+' attempts. Mean tokens per attempt: '+
     Object.entries(r.bench.usage).map(([key,n])=>key+' '+number(n)).join(', ')+'. Reasoning billed at output rates.'+
     (r.bench.success!=null?' Pass rate: '+coverage(r.bench.success)+'.':'')+
@@ -365,6 +372,7 @@ export function methodology(data, catalog, state) {
     '<p>Xiaomi MiMo uses credits per token. Divide the monthly credits by the credits needed for one workload unit, then divide the monthly fee by that capacity. Its multiplier compares this effective rate with Xiaomi’s direct API for the same mix. We exclude plans whose quota cannot cover the requested volume.</p>'+
     '<p>Using half of one model’s allowance generally leaves half for the others. Command Code Max distinguishes standard and premium limits. Five-hour and weekly caps apply. Prices use standard monthly USD fees before tax and processing charges.</p>'+
     '<p>Best PAYG is the lowest matching metered rate from the model developer, OpenCode, Command Code or OpenKodo. It is the reference for savings, even when an API filter is off. Only the same provider’s reseller API can cover subscription overages.</p>')+
+    '<p>Fixed rates only removes time-dependent routes before comparing prices, top-ups and API references. Vercel Token Pass bills DeepSeek at flat off-peak rates. Token Pass limits each five-hour window to 20% from first use. Plus has only a monthly cap. Both share the allowance across the team. Select “Restrict to Token Pass only” to prevent paid fallback.</p>'+
     '<p>Direct rates shows the model developer’s text prices in USD per million tokens. Each model uses the standard interactive tier for short prompts and the active rate window, including published temporary prices. The model panel lists other verified tiers. Cache writes, storage, batch pricing, priority service and region surcharges are outside the default estimate.</p>'+
     (state.heavy?'<p>Monthly membership prices apply. Team Pro is per seat.</p>':'<p>MOAT has a fee and metered usage. It joins the comparison when you enter a monthly workload. We use the monthly price in the plans table and show its separate annual offer in the details. Team Pro is per seat.</p>')+
     '<p>The default million tokens contain 750,000 uncached input and 250,000 output tokens. This is an example workload. Set your input share and the share of input served from cache in Pricing. The weighted price is the sum of each token fraction times its rate. A missing required rate excludes that route.</p>'+
@@ -390,6 +398,7 @@ export function methodology(data, catalog, state) {
     '<li>'+link(data.commandPlans.sources[0],'Command Code Pro')+' · '+link(data.commandPlans.sources[1],'Max')+' · '+link(data.commandPlans.sources[2],'MOAT')+' · '+link(data.commandPlans.sources[3],'Team Pro')+'<br>'+when(data.commandPlans.checked)+'</li>'+
     '<li>'+link(data.openkodo.sources[1],'OpenKodo billing')+' · '+link(data.openkodo.sources[0],'Plan & wallet rates')+'<br>'+when(data.openkodo.checked)+'</li>'+
     '<li>'+link(data.mimo.sources[0],'Xiaomi MiMo credit plans')+'<br>'+when(data.mimo.checked)+'</li>'+
+    '<li>'+link(data.vercel.sources[0],'Vercel Token Pass pricing and limits')+'<br>'+when(data.vercel.checked)+'</li>'+
     directSources(data).map(([,s])=>'<li>'+link(s.page,s.vendor+' direct API')+'<br>'+when(s.checked)+'</li>').join('')+
     '<li>'+link(scorePath+'table.csv','LiveBench scores')+' · '+link(scorePath+'cost.csv','Task costs')+
     (Object.values(release.scores).some(r=>r.seconds)?' · '+link(scorePath+'llm_time.csv','Inference time'):'')+

@@ -398,6 +398,35 @@ test('heavy catalog uses the requested workload and ranks effective mixed prices
   assert.ok(points.every(r=>!r.usage?.unavailable));
 });
 
+test('fixed rates exclude variable subscriptions, API references, direct tiers and night credits',()=>{
+  const variable={...api,peak:2};
+  const data={...fake,opencode:{...fake.opencode,offers:[go,variable]},
+    directDeepSeek:{vendor:'DeepSeek',rates:{m:{model:'M',tiers:[{...api,peakOnly:false},{...api,peakOnly:true}]}}},
+    mimo:{fees:{mlite:5},offPeakFactor:.8,offers:[{...api,plan:'mlite',credits:20,creditRates:api}]},
+    vercel:{fees:{vpass:5},offers:[{...go,plan:'vpass',peak:undefined,allowance:50}]}};
+  const catalog=priceCatalog(data,{...settings,period:'fixed'});
+  assert.deepEqual(catalog.all.map(r=>r.plan),['vpass']);
+  assert.equal(catalog.all[0].api,null);
+});
+
+test('Token Pass uses flat rates with a first-use five-hour limit, Plus has only a monthly cap',()=>{
+  const vercel={fees:{vpass:5,vplus:20},planWindows:{vpass:[.2,null],vplus:[null,null]},
+    offers:['vpass','vplus'].map((plan,i)=>({...api,output:1,plan,allowance:50*(1+i)}))};
+  const rows=opts=>priceCatalog({...fake,vercel},{...settings,unit:'output',...opts}).all.filter(r=>r.hardCap);
+  for(const period of ['peak','off','auto','fixed']) {
+    assert.deepEqual(rows({period}).map(r=>r.cost),[.1,.2]);
+    assert.deepEqual(rows({period,quantity:51}).map(r=>r.cost),[null,20]);
+  }
+  const heavy={...defaultUsage(),start:'2026-02-02',basis:'tokens',hours:5,days:1,spend:11,every:0};
+  const [pass,plus]=rows({heavy,input:1,cached:0});
+  assert.equal(pass.usage.first.cause,'five');
+  assert.equal(pass.cost,null);
+  assert.equal(pass.usage.limits.week,Infinity);
+  assert.equal(plus.usage.limits.five,Infinity);
+  assert.equal(plus.bill,20);
+  assert.equal(rows({heavy:{...heavy,spend:26},input:1,cached:0})[1].usage.first.cause,'month');
+});
+
 test('every bundled projection has a valid frontier for its available metrics',()=>{
   const data=JSON.parse(readFileSync(new URL('../data/catalog.json',import.meta.url)));
   const all=priceCatalog(data,{...settings,unit:'mix',quantity:100}).all;

@@ -38,8 +38,8 @@ test('shows actual, labelled frontier choices before any interaction',async ({pa
 });
 
 test('plans recompute the line and keep filter state through reload',async ({page})=>{
-  const providers=await page.locator('#plans [data-plan]').evaluateAll(nodes=>nodes.slice(1,5).map(n=>n.dataset.plan));
-  expect(providers).toEqual(['command','opencode','openkodo','mimo']);
+  const providers=await page.locator('#plans [data-plan]').evaluateAll(nodes=>nodes.slice(1,6).map(n=>n.dataset.plan));
+  expect(providers).toEqual(['command','opencode','openkodo','vercel','mimo']);
   await page.locator('[data-plan=opencode]').click();
   await selected(page,'[data-plan=opencode]');
   await expect(page.locator('.main-dot:not(.go,.plus)')).toHaveCount(0);
@@ -676,6 +676,28 @@ test('game filters work on narrow phones and keep their keyboard focus',async({p
   await expect(page).not.toHaveURL(/part=/);
 });
 
+test('Vercel passes and fixed-rate comparisons survive sharing and expose cap rules',async({page})=>{
+  await page.locator('[data-plan=vercel]').click();
+  await page.locator('#benchmark-button').click();
+  await page.locator('[data-metric=arenaPlans]').click();
+  await page.locator('#pricing-button').click();
+  await page.locator('[name=period]').selectOption('fixed');
+  await page.locator('#settings [type=submit]').click();
+  await page.reload();
+  await selected(page,'[data-plan=vercel]');
+  await expect(page.locator('#rate-info')).toContainText('Fixed rates only');
+  await expect(page.locator('.main-dot.vpass').first()).toBeVisible();
+  await page.locator('#prices tbody .model-name').first().click();
+  await expect(page.locator('#model-body')).toContainText('Token Pass-only key');
+  await expect(page.locator('#model-body a[href*="/ai-gateway/token-pass"]').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('#more-plans').click();
+  await page.locator('[data-only-plan=vplus]').click();
+  await page.locator('#prices tbody .model-name').first().click();
+  await expect(page.locator('#model-body')).toContainText('No five-hour cap');
+  await expect(page.locator('#model-body')).not.toContainText(/NaN|undefined/);
+});
+
 test('MiMo plans use credits with their own cap, source and separate direct rates',async({page})=>{
   await page.locator('[data-plan=mimo]').click();
   await expect(page.locator('#empty')).toContainText('Task token breakdown unavailable');
@@ -743,7 +765,7 @@ test('narrow and wide layouts have no horizontal overflow or overlapping caption
     });
     const buttons=await page.locator('#plans .plan').evaluateAll(items=>items.map(b=>[b.clientWidth,b.scrollWidth]));
     expect(buttons.every(([w,s])=>s<=w+1),'plan controls at '+width).toBe(true);
-    const widths=buttons.slice(1,5).map(([w])=>w);
+    const widths=buttons.slice(1,6).map(([w])=>w);
     expect(Math.max(...widths)-Math.min(...widths),'provider widths at '+width).toBeLessThanOrEqual(1);
     expect(metrics,'width '+width).toEqual({wide:false,cross:false,cropped:[]});
     await page.locator('[data-table=catalog]').click();

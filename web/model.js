@@ -22,6 +22,8 @@ export const PLANS = {
   mstandard: {title:'Xiaomi MiMo Standard', short:'MiMo Standard', source:'mimo', group:'mstandard'},
   mpro: {title:'Xiaomi MiMo Pro', short:'MiMo Pro', source:'mimo', group:'mpro'},
   mmax: {title:'Xiaomi MiMo Max', short:'MiMo Max', source:'mimo', group:'mmax'},
+  vpass:{title:'Vercel Token Pass', short:'Token Pass', source:'vercel', group:'vpass', hardCap:true},
+  vplus:{title:'Vercel Token Pass Plus', short:'Pass Plus', source:'vercel', group:'vplus', hardCap:true},
   ok: { title: 'OpenKodo Wallet', short: 'Kodo Wallet', source: 'openkodo', group: 'api' },
   oc:   { title: 'OpenCode API', short: 'OpenCode API', source: 'opencode', group: 'api' },
   cc:   { title: 'Command Code API', short: 'Command Code API', source: 'command', group: 'api' },
@@ -114,7 +116,7 @@ export function offerPrice(offer, bench, fee, unit, peak, mix={}) {
 export function monthly(row, quantity, apiRate) {
   if (row.membership) return row.rate ? row.fee + row.rate * quantity : null;
   if (!row.effective) return null;
-  if (row.credits) return quantity<=row.capacity ? row.fee : null;
+  if (row.credits || row.hardCap) return quantity<=row.capacity ? row.fee : null;
   if (!row.fee) return quantity * row.rate;
   // If the requested workload exceeds the cap, assume top-ups only through
   // this provider, at its separately published PAYG rate for the very same model.
@@ -174,7 +176,7 @@ export function priceCatalog(data, state, now = new Date()) {
     return {release,all,byKey,compared:compareModels(byKey,state),nextChange:Infinity};
   }
   const all = [], byKey = new Map();
-  const providers=[data.opencode, data.command, data.commandPlans, data.openkodo,data.mimo].filter(Boolean);
+  const providers=[data.opencode, data.command, data.commandPlans, data.openkodo,data.mimo,data.vercel].filter(Boolean);
   const night=state.period==='auto'?mimoOffPeak(now):!peak;
   const direct=directCatalog(data,providers,state,peak,now);
   for (const catalog of [...providers,direct]) {
@@ -183,6 +185,9 @@ export function priceCatalog(data, state, now = new Date()) {
       ...base,key,id:base.id+'/'+key,name:runs.scores[key].estimated?runs.scores[key].model:base.name+' ('+runs.scores[key].effort+')'
     }))):catalog.offers;
     for(const offer of offers) {
+      // Exclude variable routes before finding PAYG references or pricing overflow.
+      if(state.period==='fixed' && (offer.peak>1 || (offer.credits && catalog.offPeakFactor!==1) ||
+        offer.tiers?.some(t=>t.peakOnly!=null || (t.until && Date.parse(t.until)>now.getTime())))) continue;
       const key=offer.key;
       const holiday=offer.holiday || dayOff;
       const bench = runs ? runs.scores[key] :
@@ -194,7 +199,7 @@ export function priceCatalog(data, state, now = new Date()) {
       const divisor = offer.membership ? 1 : rate.multiplier;
       const net = key => offer.credits ? offer.creditRates[key]*rate.factor*fee/offer.credits :
         offer.free ? 0 : divisor ? offer[key]*rate.factor/divisor : null;
-      const row = { ...offer, ...rate, bench, holiday, group: PLANS[offer.plan].group,
+      const row = { ...offer, ...rate, bench, holiday, group: PLANS[offer.plan].group, hardCap:PLANS[offer.plan].hardCap,
         uid: offer.plan + '/' + offer.id, result, score: result?.score ?? null,
         netInput: net('input'), netOutput: net('output'),
         taskMode,estimated:!!bench?.estimated,tokens:taskMode?bench?.tokens:null, speed: taskMode ? bench?.seconds || null :

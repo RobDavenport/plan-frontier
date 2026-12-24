@@ -36,6 +36,29 @@ def next_page(**payload):
 
 
 class Providers(unittest.TestCase):
+    def test_token_pass_uses_flat_allowance_and_separate_snapshots(self):
+        doc = """Fixed 5-hour window capped at 20% of your monthly allowance starting on first request
+No 5-hour windows. Restrict to Token Pass only. flat off-peak list price, 24/7, with no surge pricing
+
+| Model | Token Pass ($5/month) | Token Pass Plus ($20/month) |
+| --- | --- | --- |
+| DeepSeek V4.1 Flash (including 1017 / 1214) | $50 off-peak ($100 at on-peak rates) | $100 off-peak ($200 at on-peak rates) |
+| Kimi K3 / Kimi K3.1 Pro | $25 | $50 |
+"""
+        models = ["DeepSeek V4.1 Flash"+s for s in ("", " 1017", " 1214")] + ["Kimi K3", "Kimi K3.1 Pro"]
+        doc += "\n| Model | Model ID |\n" + "".join(f"| {name} | `test/model-{i}` |\n" for i,name in enumerate(models))
+        doc += "\n| Model | Input | Cached input | Output |\n" + "".join(
+            f"| {name} | $0.15 | $0.003 | $0.60 |\n" for name in models)
+        result = more.vercel(lambda _:doc,T)
+        self.assertEqual(result["fees"], {"vpass":5, "vplus":20})
+        self.assertEqual(len(result["offers"]), 10)
+        rows = [r for r in result["offers"] if r["key"] == "deepseek-v-4-1-flash-1214"]
+        self.assertEqual([(r["allowance"],r["cache"]) for r in rows], [(50,.003),(100,.003)])
+        for invalid in (doc.replace("20%", "10%"), doc.replace("no surge pricing","surge pricing"),
+                        doc.replace("Kimi K3 / ", ""), doc.replace("$0.003","unknown")):
+            with self.assertRaises(ValueError):
+                more.vercel(lambda _:invalid,T)
+
     def test_mimo_monthly_dollars_credit_quota_and_high_speed_access(self):
         doc = """All plans support mimo-v2.6-pro and mimo-v2.6-flash.
 Pro and Max also support mimo-v2.6-pro-ultraspeed. The system will suspend the service.
@@ -293,6 +316,7 @@ class Scores(unittest.TestCase):
                 patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
                 patch("refresh.mimo",return_value=prior["mimo"]), \
+                patch("refresh.vercel",return_value=prior["vercel"]), \
                 patch("refresh.benchmarks",return_value=prior["bench"]), \
                 patch("refresh.load_direct",side_effect=lambda name, *_: prior[name]), \
                 patch("refresh.load_index",side_effect=lambda name, *_: prior[name]):
@@ -314,6 +338,7 @@ class Scores(unittest.TestCase):
                 patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
                 patch("refresh.mimo",return_value=prior["mimo"]), \
+                patch("refresh.vercel",return_value=prior["vercel"]), \
                 patch("refresh.benchmarks",return_value={"releases":[{"scores":{}}]}), \
                 patch("refresh.load_direct",side_effect=lambda name, *_: prior[name]), \
                 patch("refresh.load_index",side_effect=lambda name, *_: prior[name]), patch("sys.stderr"):

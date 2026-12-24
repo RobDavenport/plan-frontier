@@ -2,7 +2,7 @@
 
 [Open Plan Frontier](https://robdavenport.github.io/plan-frontier/) · [Direct API list prices](https://robdavenport.github.io/plan-frontier/#table=direct) · [Try Text Arena](https://robdavenport.github.io/plan-frontier/#metric=text) · [Download the latest snapshot](https://robdavenport.github.io/plan-frontier/data.json) · [Check refresh runs](https://github.com/RobDavenport/plan-frontier/actions/workflows/pages.yml)
 
-Which model buys the most capability on **OpenCode**, **Command Code**, **OpenKodo**, **Xiaomi MiMo** or **pay as you go**? Plan Frontier compares the price you can achieve with a subscription against metered prices for the same models. The page runs locally in the browser. No sign-in, keys, analytics or live requests to inference providers.
+Which model buys the most capability on **OpenCode**, **Command Code**, **OpenKodo**, **Vercel Token Pass**, **Xiaomi MiMo** or **pay as you go**? Plan Frontier compares the price you can achieve with a subscription against metered prices for the same models. The page runs locally in the browser. No sign-in, keys, analytics or live requests to inference providers.
 
 [Compare MiniMax M4, SubQ Savant 1.5 and Kimi K3.1 Pro](https://robdavenport.github.io/plan-frontier/#pins=minimax-m-4,subq-savant-1-5,kimi-k-3-1-pro) · [Show the frontier alone](https://robdavenport.github.io/plan-frontier/#filter=front)
 
@@ -17,6 +17,8 @@ Which model buys the most capability on **OpenCode**, **Command Code**, **OpenKo
 7. In [3D](https://robdavenport.github.io/plan-frontier/#view=space), the arrows point toward lower cost, higher score and shorter time (higher throughput in token views). Choose a highlight at the top to trace a model to all three axes. Hover, focus or tap a dot for its values. Each locked view recalculates the frontier for its two metrics.
 
 Use the mouse wheel, pinch or + and − to zoom. Drag to pan a zoomed chart or rotate 3D. Shift-drag pans in 3D. The arrow keys move the chart, 0 resets it, Enter opens a focused point and / opens model search.
+
+Choose **Pricing → Time-based prices → [Fixed rates only](https://robdavenport.github.io/plan-frontier/#metric=arenaPlans&period=fixed)** to exclude peak pricing, night discounts and active temporary direct prices from the frontier, API references and overage calculations. Allowance windows still apply.
 
 ## Heavy usage
 
@@ -33,6 +35,7 @@ The monthly bill includes the plan fee and same-provider top-ups beyond the five
 - [Command Code](https://commandcode.ai/docs/resources/usage-limits) starts five-hour and seven-day windows at first use. [Max](https://commandcode.ai/docs/plans/max) has absolute dollar caps within these windows. See the [pricing calculator](https://commandcode.ai/docs/resources/pricing-limits) for model allowances and rates.
 - [OpenCode](https://opencode.ai/docs/console/go/) starts the five-hour window at first use and resets the week on Monday at 00:00 UTC.
 - [OpenKodo](https://openkodo.ai/docs/billing) anchors both windows to the billing start.
+- [Vercel Token Pass](https://vercel.com/docs/ai-gateway/token-pass) uses a team-wide monthly pool. The $5 pass caps each five-hour window at 20% starting at first use. The $20 Plus pass has only a monthly cap. Both use flat DeepSeek off-peak rates around the clock. The calculator assumes **Restrict to Token Pass only**. Standard credentials can fall back to paid AI Gateway credits at the serving provider’s rates. Pass prices and allowances refresh from the [official tables](https://vercel.com/docs/ai-gateway/token-pass.md).
 - [Xiaomi MiMo](https://mimo.mi.com/docs/en-US/price/token-plan) stops at the monthly credit limit. A route has no price estimate if it cannot cover the workload or a required rate is unknown.
 
 ## How prices work
