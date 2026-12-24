@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked": "2026-12-23T20:00:00Z",
+  "checked": "2026-12-24T00:29:49Z",
   "stale": [],
   "opencode": {
     "fees": {
@@ -1655,34 +1655,46 @@
       },
       {
         "plan": "go",
-        "id": "subq-savant-1.4-free",
-        "name": "SubQ Savant 1.4 Free",
-        "key": "subq-savant-1-4-free",
-        "input": 0,
-        "output": 0,
-        "cache": 0,
-        "free": true,
+        "id": "subq-savant-1.4",
+        "name": "SubQ Savant 1.4",
+        "key": "subq-savant-1-4",
+        "input": 0.1,
+        "output": 0.5,
+        "cache": 0.01,
+        "allowance": 30,
         "restricted": true
       },
       {
-        "plan": "oc",
-        "id": "subq-savant-1.4-free",
-        "name": "SubQ Savant 1.4 Free",
-        "key": "subq-savant-1-4-free",
-        "input": 0,
-        "output": 0,
-        "cache": 0,
-        "free": true
+        "plan": "plus",
+        "id": "subq-savant-1.4",
+        "name": "SubQ Savant 1.4",
+        "key": "subq-savant-1-4",
+        "input": 0.1,
+        "output": 0.5,
+        "cache": 0.01,
+        "allowance": 120,
+        "restricted": true
+      },
+      {
+        "plan": "go",
+        "id": "subq-savant-1.5",
+        "name": "SubQ Savant 1.5",
+        "key": "subq-savant-1-5",
+        "input": 0.1,
+        "output": 0.5,
+        "cache": 0.01,
+        "allowance": 30,
+        "restricted": true
       },
       {
         "plan": "plus",
-        "id": "subq-savant-1.4-free",
-        "name": "SubQ Savant 1.4 Free",
-        "key": "subq-savant-1-4-free",
-        "input": 0,
-        "output": 0,
-        "cache": 0,
-        "free": true,
+        "id": "subq-savant-1.5",
+        "name": "SubQ Savant 1.5",
+        "key": "subq-savant-1-5",
+        "input": 0.1,
+        "output": 0.5,
+        "cache": 0.01,
+        "allowance": 120,
         "restricted": true
       }
     ],
@@ -1691,7 +1703,7 @@
       "https://opencode.ai/inference/v1/models",
       "https://opencode.ai/docs/console/go/"
     ],
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "command": {
     "fees": {
@@ -1941,8 +1953,8 @@
       {
         "plan": "cc",
         "id": "deepseek/deepseek-v4.1-flash-fast",
-        "name": "DeepSeek V4.1 Flash Fast",
-        "key": "deepseek-v-4-1-flash-fast",
+        "name": "DeepSeek V4.1 Flash Fast 1214",
+        "key": "deepseek-v-4-1-flash-fast-1214",
         "input": 0.16,
         "output": 0.58,
         "cache": 0.016,
@@ -1951,8 +1963,8 @@
       {
         "plan": "goat",
         "id": "deepseek/deepseek-v4.1-flash-fast",
-        "name": "DeepSeek V4.1 Flash Fast",
-        "key": "deepseek-v-4-1-flash-fast",
+        "name": "DeepSeek V4.1 Flash Fast 1214",
+        "key": "deepseek-v-4-1-flash-fast-1214",
         "input": 0.16,
         "output": 0.58,
         "cache": 0.016,
@@ -3715,7 +3727,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "commandPlans": {
     "fees": {
@@ -4603,28 +4615,6 @@
         "peak": 2.0
       },
       {
-        "plan": "max10",
-        "id": "deepseek/deepseek-v4.1-flash-fast",
-        "name": "DeepSeek V4.1 Flash Fast",
-        "key": "deepseek-v-4-1-flash-fast",
-        "input": 0.16,
-        "output": 0.58,
-        "cache": 0.016,
-        "allowance": 150.0,
-        "peak": 2.0
-      },
-      {
-        "plan": "max20",
-        "id": "deepseek/deepseek-v4.1-flash-fast",
-        "name": "DeepSeek V4.1 Flash Fast",
-        "key": "deepseek-v-4-1-flash-fast",
-        "input": 0.16,
-        "output": 0.58,
-        "cache": 0.016,
-        "allowance": 300.0,
-        "peak": 2.0
-      },
-      {
         "plan": "moat",
         "id": "deepseek/deepseek-v4.1-flash-fast",
         "name": "DeepSeek V4.1 Flash Fast",
@@ -4636,10 +4626,32 @@
         "peak": 2.0
       },
       {
+        "plan": "max10",
+        "id": "deepseek/deepseek-v4.1-flash-fast",
+        "name": "DeepSeek V4.1 Flash Fast 1214",
+        "key": "deepseek-v-4-1-flash-fast-1214",
+        "input": 0.16,
+        "output": 0.58,
+        "cache": 0.016,
+        "allowance": 150.0,
+        "peak": 2.0
+      },
+      {
+        "plan": "max20",
+        "id": "deepseek/deepseek-v4.1-flash-fast",
+        "name": "DeepSeek V4.1 Flash Fast 1214",
+        "key": "deepseek-v-4-1-flash-fast-1214",
+        "input": 0.16,
+        "output": 0.58,
+        "cache": 0.016,
+        "allowance": 300.0,
+        "peak": 2.0
+      },
+      {
         "plan": "pro",
         "id": "deepseek/deepseek-v4.1-flash-fast",
-        "name": "DeepSeek V4.1 Flash Fast",
-        "key": "deepseek-v-4-1-flash-fast",
+        "name": "DeepSeek V4.1 Flash Fast 1214",
+        "key": "deepseek-v-4-1-flash-fast-1214",
         "input": 0.16,
         "output": 0.58,
         "cache": 0.016,
@@ -4649,8 +4661,8 @@
       {
         "plan": "team",
         "id": "deepseek/deepseek-v4.1-flash-fast",
-        "name": "DeepSeek V4.1 Flash Fast",
-        "key": "deepseek-v-4-1-flash-fast",
+        "name": "DeepSeek V4.1 Flash Fast 1214",
+        "key": "deepseek-v-4-1-flash-fast-1214",
         "input": 0.16,
         "output": 0.58,
         "cache": 0.016,
@@ -9820,7 +9832,7 @@
       "https://commandcode.ai/docs/resources/pricing-limits",
       "https://commandcode.ai/docs/resources/usage-limits"
     ],
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "openkodo": {
     "fees": {
@@ -10630,7 +10642,7 @@
       "https://openkodo.ai/docs/billing",
       "https://openkodo.ai/pricing"
     ],
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "mimo": {
     "fees": {
@@ -10765,7 +10777,7 @@
     "sources": [
       "https://mimo.mi.com/docs/en-US/price/token-plan"
     ],
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "bench": {
     "releases": [
@@ -12600,7 +12612,7 @@
       }
     ],
     "credit": "LiveBench, LiveBench 2.0 (CC BY 4.0)",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "agent": {
     "scores": {
@@ -12975,7 +12987,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/agent_capability",
     "category": "code",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "webdev": {
     "scores": {
@@ -13500,7 +13512,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/webdev",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "screenshot": {
     "scores": {
@@ -13779,7 +13791,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/webdev",
     "category": "image_to_webdev",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "text": {
     "scores": {
@@ -14244,7 +14256,7 @@
     "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/main/text_style_control",
     "category": "overall",
     "credit": "Arena, Leaderboard Dataset (CC BY 4.0)",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "epoch": {
     "scores": {
@@ -14795,7 +14807,7 @@
     },
     "source": "https://epoch.ai/data/eci_scores.csv",
     "credit": "Epoch AI, Epoch Capabilities Index (CC BY)",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "gamedev": {
     "scores": {
@@ -14900,7 +14912,7 @@
     },
     "source": "https://raw.githubusercontent.com/waynchi/gamedevbench/main/results/leaderboard.csv",
     "credit": "Wayne Chi et al., GameDevBench results (Apache-2.0)",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "gamecraft": {
     "scores": {
@@ -15076,7 +15088,7 @@
     },
     "source": "https://raw.githubusercontent.com/FreedomIntelligence/gamecraft-bench/main/README.md",
     "credit": "FreedomIntelligence, GameCraft-Bench results (Apache-2.0)",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "frontier3d": {
     "scores": {
@@ -15183,7 +15195,7 @@
     },
     "source": "https://lab.einsia.ai/frontier3dbench/",
     "credit": "Lin et al., Frontier3DBench, 145-task leaderboard",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "studio3d": {
     "scores": {
@@ -15229,7 +15241,7 @@
     "repeats": 2,
     "source": "https://huggingface.co/datasets/rubenrekhi/studio3d-bench/blob/main/runs/2026-11/README.md",
     "credit": "Ruben Rekhi, studio3d (CC BY 4.0), reward × 100",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "grail": {
     "scores": {
@@ -15261,7 +15273,7 @@
     "source": "https://www.copulalab.com/blog/gpt-6-3-astra-on-grail-small-bench",
     "published": "2026-12-19",
     "credit": "Copula Lab, GRAIL-small, Three.js mean from Table 6A",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "graphics": {
     "scores": {
@@ -15318,7 +15330,7 @@
     "source": "https://www.copulalab.com/blog/gpt-6-3-astra-on-grail-small-bench",
     "published": "2026-12-19",
     "credit": "Copula Lab, GRAIL-small Table 2B, completed-run means × 100",
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directAlibaba": {
     "vendor": "Alibaba Cloud",
@@ -15491,7 +15503,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directAmazon": {
     "vendor": "Amazon",
@@ -15521,7 +15533,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directAnthropic": {
     "vendor": "Anthropic",
@@ -15793,7 +15805,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directDeepSeek": {
     "vendor": "DeepSeek",
@@ -15842,7 +15854,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directGoogle": {
     "vendor": "Google",
@@ -15973,7 +15985,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directMeta": {
     "vendor": "Meta",
@@ -16052,7 +16064,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directMiniMax": {
     "vendor": "MiniMax",
@@ -16104,7 +16116,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directMistral": {
     "vendor": "Mistral",
@@ -16144,7 +16156,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directMoonshot": {
     "vendor": "Moonshot AI",
@@ -16199,7 +16211,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directOpenAI": {
     "vendor": "OpenAI",
@@ -16949,7 +16961,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directSubQ": {
     "vendor": "SubQ",
@@ -16996,7 +17008,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directTinker": {
     "vendor": "Thinking Machines",
@@ -17037,7 +17049,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directGrok": {
     "vendor": "Grok",
@@ -17112,7 +17124,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directXiaomi": {
     "vendor": "Xiaomi",
@@ -17155,7 +17167,7 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   },
   "directZai": {
     "vendor": "Z.ai",
@@ -17258,6 +17270,6 @@
         ]
       }
     },
-    "checked": "2026-12-23T20:00:00Z"
+    "checked": "2026-12-24T00:29:49Z"
   }
 }
