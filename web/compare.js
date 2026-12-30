@@ -8,8 +8,10 @@ const fee=n=>n ? '$'+n.toLocaleString('en-US',{minimumFractionDigits:Number.isIn
 // price, chart position, and whether the publisher has a referral program.
 export const quick={
   command:{label:'Command Code',narrow:'Command',groups:['goat','pro','max10','max20','moat','team']},
+  nexus:{label:'Fireworks Nexus',narrow:'Nexus',groups:['npro','nmax','nultra','nteam']},
   opencode:{label:'OpenCode',groups:['go','plus']},
-  openkodo:{label:'OpenKodo',groups:['klite','kgo','kpro']},
+  openkodo:{label:'OpenKodo',groups:['klite','kpro']},
+  routerplus:{label:'RouterPlus',groups:['rpass','rplus','rmax']},
   vercel:{label:'Vercel',groups:['vpass','vplus']},
   mimo:{label:'Xiaomi MiMo',narrow:'MiMo',groups:['mlite','mstandard','mpro','mmax']},
   direct:{label:'Direct API',groups:['direct']},

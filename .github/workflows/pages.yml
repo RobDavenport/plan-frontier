@@ -63,8 +63,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # A stale source should alert maintainers without blocking persistence
+  # of the other sources that were just verified and deployed.
+  report-stale:
+    needs: [check, deploy]
+    if: needs.check.outputs.stale != ''
+    runs-on: ubuntu-latest
+    steps:
       - name: Report sources still serving their last valid data
-        if: needs.check.outputs.stale != ''
         env:
           SOURCES: ${{ needs.check.outputs.stale }}
         run: |
@@ -88,7 +95,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n github-pages -D "$RUNNER_TEMP/release"
-          tar -xOf "$RUNNER_TEMP/release/artifact.tar" ./data.json > data/catalog.json
+          tar -xOf "$RUNNER_TEMP/release/artifact.tar" ./data.json > "$RUNNER_TEMP/release/data.json"
+          python - "$RUNNER_TEMP/release/data.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          data = json.loads(Path(sys.argv[1]).read_text("utf-8"))
+          data.pop("runs", None)
+          Path("data/catalog.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
+          PY
           git add -- data/catalog.json
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'

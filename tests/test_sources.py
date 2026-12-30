@@ -12,6 +12,7 @@ import indices as ix
 import other_plans as more
 import providers as p
 import refresh
+import passes
 
 T = "2026-12-22"
 MODEL = {"name": "Tester 2.1", "id": "t/tester-2.1", "type": "chat",
@@ -81,31 +82,62 @@ UTC 16:00–24:00, the consumption coefficient is 0.8x.
         with self.assertRaises(ValueError):
             more.mimo(lambda _:doc.replace("16:00","17:00"),T)
 
+    def test_nexus_matches_only_eligible_standard_rates(self):
+        docs = {
+            passes.NEXUS+".md": "Included open model usage, 5-hour session limit\n"
+                "| Team | $10 per seat per month | $50 per seat per month |",
+            passes.MODELS+".md": "### Current models\n| GLM-5.3 | `glm-5p3` | alias |",
+            passes.FIREWORKS: "<table><tr><th>Model</th><th>Tier</th><th>Input</th>"
+                "<th>Cached input</th><th>Output</th></tr>" +
+                "".join(f"<tr><td>{name}</td><td>{tier}</td><td>$1</td><td>$0.1</td><td>$3</td></tr>"
+                        for name,tier in [("GLM 5.3","Standard"),("Other","Standard"),("GLM 5.3","Flex")])
+                + "</table>"
+        }
+        catalog=passes.nexus(docs.__getitem__,T)
+        row,=catalog["offers"]
+        self.assertEqual(catalog["fees"],{"nteam":10})
+        self.assertEqual((row["id"],row["allowance"],row["cache"]),("glm-5p3",50,.1))
+
+    def test_routerplus_pass_separates_prepaid_and_ignores_comparison_prices(self):
+        doc="""DeepSeek V4.1 Flash 1214 deepseek/deepseek-v4.1-flash-1214
+        No 5-hour or weekly limit. Usage at peak list price at every hour. Join the waitlist
+        Vercel Token Pass $100 RouterPlus Pass Max <b>$50</b> a month Usage a month
+        $1,500 of DeepSeek usage at its peak price
+        Input $0.30 per 1M 130M Cached input $0.006 per 1M 100M Output $1.20 per 1M
+        prepaid credit, at $0.04 input, $0.0008 cached input and $0.16 output per 1M"""
+        catalog=passes.routerplus(lambda _:doc,T)
+        api,plan=catalog["offers"]
+        self.assertTrue(catalog["paused"])
+        self.assertEqual(catalog["fees"],{"rmax":50})
+        self.assertEqual((plan["allowance"],plan["output"],api["output"]),(1500,1.2,.16))
+        with self.assertRaises(ValueError):
+            passes.routerplus(lambda _:doc.replace("peak list","off-peak"),T)
+
     def test_openkodo_uses_micros_specific_eligibility_and_distinct_peak_prices(self):
         plans=[dict(code=code,currency="USD",price_cents=fee,included_credits_micros=100_000_000,
                     credits_per_5h_micros=15_000_000,credits_per_week_micros=30_000_000,
-                    is_active=True,coming_soon=False) for code,fee in [("lite",499),("go",990),("pro",1990)]]
+                    is_active=True,coming_soon=False) for code,fee in [("lite",490),("pro",1990)]]
         model=dict(code="m",name="M",kind="chat",is_active=True,coming_soon=False,
                    wallet_only=False,high_rate_threshold_tokens=0,input_price_micros_per_mtok=300000,
                    output_price_micros_per_mtok=1200000,cached_input_price_micros_per_mtok=6000,
                    offpeak_input_price_micros_per_mtok=150000,offpeak_output_price_micros_per_mtok=600000,
                    offpeak_cached_input_price_micros_per_mtok=3000)
         source=dict(allowances_enforced=True,plans=plans,model_allowances={
-            "lite":{},"go":{"m":40_000_000},"pro":{"m":80_000_000,"restricted":10_000_000}},
+            "lite":{},"pro":{"m":80_000_000,"restricted":10_000_000}},
             models=[model,{**model,"code":"restricted","wallet_only":True},
                     {**model,"code":"promo","free_until":"2027-02-01T00:00:00Z"}])
         catalog=more.parse_kodo(source,T,[])
         offers={(r["plan"],r["id"]):r for r in catalog["offers"]}
-        self.assertEqual(catalog["fees"]["kgo"],9.9)
-        self.assertEqual(offers["kgo","m"]["allowance"],40)
+        self.assertEqual(catalog["fees"],{"klite":4.9,"kpro":19.9})
+        self.assertEqual(offers["kpro","m"]["allowance"],80)
         self.assertEqual(offers["ok","m"]["input"],.15)
-        self.assertEqual(offers["ok","m"]["peak"],2)
+        self.assertEqual(offers["ok","m"]["peakRates"]["input"],.3)
         self.assertNotIn(("klite","m"),offers)
         self.assertNotIn(("kpro","restricted"),offers)
         self.assertTrue(offers["klite","promo"]["free"])
         self.assertEqual(catalog["planWindows"]["kpro"],[.15,.30])
-        with self.assertRaisesRegex(ValueError,"Inconsistent"):
-            more.kodo_rates({**model,"offpeak_input_price_micros_per_mtok":120000})
+        off,peak=more.kodo_rates({**model,"offpeak_cached_input_price_micros_per_mtok":2000})
+        self.assertEqual((off["cache"],peak["cache"]),(.002,.006))
 
     def test_max_premium_limits_and_pro_membership_come_from_model_tables(self):
         def model(name):
@@ -316,6 +348,8 @@ class Scores(unittest.TestCase):
                 patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
                 patch("refresh.mimo",return_value=prior["mimo"]), \
+                patch("refresh.routerplus",return_value=prior["routerplus"]), \
+                patch("refresh.nexus",return_value=prior["nexus"]), \
                 patch("refresh.vercel",return_value=prior["vercel"]), \
                 patch("refresh.benchmarks",return_value=prior["bench"]), \
                 patch("refresh.load_direct",side_effect=lambda name, *_: prior[name]), \
@@ -338,6 +372,8 @@ class Scores(unittest.TestCase):
                 patch("refresh.openkodo",return_value=prior["openkodo"]), \
                 patch("refresh.command_code",return_value=prior["command"]), \
                 patch("refresh.mimo",return_value=prior["mimo"]), \
+                patch("refresh.routerplus",return_value=prior["routerplus"]), \
+                patch("refresh.nexus",return_value=prior["nexus"]), \
                 patch("refresh.vercel",return_value=prior["vercel"]), \
                 patch("refresh.benchmarks",return_value={"releases":[{"scores":{}}]}), \
                 patch("refresh.load_direct",side_effect=lambda name, *_: prior[name]), \

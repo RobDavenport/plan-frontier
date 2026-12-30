@@ -170,27 +170,25 @@ def command_rates(model):
 
 def kodo_rates(model):
     fields = {"input":"input", "output":"output", "cache":"cached_input", "write":"cache_write"}
-    base, factors = {}, set()
+    base, peak = {}, {}
     for k, name in fields.items():
         field = name+"_price_micros_per_mtok"
         if k in ("cache", "write") and model.get(field) is None:
             continue
         standard = number(model[field])
         off = number(model.get("offpeak_"+field, 0))
-        if off:
-            factors.add(round(standard / off, 8))
+        if off > standard:
+            raise ValueError("Invalid OpenKodo discount")
         if k in ("input", "output") or standard or off:
             base[k] = (off or standard) / 1_000_000
-    if factors and (factors != {2} or any(
-            not model.get("offpeak_"+fields[k]+"_price_micros_per_mtok") for k in base)):
-        raise ValueError("Inconsistent OpenKodo peak prices")
-    return base, 2 if factors else None
+            peak[k] = standard / 1_000_000
+    return base, peak if peak != base else None
 
 
 def parse_kodo(payload, today, holidays):
     if not payload["allowances_enforced"]:
         raise ValueError("OpenKodo allowance rules changed")
-    plans = {"lite":"klite", "go":"kgo", "pro":"kpro"}
+    plans = {"lite":"klite", "pro":"kpro"}
     fees, windows, offers = {}, {}, []
     for plan in payload["plans"]:
         if plan["code"] not in plans:
@@ -211,7 +209,7 @@ def parse_kodo(payload, today, holidays):
         # An active promotion has no stable per-token price. Keep its published
         # list rates and expiry accessible, separately from the paid frontier.
         promo = (m.get("free_until") or "")[:10]
-        flags = dict(peak=peak, tiered=bool(m["high_rate_threshold_tokens"]))
+        flags = dict(peakRates=peak, tiered=bool(m["high_rate_threshold_tokens"]))
         if promo and today < promo:
             flags.update(free=True, freeUntil=promo)
         offers.append(basic_offer("ok", mid, m["name"], rates, **flags))

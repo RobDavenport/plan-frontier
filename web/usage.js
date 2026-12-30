@@ -125,6 +125,7 @@ function limitsFor(row,source,name) {
   const shares=source.planWindows?.[row.plan] || source.windows;
   const [five,week]=source.maxCaps?.[row.plan] || shares?.map(f=>f===null?Infinity:f*month) || [];
   if(!month || !five || !week) return;
+  if(name==='routerplus') return {month,five,week,clock:'monthly'};
   if(row.hardCap) return {month,five,week,hardCap:true,clock:Number.isFinite(five)?'firstFive':'monthly'};
   return {month,five,week,clock:name==='openkodo'?'fixed':name==='opencode'?'monday':'first'};
 }
@@ -139,6 +140,10 @@ function slotPrices(row,slots,state,data,plan) {
     if(state.unit==='task' && !row.bench?.usage) return;
     const rate=price(row.creditRates);
     return slots.map(s=>rate*(s.night?data.mimo.offPeakFactor:1));
+  }
+  if(row.peakRates) {
+    const normal=price(row.offRates || row), peak=price(row.peakRates);
+    return slots.map(s=>s.peak && !s.holiday?peak:normal);
   }
   const base=price(row);
   return slots.map(s=>base*(row.peak && s.peak && !(s.holiday && plan.source==='openkodo')?row.peak:1));
@@ -202,7 +207,7 @@ export function priceHeavy(data,byKey,state,plans) {
       } else {
         const limits=limitsFor(row,data[plan.source],plan.source);
         if(!limits) {
-          report.unavailable='Allowance pending';
+          report.unavailable=plan.source==='nexus'?'5-hour limit unpublished':'Allowance pending';
           continue;
         }
         const api=rows.find(r=>r.plan===plan.api && !r.free);

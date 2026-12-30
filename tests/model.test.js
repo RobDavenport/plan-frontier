@@ -96,8 +96,8 @@ test('a membership with no allowance is charged once and only appears at a known
 });
 
 test('holiday off-peak applies to OpenKodo alone and can be overridden',()=>{
-  const k={...go,plan:'kgo'},now=new Date('2026-10-01T07:00Z');
-  const data={...fake,openkodo:{fees:{kgo:9.90},offers:[k],holidays:['2026-10-01']}};
+  const k={...go,plan:'kpro'},now=new Date('2026-10-01T07:00Z');
+  const data={...fake,openkodo:{fees:{kpro:9.90},offers:[k],holidays:['2026-10-01']}};
   const s={...settings,unit:'input',period:'auto'};
   const cat=priceCatalog(data,s,now);
   assert.equal(cat.all[0].factor,2);
@@ -427,13 +427,24 @@ test('Token Pass uses flat rates with a first-use five-hour limit, Plus has only
   assert.equal(rows({heavy:{...heavy,spend:26},input:1,cached:0})[1].usage.first.cause,'month');
 });
 
+test('OpenKodo uses each peak price independently, including cached input',()=>{
+  const k={...go,plan:'kpro',peak:undefined,peakRates:{input:.3,output:1.2,cache:.0075}};
+  const data={...fake,openkodo:{fees:{kpro:20},offers:[k],holidays:['2026-10-01']}};
+  const read=(period,unit='cache')=>priceCatalog(data,{...settings,period,unit,input:50,cached:100},
+    new Date('2026-10-01T07:00Z')).all.find(r=>r.plan==='kpro');
+  close(read('peak').rate,.0075);
+  close(read('peak','mix').rate,(1.2+.0075)/2);
+  close(read('auto').rate,.003);
+  assert.equal(read('fixed'),undefined);
+});
+
 test('every bundled projection has a valid frontier for its available metrics',()=>{
   const data=JSON.parse(readFileSync(new URL('../data/catalog.json',import.meta.url)));
   const all=priceCatalog(data,{...settings,unit:'mix',quantity:100}).all;
   assert.ok(all.length>100);
   for(const plan of GROUPS) {
     const routes=all.filter(r=>r.group===plan);
-    assert.ok(routes.length && routes.some(r=>r.cost>0 || (r.credits && r.capacity<100 && r.cost===null)));
+    assert.ok(routes.length && routes.some(r=>r.cost>0 || ((r.credits || r.hardCap) && r.capacity<100 && r.cost===null)));
   }
   for (const unit of Object.keys(UNITS)) for(const metric of Object.keys(METRICS)) {
     const s={...settings,unit,metric};

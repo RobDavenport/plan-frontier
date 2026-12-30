@@ -38,8 +38,8 @@ test('shows actual, labelled frontier choices before any interaction',async ({pa
 });
 
 test('plans recompute the line and keep filter state through reload',async ({page})=>{
-  const providers=await page.locator('#plans [data-plan]').evaluateAll(nodes=>nodes.slice(1,6).map(n=>n.dataset.plan));
-  expect(providers).toEqual(['command','opencode','openkodo','vercel','mimo']);
+  const providers=await page.locator('#plans [data-plan]').evaluateAll(nodes=>nodes.slice(1,-2).map(n=>n.dataset.plan));
+  expect(providers).toEqual(['command','nexus','opencode','openkodo','routerplus','vercel','mimo']);
   await page.locator('[data-plan=opencode]').click();
   await selected(page,'[data-plan=opencode]');
   await expect(page.locator('.main-dot:not(.go,.plus)')).toHaveCount(0);
@@ -97,7 +97,6 @@ test('3D rotation and each locked view work',async ({page})=>{
     return;
   }
   await expect(page.locator('#drawing polygon')).toHaveCount(1);
-  const b=await rect(page,'#plot');
   const before=await page.locator('#drawing polygon').getAttribute('points');
   await expect(page.locator('#best button')).toHaveCount(3);
   await expect(page.locator('#drawing .arrow')).toHaveCount(3);
@@ -117,6 +116,9 @@ test('3D rotation and each locked view work',async ({page})=>{
   await page.keyboard.press('Escape');
   await page.locator('#reset').click();
   await expect(page.locator('.trace.traced')).toHaveCount(0);
+  // Opening details can scroll the plot or change its vertical position.
+  await page.locator('#plot').scrollIntoViewIfNeeded();
+  const b=await rect(page,'#plot');
   await page.mouse.move(b.x+200,b.y+100);await page.mouse.down();
   await page.mouse.move(b.x+310,b.y+125,{steps:6});await page.mouse.up();
   await expect(page.locator('#drawing polygon')).not.toHaveAttribute('points',before);
@@ -676,6 +678,18 @@ test('game filters work on narrow phones and keep their keyboard focus',async({p
   await expect(page).not.toHaveURL(/part=/);
 });
 
+test('Nexus and RouterPlus show the applicable billing assumptions',async({page})=>{
+  for(const [plan,rule] of [['npro','five-hour limit is unpublished'],['rpass','prepaid overflow']]) {
+    await page.locator('#more-plans').click();
+    await page.locator('[data-only-plan='+plan+']').click();
+    await page.locator('[data-table=catalog]').click();
+    await page.locator('#prices tbody .model-name').first().click();
+    await expect(page.locator('#model-body')).toContainText(rule);
+    await expect(page.locator('#model-body')).not.toContainText(/NaN|undefined/);
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('Vercel passes and fixed-rate comparisons survive sharing and expose cap rules',async({page})=>{
   await page.locator('[data-plan=vercel]').click();
   await page.locator('#benchmark-button').click();
@@ -765,7 +779,7 @@ test('narrow and wide layouts have no horizontal overflow or overlapping caption
     });
     const buttons=await page.locator('#plans .plan').evaluateAll(items=>items.map(b=>[b.clientWidth,b.scrollWidth]));
     expect(buttons.every(([w,s])=>s<=w+1),'plan controls at '+width).toBe(true);
-    const widths=buttons.slice(1,6).map(([w])=>w);
+    const widths=buttons.slice(1,-3).map(([w])=>w);
     expect(Math.max(...widths)-Math.min(...widths),'provider widths at '+width).toBeLessThanOrEqual(1);
     expect(metrics,'width '+width).toEqual({wide:false,cross:false,cropped:[]});
     await page.locator('[data-table=catalog]').click();

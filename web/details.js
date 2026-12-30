@@ -9,7 +9,7 @@ export const metricTitle = state => metricFor(state).short;
 export const quantityLabel = state => state.unit === 'task' ? 'tasks' : 'million ' +
   ({mix:'tokens',input:'input tokens',output:'output tokens',cache:'cached input tokens'})[state.unit];
 export const billLabel = state => state.quantity ? 'Monthly bill' : 'Cost per ' + UNITS[state.unit];
-export const sourceName = id => ({opencode:'OpenCode',command:'Command Code',commandPlans:'Command Code plans',openkodo:'OpenKodo',mimo:'Xiaomi MiMo',vercel:'Vercel Token Pass',bench:'LiveBench'})[id] || METRICS[id]?.title;
+export const sourceName = id => ({opencode:'OpenCode',command:'Command Code',commandPlans:'Command Code plans',openkodo:'OpenKodo',mimo:'Xiaomi MiMo',vercel:'Vercel Token Pass',nexus:'Fireworks Nexus',routerplus:'RouterPlus',bench:'LiveBench'})[id] || METRICS[id]?.title;
 export const when = date => new Date(date).toLocaleString('en-GB', {
   day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'
 }) + ' UTC';
@@ -307,15 +307,22 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
     equal.map(p=>'<button class="inline" data-route="'+esc(p.uid)+'">'+esc(planName(p))+'</button>').join(', ')+'</p>':'';
   const limitations=[];
   if (r.peak && !state.heavy) limitations.push((r.factor>1?'Peak':'Off-peak')+' prices apply. The peak rate is '+mult(r.peak)+' the base rate.');
-  if (r.holiday && r.peak && !state.heavy) limitations.push('Chinese public holiday pricing applies.');
-  if (state.heavy && r.peak) limitations.push(heavyRates(state));
+  if (r.peakRates && !state.heavy) limitations.push(r.offRates?'Peak rates apply.':'Off-peak rates apply.');
+  if (r.holiday && (r.peak || r.peakRates) && !state.heavy) limitations.push('Chinese public holiday pricing applies.');
+  if (state.heavy && (r.peak || r.peakRates)) limitations.push(heavyRates(state));
   if (r.plan==='team') limitations.push('Team Pro shows one seat.');
   if (r.plan==='moat' && src.annualMoat) limitations.push('MOAT also advertises '+money(src.annualMoat)+'/month paid yearly.');
   if (r.tiered) limitations.push('Longer contexts may cost more.');
   if (r.training) limitations.push('This route may train on submitted data.');
   if (r.restricted || r.key==='muse-ember-1-1') limitations.push('Regional restrictions may apply.');
   const max=src.maxCaps?.[r.plan];
-  const allowance=r.hardCap?'<p class="fineprint">Shared team allowance: '+cap(r)+' per month if used only for this model. '+
+  const allowance=src===data.nexus?
+    '<p class="fineprint">Estimated using Fireworks Standard rates and '+cap(r)+' of shared open-model usage per month'+
+    (r.plan==='nteam'?' per seat':'')+'. The five-hour limit is unpublished, so heavy usage is unavailable.</p>':
+    src===data.routerplus && r.fee?
+    '<p class="fineprint">'+(src.paused?'New passes paused. Existing passes renew. ':'')+
+    cap(r)+' per month at peak list rates all day. No five-hour or weekly cap. Estimates assume a renewal with prepaid overflow. First-day restrictions may apply to new passes.</p>':
+    r.hardCap?'<p class="fineprint">Shared team allowance: '+cap(r)+' per month if used only for this model. '+
     (five?cap(r,five)+' per five hours from first use.':'No five-hour cap.')+
     ' No weekly cap. DeepSeek uses off-peak rates 24/7. Estimates assume a Token Pass-only key. Standard keys can fall back to paid Gateway credits at variable rates.</p>':
     !state.heavy && r.allowance ? '<p class="fineprint">If you only use this model, you get up to '+
@@ -324,7 +331,7 @@ export function priceDetail(data, catalog, r, state, tied=[]) {
     (max?'Max has separate standard and premium limits.':'Switching models draws from the same pool.')+'</p>':'';
   const threshold = !state.heavy && r.api && r.effective && r.fee && r.effective<r.api ?
     '<p class="fineprint">Below about <b>'+number(r.fee/r.api)+' '+quantityLabel(state)+'</b> per month the lowest listed API costs less than the subscription fee.</p>':'';
-  const source=({go:0,plus:0,oc:1,goat:0,cc:1,pro:0,max10:1,max20:1,moat:2,team:3,ok:0,klite:1,kgo:1,kpro:1,mlite:0,mstandard:0,mpro:0,mmax:0,vpass:0,vplus:0})[r.plan];
+  const source=({go:0,plus:0,oc:1,goat:0,cc:1,pro:0,max10:1,max20:1,moat:2,team:3,ok:0,klite:1,kpro:1,mlite:0,mstandard:0,mpro:0,mmax:0,vpass:0,vplus:0,rpass:0,rplus:0,rmax:0,rp:0,npro:2,nmax:2,nultra:2,nteam:2})[r.plan];
   const exact=r.estimated?arenaEstimate(r,state,data.arenaTasks):state.metric==='runs'?'<p>'+esc(data.runs.benchmark+' · '+data.runs.release.slice(0,8)+' · '+data.runs.harness+' · '+r.bench.effort)+' · '+r.bench.tasks+' attempts. Mean tokens per attempt: '+
     Object.entries(r.bench.usage).map(([key,n])=>key+' '+number(n)).join(', ')+'. Reasoning billed at output rates.'+
     (r.bench.success!=null?' Pass rate: '+coverage(r.bench.success)+'.':'')+
@@ -398,6 +405,8 @@ export function methodology(data, catalog, state) {
     '<li>'+link(data.commandPlans.sources[0],'Command Code Pro')+' · '+link(data.commandPlans.sources[1],'Max')+' · '+link(data.commandPlans.sources[2],'MOAT')+' · '+link(data.commandPlans.sources[3],'Team Pro')+'<br>'+when(data.commandPlans.checked)+'</li>'+
     '<li>'+link(data.openkodo.sources[1],'OpenKodo billing')+' · '+link(data.openkodo.sources[0],'Plan & wallet rates')+'<br>'+when(data.openkodo.checked)+'</li>'+
     '<li>'+link(data.mimo.sources[0],'Xiaomi MiMo credit plans')+'<br>'+when(data.mimo.checked)+'</li>'+
+    '<li>'+link(data.nexus.sources[0],'Fireworks Nexus plans')+' ? '+link(data.nexus.sources[1],'Open models')+' ? '+link(data.nexus.sources[2],'Standard rates')+'<br>'+when(data.nexus.checked)+'</li>'+
+    '<li>'+link(data.routerplus.sources[0],'RouterPlus Pass and prepaid rates')+'<br>'+when(data.routerplus.checked)+'</li>'+
     '<li>'+link(data.vercel.sources[0],'Vercel Token Pass pricing and limits')+'<br>'+when(data.vercel.checked)+'</li>'+
     directSources(data).map(([,s])=>'<li>'+link(s.page,s.vendor+' direct API')+'<br>'+when(s.checked)+'</li>').join('')+
     '<li>'+link(scorePath+'table.csv','LiveBench scores')+' · '+link(scorePath+'cost.csv','Task costs')+

@@ -3,6 +3,8 @@ import referrals from './referrals.json' with { type: 'json' };
 import { escape as esc } from './ui.js';
 
 const destinations={
+  nexus:{name:'Fireworks Nexus', url:'https://docs.fireworks.ai/nexus/plans'},
+  routerplus:{name:'RouterPlus', url:'https://routerplus.com/deepseek-pass/'},
   vercel:{name:'Vercel', url:'https://vercel.com/docs/ai-gateway/token-pass'},
   command:{name:'Command Code', url:'https://commandcode.ai/docs/resources/pricing-limits'},
   opencode:{name:'OpenCode', url:'https://opencode.ai/console/go'},

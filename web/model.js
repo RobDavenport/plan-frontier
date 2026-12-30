@@ -16,7 +16,14 @@ export const PLANS = {
   team: { title: 'Command Code Team Pro', short: 'Team Pro', source: 'commandPlans', api: 'cc', group: 'team' },
   moat: { title: 'Command Code MOAT', short: 'MOAT', source: 'commandPlans', api: 'cc', group: 'moat' },
   klite: { title: 'OpenKodo Lite', short: 'Kodo Lite', source: 'openkodo', api: 'ok', group: 'klite' },
-  kgo: { title: 'OpenKodo Go', short: 'Kodo Go', source: 'openkodo', api: 'ok', group: 'kgo' },
+  npro:{title:'Fireworks Nexus Pro', short:'Nexus Pro', source:'nexus', group:'npro', hardCap:true},
+  nmax:{title:'Fireworks Nexus Max', short:'Nexus Max', source:'nexus', group:'nmax', hardCap:true},
+  nultra:{title:'Fireworks Nexus Ultra', short:'Nexus Ultra', source:'nexus', group:'nultra', hardCap:true},
+  nteam:{title:'Fireworks Nexus Team', short:'Nexus Team', source:'nexus', group:'nteam', hardCap:true},
+  rpass:{title:'RouterPlus Pass', short:'RouterPlus Pass', source:'routerplus', group:'rpass', api:'rp'},
+  rplus:{title:'RouterPlus Pass Plus', short:'RouterPlus Plus', source:'routerplus', group:'rplus', api:'rp'},
+  rmax:{title:'RouterPlus Pass Max', short:'RouterPlus Max', source:'routerplus', group:'rmax', api:'rp'},
+  rp:{title:'RouterPlus Prepaid', short:'RouterPlus API', source:'routerplus', group:'api'},
   kpro: { title: 'OpenKodo Pro', short: 'Kodo Pro', source: 'openkodo', api: 'ok', group: 'kpro' },
   mlite: {title:'Xiaomi MiMo Lite', short:'MiMo Lite', source:'mimo', group:'mlite'},
   mstandard: {title:'Xiaomi MiMo Standard', short:'MiMo Standard', source:'mimo', group:'mstandard'},
@@ -176,7 +183,7 @@ export function priceCatalog(data, state, now = new Date()) {
     return {release,all,byKey,compared:compareModels(byKey,state),nextChange:Infinity};
   }
   const all = [], byKey = new Map();
-  const providers=[data.opencode, data.command, data.commandPlans, data.openkodo,data.mimo,data.vercel].filter(Boolean);
+  const providers=[data.opencode, data.command, data.commandPlans, data.openkodo,data.mimo,data.vercel,data.nexus,data.routerplus].filter(Boolean);
   const night=state.period==='auto'?mimoOffPeak(now):!peak;
   const direct=directCatalog(data,providers,state,peak,now);
   for (const catalog of [...providers,direct]) {
@@ -184,9 +191,10 @@ export function priceCatalog(data, state, now = new Date()) {
     const offers=runs?catalog.offers.flatMap(base=>(runs.variants[base.key] || []).map(key=>({
       ...base,key,id:base.id+'/'+key,name:runs.scores[key].estimated?runs.scores[key].model:base.name+' ('+runs.scores[key].effort+')'
     }))):catalog.offers;
-    for(const offer of offers) {
+    for(const raw of offers) {
+      const offer=raw.peakRates && peak && !dayOff ? {...raw,...raw.peakRates,offRates:raw} : raw;
       // Exclude variable routes before finding PAYG references or pricing overflow.
-      if(state.period==='fixed' && (offer.peak>1 || (offer.credits && catalog.offPeakFactor!==1) ||
+      if(state.period==='fixed' && (offer.peakRates || offer.peak>1 || (offer.credits && catalog.offPeakFactor!==1) ||
         offer.tiers?.some(t=>t.peakOnly!=null || (t.until && Date.parse(t.until)>now.getTime())))) continue;
       const key=offer.key;
       const holiday=offer.holiday || dayOff;

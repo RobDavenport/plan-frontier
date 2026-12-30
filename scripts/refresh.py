@@ -17,6 +17,7 @@ from benchmarks import load_release, release_ids
 from direct import FEEDS, load_direct
 from indices import SERIES, load_index, validate
 from other_plans import command_plans, mimo, openkodo, vercel
+from passes import nexus, routerplus
 from providers import command_code, number, opencode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +27,9 @@ LIMIT = 8 * 1024 * 1024
 MIN_OFFERS = {"opencode": {"go": 10, "plus": 10, "oc": 25},
               "command": {"goat": 25, "cc": 30},
               "commandPlans": {"pro":40, "max10":50, "max20":50, "moat":50, "team":50},
-              "openkodo": {"klite":4, "kgo":6, "kpro":8, "ok":10},
+              "openkodo": {"klite":4, "kpro":8, "ok":10},
+              "nexus": {"npro":5, "nmax":5, "nultra":5, "nteam":5},
+              "routerplus": {"rpass":1, "rplus":1, "rmax":1, "rp":1},
               "mimo": {"mlite":2, "mstandard":2, "mpro":3, "mmax":3},
               "vercel": {"vpass":6, "vplus":6}}
 
@@ -51,14 +54,14 @@ def fetch(url, *, binary=False):
 def check_catalog(name, catalog, prior=None):
     fees, offers = catalog["fees"], catalog["offers"]
     windows = catalog.get("windows")
-    if name not in ("mimo", "vercel") and not (windows and 0 < windows[0] <= windows[1] <= 1):
+    if name not in ("mimo", "vercel", "nexus", "routerplus") and not (windows and 0 < windows[0] <= windows[1] <= 1):
         raise ValueError("Invalid five-hour or weekly limit")
     counts = Counter(o["plan"] for o in offers)
     old = Counter(o["plan"] for o in (prior or {}).get("offers", []))
     for plan, minimum in MIN_OFFERS[name].items():
         if counts[plan] < max(minimum, old[plan] * .65):
             raise ValueError(f"{plan} catalog unexpectedly small")
-        if plan in ("oc", "cc", "ok"):
+        if plan in ("oc", "cc", "ok", "rp"):
             continue
         number(fees[plan], positive=True)
         if name == "mimo":
@@ -150,6 +153,7 @@ def assemble(prior, timestamp, read=fetch):
             part = load_index(name, read_index, today)
         else:
             loaders = {"opencode":opencode, "command":command_code, "commandPlans":command_plans,
+                       "nexus":nexus, "routerplus":routerplus,
                        "openkodo":openkodo, "mimo":mimo, "vercel":vercel}
             part = loaders[name](read, today)
             check_catalog(name, part, previous)

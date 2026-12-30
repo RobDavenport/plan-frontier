@@ -14,7 +14,13 @@ const data = JSON.parse($('#snapshot').textContent);
 if(data.runs.source) Object.assign(METRICS.runs,{title:'Pi · App builds',short:'Pass %',axis:'Build pass rate (%)',
   description:'Measured tokens and elapsed time · 12 frameworks, 5 builds each',link:data.runs.source});
 const latest = data.bench.releases[0].release;
-const providers=[data.opencode,data.command,data.commandPlans,data.openkodo,data.mimo,data.vercel];
+const providers=[data.opencode,data.command,data.commandPlans,data.openkodo,data.mimo,data.vercel,data.nexus,data.routerplus];
+if(data.routerplus.paused) {
+  for(const id of quick.routerplus.groups) {
+    PLANS[id].short+=' (paused)';
+    PLANS[id].title+=' (renewals only)';
+  }
+}
 const fees=Object.assign({},...providers.map(c=>c.fees));
 const availableKeys=new Set(providers.flatMap(c=>c.offers.map(r=>r.key)));
 for(const key of Object.keys(data.runs?.scores || {})) availableKeys.add(key);
@@ -418,7 +424,7 @@ function update(preserve=false) {
   $('#details-link').innerHTML=esc(extra)+icon('info',14);
   $('#gesture').textContent=state.view==='space'?'Drag to rotate · Shift-drag to pan':'Select a model for pricing · Scroll to zoom';
   const hasMiMo=selection.rows.some(r=>r.credits);
-  const otherWindows=selection.rows.some(r=>r.peak || r.peakOnly!=null);
+  const otherWindows=selection.rows.some(r=>r.peakRates || r.peak || r.peakOnly!=null);
   const time=state.period==='fixed'?'Fixed rates only':!hasMiMo && !otherWindows?'Fixed rates':
     state.period!=='auto'?(catalog.peak?'Peak':'Off-peak')+' rates':
     state.heavy?'Scheduled rates':hasMiMo && otherWindows && catalog.night===catalog.peak?'Current rates':
